@@ -23,6 +23,9 @@ class AppsIcon extends StatelessWidget {
   static const _window = MethodChannel('top.remya.launcher/window');
   static final _icons = <(String, int), _IconLookup>{};
 
+  @visibleForTesting
+  static DateTime Function() debugNow = DateTime.now;
+
   @override
   Widget build(BuildContext context) {
     final fallback = _AppMonogram(id, name, size: size);
@@ -80,7 +83,7 @@ class _IconLookup {
   _IconLookup(Future<Uint8List?> future) {
     bytes = future.then((value) {
       final resolved = value != null && value.isNotEmpty;
-      _expires = DateTime.now().add(Duration(seconds: resolved ? 60 : 2));
+      _expires = AppsIcon.debugNow().add(Duration(seconds: resolved ? 60 : 2));
       return resolved ? value : null;
     });
   }
@@ -88,7 +91,7 @@ class _IconLookup {
   late final Future<Uint8List?> bytes;
   DateTime? _expires;
 
-  bool get expired => _expires?.isBefore(DateTime.now()) ?? false;
+  bool get expired => _expires?.isBefore(AppsIcon.debugNow()) ?? false;
 }
 
 class _AppMonogram extends StatelessWidget {

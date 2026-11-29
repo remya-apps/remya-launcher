@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_launcher/features/calculator/calculator_client.dart';
 import 'package:remya_launcher/features/calculator/calculator_controller.dart';
-import 'package:remya_launcher/features/clipboard/clipboard_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_launcher.dart';
-import 'package:remya_launcher/features/clipboard/clipboard_platform.dart';
+
+import 'helpers/launcher_test_helpers.dart';
 
 typedef _RequestHandler = Future<Map<String, Object?>> Function(
   String op,
@@ -34,40 +34,6 @@ class _FakeCalculatorClient extends CalculatorClient {
   Future<void> close() async {
     closed = true;
   }
-}
-
-class _FakeClipboardClient extends ClipboardClient {
-  _FakeClipboardClient();
-
-  final List<String> publishedTexts = [];
-
-  @override
-  Future<List<ClipboardEntry>> list({String? query}) async => const [];
-
-  @override
-  Future<bool> isEnabled() async => true;
-
-  @override
-  Stream<void> watch() => const Stream<void>.empty();
-
-  @override
-  Future<void> publishText(String text) async {
-    publishedTexts.add(text);
-  }
-}
-
-class _FakeClipboardPlatform extends ClipboardPlatform {
-  _FakeClipboardPlatform();
-
-  bool closed = false;
-
-  @override
-  Future<void> close() async {
-    closed = true;
-  }
-
-  @override
-  Future<bool> pasteToPreviousWindow() async => false;
 }
 
 Map<String, Object?> _envelope(
@@ -318,8 +284,8 @@ void main() {
   group('ClipboardLauncher calculator integration', () {
     Widget buildApp({
       required _FakeCalculatorClient calcClient,
-      required _FakeClipboardClient clipClient,
-      required _FakeClipboardPlatform platform,
+      required StubClipboardClient clipClient,
+      required FakeClipboardPlatform platform,
     }) => MaterialApp(
       home: Scaffold(
         body: ClipboardLauncher(
@@ -349,8 +315,8 @@ void main() {
         await tester.pumpWidget(
           buildApp(
             calcClient: calcClient,
-            clipClient: _FakeClipboardClient(),
-            platform: _FakeClipboardPlatform(),
+            clipClient: StubClipboardClient(),
+            platform: FakeClipboardPlatform(),
           ),
         );
         final field = find.byType(TextFormField);
@@ -383,8 +349,8 @@ void main() {
           }
           return _envelope(const {});
         });
-        final clipClient = _FakeClipboardClient();
-        final platform = _FakeClipboardPlatform();
+        final clipClient = StubClipboardClient();
+        final platform = FakeClipboardPlatform();
 
         await tester.pumpWidget(
           buildApp(
@@ -394,11 +360,7 @@ void main() {
           ),
         );
 
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.digit5);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.digit5);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-        await tester.pumpAndSettle();
+        await sendCtrlShortcut(tester, LogicalKeyboardKey.digit5);
 
         await tester.enterText(find.byType(TextFormField), '100 Mbps to MB/s');
         await tester.pump(const Duration(milliseconds: 40));
@@ -431,8 +393,8 @@ void main() {
       await tester.pumpWidget(
         buildApp(
           calcClient: calcClient,
-          clipClient: _FakeClipboardClient(),
-          platform: _FakeClipboardPlatform(),
+          clipClient: StubClipboardClient(),
+          platform: FakeClipboardPlatform(),
         ),
       );
 
@@ -515,12 +477,12 @@ void main() {
           ],
         }, revision: revision);
       });
-      final clipboard = _FakeClipboardClient();
+      final clipboard = StubClipboardClient();
       await tester.pumpWidget(
         buildApp(
           calcClient: calcClient,
           clipClient: clipboard,
-          platform: _FakeClipboardPlatform(),
+          platform: FakeClipboardPlatform(),
         ),
       );
 
@@ -585,8 +547,8 @@ void main() {
       await tester.pumpWidget(
         buildApp(
           calcClient: calcClient,
-          clipClient: _FakeClipboardClient(),
-          platform: _FakeClipboardPlatform(),
+          clipClient: StubClipboardClient(),
+          platform: FakeClipboardPlatform(),
         ),
       );
 
@@ -651,12 +613,12 @@ void main() {
             ],
           }, revision: fields['revision'] as int?);
         });
-        final clipboard = _FakeClipboardClient();
+        final clipboard = StubClipboardClient();
         await tester.pumpWidget(
           buildApp(
             calcClient: calcClient,
             clipClient: clipboard,
-            platform: _FakeClipboardPlatform(),
+            platform: FakeClipboardPlatform(),
           ),
         );
         await tester.enterText(find.byType(TextFormField), '=0.1 as bf16');
@@ -705,8 +667,8 @@ void main() {
       await tester.pumpWidget(
         buildApp(
           calcClient: calcClient,
-          clipClient: _FakeClipboardClient(),
-          platform: _FakeClipboardPlatform(),
+          clipClient: StubClipboardClient(),
+          platform: FakeClipboardPlatform(),
         ),
       );
 
@@ -714,11 +676,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(widths, [32]);
 
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyB);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyB);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      await tester.pumpAndSettle();
+      await sendCtrlShortcut(tester, LogicalKeyboardKey.keyB);
 
       expect(widths, [32, 64]);
       expect(find.text('bitwise · u64'), findsOneWidget);

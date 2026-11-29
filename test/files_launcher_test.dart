@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_launcher.dart';
-import 'package:remya_launcher/features/clipboard/clipboard_platform.dart';
+
+import 'helpers/launcher_test_helpers.dart';
+
 import 'package:remya_launcher/features/files/files_client.dart';
 import 'package:remya_launcher/features/files/files_preferences.dart';
 import 'package:remya_launcher/features/files/files_query.dart';
@@ -122,13 +124,6 @@ class _Preferences extends FilesPreferences {
   };
 }
 
-class _Platform extends ClipboardPlatform {
-  int closes = 0;
-
-  @override
-  Future<void> close() async => closes++;
-}
-
 Finder get _search => find.byType(TextFormField).first;
 String _query(WidgetTester tester) =>
     tester.widget<TextFormField>(_search).controller!.text;
@@ -136,7 +131,7 @@ String _query(WidgetTester tester) =>
 Future<void> _render(
   WidgetTester tester,
   _Files files,
-  _Platform platform,
+  FakeClipboardPlatform platform,
 ) async {
   await tester.binding.setSurfaceSize(const Size(1000, 780));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -152,16 +147,6 @@ Future<void> _render(
       ),
     ),
   );
-  await tester.pumpAndSettle();
-}
-
-Future<void> _ctrl(WidgetTester tester, LogicalKeyboardKey key) async {
-  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-  try {
-    await tester.sendKeyEvent(key);
-  } finally {
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-  }
   await tester.pumpAndSettle();
 }
 
@@ -194,8 +179,8 @@ void main() {
     tester,
   ) async {
     final files = _Files();
-    await _render(tester, files, _Platform());
-    await _ctrl(tester, LogicalKeyboardKey.digit3);
+    await _render(tester, files, FakeClipboardPlatform());
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.digit3);
     await _type(tester, 'type:');
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
@@ -209,13 +194,13 @@ void main() {
     tester,
   ) async {
     final files = _Files();
-    await _render(tester, files, _Platform());
+    await _render(tester, files, FakeClipboardPlatform());
     expect(find.text('Search files and folders'), findsOneWidget);
     expect(find.text('Launcher Settings'), findsOneWidget);
     await _type(tester, 'todo');
     expect(find.text('Launcher Settings'), findsNothing);
     expect(find.text('FILES'), findsOneWidget);
-    await _ctrl(tester, LogicalKeyboardKey.digit3);
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.digit3);
     expect(_query(tester), 'todo');
     await _type(tester, 'todo ext:md ');
     expect(_query(tester).trim(), 'todo');
@@ -228,7 +213,7 @@ void main() {
     'path prefix, Right Arrow, create and Undo use verified sidecar IDs',
     (tester) async {
       final files = _Files();
-      await _render(tester, files, _Platform());
+      await _render(tester, files, FakeClipboardPlatform());
       await _type(tester, '~/Wo');
       expect(find.text('→'), findsWidgets);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
@@ -244,7 +229,7 @@ void main() {
       expect(create['entryId'], 'folder');
       expect(create['version'], 'folder-version');
       expect(create['name'], 'new');
-      await _ctrl(tester, LogicalKeyboardKey.keyZ);
+      await sendCtrlShortcut(tester, LogicalKeyboardKey.keyZ);
       expect(
         files.calls
             .lastWhere((call) => call.$2['action'] == 'undo')
@@ -258,9 +243,9 @@ void main() {
     'contents exposes file and hit rows and opens a hit at its line',
     (tester) async {
       final files = _Files();
-      final platform = _Platform();
+      final platform = FakeClipboardPlatform();
       await _render(tester, files, platform);
-      await _ctrl(tester, LogicalKeyboardKey.digit3);
+      await sendCtrlShortcut(tester, LogicalKeyboardKey.digit3);
       await _type(tester, 'rg todo');
       expect(_query(tester), 'todo');
       expect(find.text('+1 more'), findsOneWidget);
@@ -273,7 +258,7 @@ void main() {
       expect(action['entryId'], 'file');
       expect(action['line'], 41);
       expect(action['operationId'], isA<String>());
-      expect(platform.closes, 1);
+      expect(platform.closeCalls, 1);
     },
   );
 }

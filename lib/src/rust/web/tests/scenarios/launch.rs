@@ -7,7 +7,8 @@ use rusqlite::Connection;
 use serde_json::json;
 
 use crate::support::{
-    SAMPLE_PNG, TestEnv, recent_prtime_us, recent_webkit_us, wait_for_profile_status,
+    SAMPLE_PNG, TestEnv, recent_prtime_us, recent_webkit_us, wait_for_file_contains, wait_for_path,
+    wait_for_profile_status,
 };
 
 #[test]
@@ -213,12 +214,7 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
             "launcherOpenRecorded": true,
         })
     );
-    for _ in 0..20 {
-        if ff_log.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
+    wait_for_path(&ff_log);
     let ff_text_1 = fs::read_to_string(&ff_log).unwrap();
     assert!(ff_text_1.contains("https://wiki.hypr.land/"));
     let count_before = ff_text_1.lines().count();
@@ -263,16 +259,7 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
             "launcherOpenRecorded": false,
         })
     );
-    for _ in 0..20 {
-        if fs::read_to_string(&ff_log)
-            .unwrap()
-            .contains("https://example.org/private")
-        {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
-    let ff_text_2 = fs::read_to_string(&ff_log).unwrap();
+    let ff_text_2 = wait_for_file_contains(&ff_log, "https://example.org/private");
     assert!(ff_text_2.contains("--private-window"));
 
     // open.browser with explicit Chromium profile routing.
@@ -285,12 +272,7 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
         "target": {"url": "https://example.org/docs"}
     }));
     assert_eq!(ch_open["data"]["status"], "dispatched");
-    for _ in 0..20 {
-        if ch_log.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
+    wait_for_path(&ch_log);
     let ch_text = fs::read_to_string(&ch_log).unwrap();
     assert!(ch_text.contains(&format!(
         "--user-data-dir={}",
@@ -419,12 +401,7 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
             "launcherOpenRecorded": true,
         })
     );
-    for _ in 0..20 {
-        if fp_log.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
+    wait_for_path(&fp_log);
     let fp_text = fs::read_to_string(&fp_log).unwrap();
     assert!(fp_text.contains("https://brave.com/"));
 
@@ -462,19 +439,9 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
         "target": {"engineId": "archwiki", "query": "hyprland wayland"}
     }));
     assert_eq!(search_perform["data"]["status"], "dispatched");
-    for _ in 0..20 {
-        if fs::read_to_string(&ff_log)
-            .unwrap()
-            .contains("https://wiki.archlinux.org/index.php?search=hyprland+wayland")
-        {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
-    assert!(
-        fs::read_to_string(&ff_log)
-            .unwrap()
-            .contains("https://wiki.archlinux.org/index.php?search=hyprland+wayland")
+    wait_for_file_contains(
+        &ff_log,
+        "https://wiki.archlinux.org/index.php?search=hyprland+wayland",
     );
 
     let forget_local = sidecar.request(json!({

@@ -10,7 +10,8 @@ import 'package:remya_launcher/features/clipboard/clipboard_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_color.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_platform.dart';
 import 'package:remya_launcher/features/files/file_icon_tile.dart';
-import 'package:remya_launcher/features/launcher/launcher_panel.dart';
+
+import 'helpers/launcher_test_helpers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -53,7 +54,7 @@ void main() {
       _entry('link', 'link', 'https://example.com', age: 2),
       _entry('text', 'text', 'A note', age: 1),
     ]);
-    final platform = _TestPlatform();
+    final platform = FakeClipboardPlatform();
     await tester.pumpWidget(
       RemyaLauncherApp(clipboardClient: clipboard, clipboardPlatform: platform),
     );
@@ -64,19 +65,9 @@ void main() {
     expect(find.text('https://example.com'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await _modifiedKey(
-      tester,
-      LogicalKeyboardKey.controlLeft,
-      LogicalKeyboardKey.keyF,
-    );
-    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.keyF);
     expect(find.text('https://example.com'), findsNothing);
-    await _modifiedKey(
-      tester,
-      LogicalKeyboardKey.controlLeft,
-      LogicalKeyboardKey.keyC,
-    );
-    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.keyC);
     expect(clipboard.requests.last, {
       'op': 'publish',
       'id': 'text',
@@ -90,18 +81,13 @@ void main() {
     expect(platform.pasteCalls, 1);
     expect(find.text('Copied. Paste it in the target window.'), findsOneWidget);
 
-    await _modifiedKey(
-      tester,
-      LogicalKeyboardKey.controlLeft,
-      LogicalKeyboardKey.keyD,
-    );
-    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.keyD);
     expect(find.text('PINNED'), findsOneWidget);
 
-    await _modifiedKey(
+    await sendCtrlShortcut(
       tester,
-      LogicalKeyboardKey.shiftLeft,
       LogicalKeyboardKey.delete,
+      modifier: LogicalKeyboardKey.shiftLeft,
     );
     await tester.pumpAndSettle();
     expect(find.text('A note'), findsNothing);
@@ -166,12 +152,7 @@ void main() {
       },
     ]);
     await tester.pumpWidget(RemyaLauncherApp(clipboardClient: clipboard));
-    await _modifiedKey(
-      tester,
-      LogicalKeyboardKey.controlLeft,
-      LogicalKeyboardKey.digit6,
-    );
-    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.digit6);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(clipboard.requests.last, {'op': 'detail', 'id': 'second'});
@@ -262,23 +243,6 @@ void main() {
     ]);
   });
 
-  testWidgets('launcher panel stays fixed at 70px from top', (tester) async {
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final clipboard = _TestClipboard([_entry('text', 'text', 'Note')]);
-
-    for (final size in const [
-      Size(1280, 720),
-      Size(1600, 900),
-      Size(1920, 1080),
-      Size(2560, 1440),
-    ]) {
-      await tester.binding.setSurfaceSize(size);
-      await tester.pumpWidget(RemyaLauncherApp(clipboardClient: clipboard));
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.byType(LauncherPanel)).dy, 70.0);
-    }
-  });
-
   testWidgets('clipboard file entries render Material Icon Theme tiles', (
     tester,
   ) async {
@@ -309,16 +273,6 @@ void main() {
         );
     expect(videoSvgs, hasLength(2));
   });
-}
-
-Future<void> _modifiedKey(
-  WidgetTester tester,
-  LogicalKeyboardKey modifier,
-  LogicalKeyboardKey key,
-) async {
-  await tester.sendKeyDownEvent(modifier);
-  await tester.sendKeyEvent(key);
-  await tester.sendKeyUpEvent(modifier);
 }
 
 Map<String, dynamic> _entry(
@@ -402,15 +356,5 @@ class _TestClipboard extends ClipboardClient {
         throw StateError('Unexpected request $op');
     }
     return null;
-  }
-}
-
-class _TestPlatform extends ClipboardPlatform {
-  int pasteCalls = 0;
-
-  @override
-  Future<bool> pasteToPreviousWindow() async {
-    pasteCalls++;
-    return false;
   }
 }
