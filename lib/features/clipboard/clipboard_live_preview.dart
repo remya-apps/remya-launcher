@@ -94,9 +94,8 @@ class ClipboardLivePreview extends StatelessWidget {
       .link => LauncherPreviewContent(
         child: Text(
           text,
-          style: launcherPreviewMono.copyWith(
-            color: Theme.of(context).colorScheme.primary,
-          ),
+          style: launcherPreviewMono(context)
+              .copyWith(color: Theme.of(context).colorScheme.primary),
         ),
       ),
       .image => _ImagePreview(detail, thumbnailOnly: entry.thumbnailOnly),
@@ -152,7 +151,7 @@ class _TextLines extends StatelessWidget {
         Text(
           lines.take(8).join('\n'),
           style: mono
-              ? launcherPreviewMono
+              ? launcherPreviewMono(context)
               : const TextStyle(fontSize: 13, height: 1.5),
         ),
         if (lines.length > 8) Text('+${lines.length - 8} more lines'),
@@ -227,7 +226,9 @@ class _ColorPreview extends StatelessWidget {
                           style: Theme.of(context).textTheme.labelSmall,
                         ),
                       ),
-                      Expanded(child: Text(value, style: launcherPreviewMono)),
+                      Expanded(
+                        child: Text(value, style: launcherPreviewMono(context)),
+                      ),
                       LauncherKeycap('${index + 1}'),
                     ],
                   ),

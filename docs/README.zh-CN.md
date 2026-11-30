@@ -114,7 +114,7 @@ python tool/install.py
 
 ### 前置依赖与环境配置
 
-请将 Remya Core 仓库检出并放置在本仓库同级目录 `../remya-core`，以便 Flutter 解析 `remya_client` 与 `remya_ui`。请确保系统已安装 GTK 3、`gtk-layer-shell`、CMake、Ninja、Clang、Python 3、`inter-font`、FVM 以及 `rust-toolchain.toml` 指定的 Rust 工具链。Files 内容搜索依赖 `ripgrep`，Wayland 下的复制文件功能依赖 `wl-clipboard` 中的 `wl-copy`。
+请将 Remya Core 仓库检出并放置在本仓库同级目录 `../remya-core`，以便 Flutter 解析 `remya_client` 与 `remya_ui`。请确保系统已安装 GTK 3、`gtk-layer-shell`、CMake、Ninja、Clang、Python 3、FVM 以及 `rust-toolchain.toml` 指定的 Rust 工具链。Files 内容搜索依赖 `ripgrep`，Wayland 下的复制文件功能依赖 `wl-clipboard` 中的 `wl-copy`。
 
 ```bash
 fvm install

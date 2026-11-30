@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import 'launcher_controls.dart';
 
@@ -120,20 +121,18 @@ class LauncherResultRow extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: .ellipsis,
-                          style: TextStyle(
-                            fontSize: monospaced ? 14 : 15,
-                            fontFamily: monospaced
-                                ? 'JetBrainsMono Nerd Font Mono'
-                                : null,
-                            fontFamilyFallback: monospaced
-                                ? const ['JetBrains Mono', 'monospace']
-                                : null,
-                            height: monospaced ? 20 / 14 : 20 / 15,
-                            fontWeight: .w500,
-                            color: selected
-                                ? colors.onSecondaryContainer
-                                : colors.onSurface,
-                          ),
+                          style:
+                              (monospaced
+                                      ? RemyaFonts.of(context).monospace
+                                      : const TextStyle())
+                                  .copyWith(
+                                    fontSize: monospaced ? 14 : 15,
+                                    height: monospaced ? 20 / 14 : 20 / 15,
+                                    fontWeight: .w500,
+                                    color: selected
+                                        ? colors.onSecondaryContainer
+                                        : colors.onSurface,
+                                  ),
                         ),
                         Text.rich(
                           subtitleSpan ?? TextSpan(text: subtitle),

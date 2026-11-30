@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_results.dart';
@@ -219,21 +220,28 @@ class _EmojiGlyph extends StatelessWidget {
   final String emoji;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Center(
-      child: Text(
-        emoji,
-        maxLines: 1,
-        textScaler: TextScaler.noScaling,
-        softWrap: false,
-        overflow: .clip,
-        style: const TextStyle(
-          fontSize: 28,
-          fontFamilyFallback: ['Noto Color Emoji', 'emoji'],
+  Widget build(BuildContext context) {
+    final fonts = RemyaFonts.of(context).emoji;
+    return ExcludeSemantics(
+      child: Center(
+        child: Text(
+          emoji,
+          maxLines: 1,
+          textScaler: TextScaler.noScaling,
+          softWrap: false,
+          overflow: .clip,
+          style: TextStyle(
+            fontSize: 28,
+            // Symbols share this grid and keep the display font.
+            fontFamilyFallback: [
+              fonts.fontFamily!,
+              ...?fonts.fontFamilyFallback,
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 Future<({EmojiResult item, bool paste})?> showEmojiVariants(

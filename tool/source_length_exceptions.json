@@ -5,11 +5,11 @@
   },
   "lib/features/calculator/calculator_results.dart": {
     "reason": "Full and inline calculator results share private display components. The result and history actions use their existing widgets and selection state.",
-    "sha256": "cfa7222cd6ff07eb50ba621e153a89aba482d5314345626ddc5d94ea07b6238a"
+    "sha256": "b73a888f13f6d8a16d312d809e5bf65cef83f1b462fd1b3500cc3ecc2bad3640"
   },
   "lib/features/files/files_results.dart": {
     "reason": "File result layout and its private row, tile, and content-hit renderers share sizing, selection, and interaction rules.",
-    "sha256": "ced52cd8b704e061306fce8e7295e1f04b3d1f56536682486807a4b1aa002a7b"
+    "sha256": "280319cc78d3a0aa2ed9adaf350a6fd4c927f07d2475526fea40e1bebed0db2e"
   },
   "lib/src/rust/apps/src/desktop.rs": {
     "reason": "Desktop entry discovery, parsing, and change watching maintain one catalog. This change only shortens the search fields it derives.",

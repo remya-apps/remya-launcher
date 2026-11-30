@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_results.dart';
@@ -796,12 +797,8 @@ class _ContentHitRow extends StatelessWidget {
           ? BorderSide(color: colors.onSecondaryContainer)
           : .none,
     );
-    const monoStyle = TextStyle(
-      fontFamily: 'JetBrains Mono',
-      fontFamilyFallback: ['JetBrainsMono Nerd Font Mono', 'monospace'],
-      fontSize: 12.5,
-      height: 1.3,
-    );
+    final monoStyle = RemyaFonts.of(context).monospace
+        .copyWith(fontSize: 12.5, height: 1.3);
 
     return Semantics(
       container: true,

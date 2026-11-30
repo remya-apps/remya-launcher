@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
@@ -469,10 +470,8 @@ class _FormatTable extends StatelessWidget {
                         Expanded(
                           child: Text(
                             label,
-                            style: TextStyle(
-                              color: colors.onSurface,
-                              fontFamily: 'monospace',
-                            ),
+                            style: RemyaFonts.of(context).monospace
+                                .copyWith(color: colors.onSurface),
                           ),
                         ),
                         LauncherKeycap('${index + 1}', compact: true),
@@ -640,9 +639,8 @@ class _BitsPanel extends StatelessWidget {
                         ),
                         child: Text(
                           bit,
-                          style: TextStyle(
+                          style: RemyaFonts.of(context).monospace.copyWith(
                             fontSize: 10,
-                            fontFamily: 'monospace',
                             color: bit == '1'
                                 ? (label == 'exponent'
                                       ? colors.onTertiaryContainer

@@ -114,7 +114,7 @@ Launcher の設定は `remya_launcher --settings` で開きます。特定のペ
 
 ### 前提条件とセットアップ
 
-Flutter が `remya_client` と `remya_ui` を解決できるよう、このリポジトリと並べて `../remya-core` として Remya Core のチェックアウトを配置してください。GTK 3、`gtk-layer-shell`、CMake、Ninja、Clang、Python 3、`inter-font`、FVM、および `rust-toolchain.toml` で指定された Rust ツールチェーンをインストールしてください。Files の内容検索には `ripgrep`、Wayland でのファイルコピーには `wl-clipboard` の `wl-copy` を使用します。
+Flutter が `remya_client` と `remya_ui` を解決できるよう、このリポジトリと並べて `../remya-core` として Remya Core のチェックアウトを配置してください。GTK 3、`gtk-layer-shell`、CMake、Ninja、Clang、Python 3、FVM、および `rust-toolchain.toml` で指定された Rust ツールチェーンをインストールしてください。Files の内容検索には `ripgrep`、Wayland でのファイルコピーには `wl-clipboard` の `wl-copy` を使用します。
 
 ```bash
 fvm install

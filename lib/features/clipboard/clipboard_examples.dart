@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../files/file_icon_tile.dart';
 import '../launcher/launcher_controls.dart';
@@ -103,17 +104,7 @@ Widget clipboardPreviewExample(String type) => switch (type) {
   'command' => const ClipboardPreview(
     type: 'Command',
     summary: '1 line · 23 chars',
-    content: _PreviewContent(
-      child: Text(
-        'pnpm add -D @types/node',
-        style: TextStyle(
-          fontFamily: 'JetBrains Mono',
-          fontFamilyFallback: ['JetBrainsMono Nerd Font Mono', 'monospace'],
-          fontSize: 13,
-          height: 20 / 13,
-        ),
-      ),
-    ),
+    content: _PreviewContent(child: _CommandPreview('pnpm add -D @types/node')),
     metadata: {
       'Source': 'kitty',
       'Copied': '14:32 · just now',
@@ -130,12 +121,20 @@ Widget clipboardPreviewExample(String type) => switch (type) {
   _ => throw ArgumentError.value(type, 'type', 'Unknown clipboard preview'),
 };
 
-const _mono = TextStyle(
-  fontFamily: 'JetBrains Mono',
-  fontFamilyFallback: ['JetBrainsMono Nerd Font Mono', 'monospace'],
-  fontSize: 12,
-  height: 18 / 12,
-);
+TextStyle _mono(BuildContext context) =>
+    RemyaFonts.of(context).monospace.copyWith(fontSize: 12, height: 18 / 12);
+
+class _CommandPreview extends StatelessWidget {
+  const _CommandPreview(this.command);
+
+  final String command;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    command,
+    style: _mono(context).copyWith(fontSize: 13, height: 20 / 13),
+  );
+}
 
 class _PreviewContent extends StatelessWidget {
   const _PreviewContent({required this.child, this.padding = const .all(12)});
@@ -202,12 +201,13 @@ class _CodeExample extends StatelessWidget {
               children: [
                 Text(
                   ' ${index + 1}',
-                  style: _mono.copyWith(color: colors.onSurfaceVariant),
+                  style: _mono(context)
+                      .copyWith(color: colors.onSurfaceVariant),
                 ),
                 Expanded(
                   child: Text.rich(
                     line,
-                    style: _mono,
+                    style: _mono(context),
                     maxLines: 1,
                     softWrap: false,
                     overflow: .clip,
@@ -245,7 +245,7 @@ class _LinkExample extends StatelessWidget {
           ),
           Text(
             'https://github.com/steipete/CodexBar',
-            style: _mono.copyWith(color: theme.colorScheme.primary),
+            style: _mono(context).copyWith(color: theme.colorScheme.primary),
           ),
           Text(
             'In history · visited 6× · last today 14:20',
@@ -302,7 +302,7 @@ class _ColorExample extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Expanded(child: Text(value, style: _mono)),
+                    Expanded(child: Text(value, style: _mono(context))),
                     LauncherKeycap('${index + 1}'),
                   ],
                 ),

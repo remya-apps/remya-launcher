@@ -114,7 +114,7 @@ python tool/install.py
 
 ### 先決條件與環境設定
 
-請將 Remya Core 簽出至與本儲存庫同層級的 `../remya-core`，以便 Flutter 解析 `remya_client` 與 `remya_ui`。請安裝 GTK 3、`gtk-layer-shell`、CMake、Ninja、Clang、Python 3、`inter-font`、FVM，以及 `rust-toolchain.toml` 中指定的 Rust 工具鏈。Files 內容搜尋使用 `ripgrep`，在 Wayland 上複製檔案則使用 `wl-clipboard` 提供的 `wl-copy`。
+請將 Remya Core 簽出至與本儲存庫同層級的 `../remya-core`，以便 Flutter 解析 `remya_client` 與 `remya_ui`。請安裝 GTK 3、`gtk-layer-shell`、CMake、Ninja、Clang、Python 3、FVM，以及 `rust-toolchain.toml` 中指定的 Rust 工具鏈。Files 內容搜尋使用 `ripgrep`，在 Wayland 上複製檔案則使用 `wl-clipboard` 提供的 `wl-copy`。
 
 ```bash
 fvm install

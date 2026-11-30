@@ -114,7 +114,7 @@ python tool/install.py
 
 ### Требования и настройка
 
-Разместите копию репозитория Remya Core рядом с этим репозиторием в `../remya-core`, чтобы Flutter мог разрешить зависимости `remya_client` и `remya_ui`. Установите GTK 3, `gtk-layer-shell`, CMake, Ninja, Clang, Python 3, `inter-font`, FVM и тулчейн Rust из `rust-toolchain.toml`. Поиск по содержимому в Files использует `ripgrep`, а копирование файла в Wayland использует `wl-copy` из `wl-clipboard`.
+Разместите копию репозитория Remya Core рядом с этим репозиторием в `../remya-core`, чтобы Flutter мог разрешить зависимости `remya_client` и `remya_ui`. Установите GTK 3, `gtk-layer-shell`, CMake, Ninja, Clang, Python 3, FVM и тулчейн Rust из `rust-toolchain.toml`. Поиск по содержимому в Files использует `ripgrep`, а копирование файла в Wayland использует `wl-copy` из `wl-clipboard`.
 
 ```bash
 fvm install

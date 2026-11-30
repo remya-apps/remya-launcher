@@ -114,7 +114,7 @@ Abre la configuración de Launcher con `remya_launcher --settings`. Abre una pá
 
 ### Requisitos previos y configuración
 
-Coloca el repositorio clonado de Remya Core junto a este repositorio como `../remya-core` para que Flutter pueda resolver `remya_client` y `remya_ui`. Instala GTK 3, `gtk-layer-shell`, CMake, Ninja, Clang, Python 3, `inter-font`, FVM y el toolchain de Rust indicado en `rust-toolchain.toml`. La búsqueda de contenido en Files usa `ripgrep`, y copiar archivos usa `wl-copy` de `wl-clipboard` en Wayland.
+Coloca el repositorio clonado de Remya Core junto a este repositorio como `../remya-core` para que Flutter pueda resolver `remya_client` y `remya_ui`. Instala GTK 3, `gtk-layer-shell`, CMake, Ninja, Clang, Python 3, FVM y el toolchain de Rust indicado en `rust-toolchain.toml`. La búsqueda de contenido en Files usa `ripgrep`, y copiar archivos usa `wl-copy` de `wl-clipboard` en Wayland.
 
 ```bash
 fvm install

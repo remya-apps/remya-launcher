@@ -1,11 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
-const launcherPreviewMono = TextStyle(
-  fontFamily: 'JetBrains Mono',
-  fontFamilyFallback: ['JetBrainsMono Nerd Font Mono', 'monospace'],
-  fontSize: 12,
-  height: 1.5,
-);
+TextStyle launcherPreviewMono(BuildContext context) =>
+    RemyaFonts.of(context).monospace.copyWith(fontSize: 12, height: 1.5);
 
 class LauncherPreviewFrame extends StatelessWidget {
   const LauncherPreviewFrame({
@@ -73,25 +70,31 @@ class LauncherPreviewCode extends StatelessWidget {
       spacing: 2,
       children: [
         for (final (index, line) in lines.take(8).indexed)
-          _buildLine(colors, firstLine + index, line),
+          _buildLine(context, colors, firstLine + index, line),
         if (showRemainder && lines.length > 8)
           Text('+${lines.length - 8} more lines'),
       ],
     );
   }
 
-  Widget _buildLine(ColorScheme colors, int lineNumber, String line) {
+  Widget _buildLine(
+    BuildContext context,
+    ColorScheme colors,
+    int lineNumber,
+    String line,
+  ) {
     final highlighted = highlightedLine == lineNumber;
     final codeStyle = highlighted
-        ? launcherPreviewMono.copyWith(color: colors.onSecondaryContainer)
-        : launcherPreviewMono;
+        ? launcherPreviewMono(context)
+              .copyWith(color: colors.onSecondaryContainer)
+        : launcherPreviewMono(context);
     final row = Row(
       crossAxisAlignment: .start,
       spacing: 10,
       children: [
         Text(
           '$lineNumber',
-          style: launcherPreviewMono.copyWith(
+          style: launcherPreviewMono(context).copyWith(
             color: highlighted
                 ? colors.onSecondaryContainer
                 : colors.onSurfaceVariant,

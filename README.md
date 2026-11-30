@@ -117,7 +117,7 @@ Open Launcher settings with `remya_launcher --settings`. Open a page directly wi
 
 ### Prerequisites & Setup
 
-Place the Remya Core checkout alongside this repository as `../remya-core` so Flutter can resolve `remya_client` and `remya_ui`. Install GTK 3, `gtk-layer-shell`, CMake, Ninja, Clang, Python 3, `inter-font`, FVM, and the Rust toolchain in `rust-toolchain.toml`. Files content search uses `ripgrep`, and Copy file uses `wl-copy` from `wl-clipboard` on Wayland.
+Place the Remya Core checkout alongside this repository as `../remya-core` so Flutter can resolve `remya_client` and `remya_ui`. Install GTK 3, `gtk-layer-shell`, CMake, Ninja, Clang, Python 3, FVM, and the Rust toolchain in `rust-toolchain.toml`. Files content search uses `ripgrep`, and Copy file uses `wl-copy` from `wl-clipboard` on Wayland.
 
 ```bash
 fvm install
