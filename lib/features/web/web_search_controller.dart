@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
@@ -453,32 +454,32 @@ LauncherFooter webFooter(WebSearchController web, {required bool singleLine}) =>
       singleLine: singleLine,
       leading: web.menuChoice != null
           ? const [
-              LauncherKeyHint(['↑', '↓'], label: 'Choose'),
-              LauncherKeyHint(['↵'], label: 'Run action'),
-              LauncherKeyHint(['Esc'], label: 'Back to results'),
+              RemyaKeyHint(['↑', '↓'], label: 'Choose'),
+              RemyaKeyHint(['↵'], label: 'Run action'),
+              RemyaKeyHint(['Esc'], label: 'Back to results'),
             ]
           : [
               if (web.completionSuffix(web.query) != null)
-                const LauncherKeyHint(['→'], label: 'Accept'),
+                const RemyaKeyHint(['→'], label: 'Accept'),
               if (web.query.isEmpty && web.engine == null)
-                const LauncherKeyHint(['↑', '↓'], label: 'Navigate'),
+                const RemyaKeyHint(['↑', '↓'], label: 'Navigate'),
               if (web.selected != null)
-                LauncherKeyHint(const [
+                RemyaKeyHint(const [
                   '↵',
                 ], label: web.selected!.isSearch ? 'Search' : 'Open'),
               if (web.engine != null)
-                const LauncherKeyHint(['Tab'], label: 'Next engine')
+                const RemyaKeyHint(['Tab'], label: 'Next engine')
               else if (web.searchInstead != null)
-                const LauncherKeyHint(['Ctrl', '↵'], label: 'Search instead'),
+                const RemyaKeyHint(['Ctrl', '↵'], label: 'Search instead'),
               if (web.selected case final choice? when !choice.isSearch)
-                const LauncherKeyHint(['Ctrl', 'C'], label: 'Copy URL'),
+                const RemyaKeyHint(['Ctrl', 'C'], label: 'Copy URL'),
             ],
       trailing: [
         if (web.menuChoice == null && web.selected?.isSearch == false)
-          const LauncherKeyHint(['Ctrl', 'K'], label: 'Actions')
+          const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions')
         else if (web.menuChoice == null &&
             web.query.isEmpty &&
             web.engine == null)
-          const LauncherKeyHint(['?'], label: 'Engine keywords'),
+          const RemyaKeyHint(['?'], label: 'Engine keywords'),
       ],
     );

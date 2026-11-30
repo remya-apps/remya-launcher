@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../apps/apps_icon.dart';
-import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_panel.dart';
 import '../launcher/launcher_results.dart';
 import 'windows_controller.dart';
@@ -112,12 +112,12 @@ class _WindowRow extends StatelessWidget {
           mainAxisSize: .min,
           spacing: 8,
           children: [
-            if (c.showIndices && index < 9) LauncherKeycap('${index + 1}'),
+            if (c.showIndices && index < 9) RemyaKeycap('${index + 1}'),
             Text(
               'Workspace ${window.workspace}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            if (selected) const LauncherKeycap('↵'),
+            if (selected) const RemyaKeycap('↵'),
           ],
         ),
         selected: selected,
@@ -137,15 +137,15 @@ LauncherFooter windowsFooter(WindowsController c, {required bool singleLine}) =>
       singleLine: singleLine,
       leading: [
         if (c.selected != null) ...const [
-          LauncherKeyHint(['↵'], label: 'Focus'),
-          LauncherKeyHint(['Ctrl', '↵'], label: 'Move here'),
+          RemyaKeyHint(['↵'], label: 'Focus'),
+          RemyaKeyHint(['Ctrl', '↵'], label: 'Move here'),
         ],
-        const LauncherKeyHint(['Esc'], label: 'Back'),
+        const RemyaKeyHint(['Esc'], label: 'Back'),
       ],
       trailing: [
         if (c.windows.length > 1) ...const [
-          LauncherKeyHint(['↑', '↓'], label: 'Navigate'),
-          LauncherKeyHint(['Alt', '1–9'], label: 'Focus row'),
+          RemyaKeyHint(['↑', '↓'], label: 'Navigate'),
+          RemyaKeyHint(['Alt', '1–9'], label: 'Focus row'),
         ],
       ],
     );

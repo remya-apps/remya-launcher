@@ -443,10 +443,10 @@ extension _FilesLauncher on _ClipboardLauncherState {
 
   Widget? _filesSearchHint() {
     if (_files.completionSuffix != null) {
-      return const LauncherKeyHint(['→'], label: 'accept');
+      return const RemyaKeyHint(['→'], label: 'accept');
     }
     if (_search.text.isEmpty && _files.filters.isNotEmpty) {
-      return const LauncherKeyHint(['⌫'], label: 'remove filter');
+      return const RemyaKeyHint(['⌫'], label: 'remove filter');
     }
     if (_files.hint case final hint?) {
       return ConstrainedBox(
@@ -521,12 +521,12 @@ extension _FilesLauncher on _ClipboardLauncherState {
       singleLine: singleLine,
       leading: [
         if (actions) ...const [
-          LauncherKeyHint(['↑', '↓'], label: 'Choose'),
-          LauncherKeyHint(['↵'], label: 'Run action'),
-          LauncherKeyHint(['Esc'], label: 'Back'),
+          RemyaKeyHint(['↑', '↓'], label: 'Choose'),
+          RemyaKeyHint(['↵'], label: 'Run action'),
+          RemyaKeyHint(['Esc'], label: 'Back'),
         ] else ...[
           if (choice != null)
-            LauncherKeyHint(
+            RemyaKeyHint(
               ['↵'],
               label: creating
                   ? 'Create'
@@ -536,17 +536,17 @@ extension _FilesLauncher on _ClipboardLauncherState {
             ),
           if ((_inFiles, _files.completion) case (true, final path?)
               when path != _search.text)
-            const LauncherKeyHint(['→'], label: 'Complete'),
+            const RemyaKeyHint(['→'], label: 'Complete'),
           if (_inFiles &&
               _files.completionSuffix == null &&
               choice?.entry?.isDirectory == true)
-            const LauncherKeyHint(['Tab'], label: 'Browse into'),
+            const RemyaKeyHint(['Tab'], label: 'Browse into'),
           if (creating)
-            const LauncherKeyHint(['Ctrl', '↵'], label: 'Create folder')
+            const RemyaKeyHint(['Ctrl', '↵'], label: 'Create folder')
           else if (_files.contents)
-            const LauncherKeyHint(['Ctrl', 'G'], label: 'Search names'),
+            const RemyaKeyHint(['Ctrl', 'G'], label: 'Search names'),
           if (choice?.entry != null)
-            const LauncherKeyHint(['Ctrl', 'K'], label: 'Actions'),
+            const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
         ],
       ],
       trailing: [
@@ -567,7 +567,7 @@ extension _FilesLauncher on _ClipboardLauncherState {
             child: const Text('Recent files are off'),
           ),
         if (_inFiles && !actions)
-          LauncherKeyHint([
+          RemyaKeyHint([
             'Ctrl',
             'Space',
           ], label: _files.showPreview ? 'Hide preview' : 'Show preview'),

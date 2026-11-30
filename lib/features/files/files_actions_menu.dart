@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-
-import '../launcher/launcher_controls.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 class FileMenuItem {
   const FileMenuItem(
@@ -161,9 +160,9 @@ class _FileMenuRow extends StatelessWidget {
                     ),
                   ),
                   if (index case final index?)
-                    LauncherKeycap('$index')
+                    RemyaKeycap('$index')
                   else if (item.keys.isNotEmpty)
-                    LauncherKeyHint(item.keys),
+                    RemyaKeyHint(item.keys),
                 ],
               ),
             ),

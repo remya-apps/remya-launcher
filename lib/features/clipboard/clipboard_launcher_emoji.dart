@@ -237,7 +237,7 @@ extension _LauncherEmoji on _ClipboardLauncherState {
       LauncherFilters(
         counts: {for (final filter in _CharFilter.values) filter.label: null},
         selected: _charFilter.label,
-        shortcut: const LauncherKeyHint(['Ctrl', 'F']),
+        shortcut: const RemyaKeyHint(['Ctrl', 'F']),
         onSelected: (label) => _setCharFilter(
           _CharFilter.values.firstWhere((filter) => filter.label == label),
         ),
@@ -264,17 +264,15 @@ extension _LauncherEmoji on _ClipboardLauncherState {
     return LauncherFooter(
       singleLine: singleLine,
       leading: [
-        if (item != null) const LauncherKeyHint(['↵'], label: 'Copy'),
+        if (item != null) const RemyaKeyHint(['↵'], label: 'Copy'),
         if (item != null && _canPasteEmoji)
-          const LauncherKeyHint(['Ctrl', '↵'], label: 'Copy and paste'),
+          const RemyaKeyHint(['Ctrl', '↵'], label: 'Copy and paste'),
         if (item != null && _hasEmojiVariants(item))
-          const LauncherKeyHint(['Ctrl', '→'], label: 'Variants'),
-        LauncherKeyHint([
-          'Esc',
-        ], label: _search.text.isEmpty ? 'Back' : 'Clear'),
+          const RemyaKeyHint(['Ctrl', '→'], label: 'Variants'),
+        RemyaKeyHint(['Esc'], label: _search.text.isEmpty ? 'Back' : 'Clear'),
       ],
       trailing: [
-        if (version != null) LauncherKeyHint(const [], label: 'Emoji $version'),
+        if (version != null) RemyaKeyHint(const [], label: 'Emoji $version'),
       ],
     );
   }

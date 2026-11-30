@@ -24,9 +24,9 @@ Widget clipboardPreviewExample(String type) => switch (type) {
       'MIME': 'text/plain, text/html',
     },
     hints: [
-      LauncherKeyHint(['↵'], label: 'Paste (keeps formatting)'),
-      LauncherKeyHint(['Ctrl', '↵'], label: 'Paste as plain text'),
-      LauncherKeyHint(['Ctrl', 'E'], label: 'Edit before pasting'),
+      RemyaKeyHint(['↵'], label: 'Paste (keeps formatting)'),
+      RemyaKeyHint(['Ctrl', '↵'], label: 'Paste as plain text'),
+      RemyaKeyHint(['Ctrl', 'E'], label: 'Edit before pasting'),
     ],
   ),
   'code' => const ClipboardPreview(
@@ -35,9 +35,9 @@ Widget clipboardPreviewExample(String type) => switch (type) {
     content: _CodeExample(),
     metadata: {'Source': 'VS Code', 'Copied': '12:10 · 2 h ago'},
     hints: [
-      LauncherKeyHint(['↵'], label: 'Paste'),
-      LauncherKeyHint(['Ctrl', '↵'], label: 'Open in editor'),
-      LauncherKeyHint(['Ctrl', 'E'], label: 'Edit before pasting'),
+      RemyaKeyHint(['↵'], label: 'Paste'),
+      RemyaKeyHint(['Ctrl', '↵'], label: 'Open in editor'),
+      RemyaKeyHint(['Ctrl', 'E'], label: 'Edit before pasting'),
     ],
   ),
   'image' => const ClipboardPreview(
@@ -50,9 +50,9 @@ Widget clipboardPreviewExample(String type) => switch (type) {
       'Copied': '14:27 · 5 min ago',
     },
     hints: [
-      LauncherKeyHint(['↵'], label: 'Paste image'),
-      LauncherKeyHint(['Ctrl', '↵'], label: 'Save as…'),
-      LauncherKeyHint(['Ctrl', 'E'], label: 'Open in editor'),
+      RemyaKeyHint(['↵'], label: 'Paste image'),
+      RemyaKeyHint(['Ctrl', '↵'], label: 'Save as…'),
+      RemyaKeyHint(['Ctrl', 'E'], label: 'Open in editor'),
     ],
   ),
   'link' => const ClipboardPreview(
@@ -61,9 +61,9 @@ Widget clipboardPreviewExample(String type) => switch (type) {
     content: _LinkExample(),
     metadata: {'Source': 'Firefox', 'Copied': '14:20 · 12 min ago'},
     hints: [
-      LauncherKeyHint(['↵'], label: 'Paste URL'),
-      LauncherKeyHint(['Ctrl', '↵'], label: 'Open in browser'),
-      LauncherKeyHint(['Ctrl', 'E'], label: 'Paste as Markdown link'),
+      RemyaKeyHint(['↵'], label: 'Paste URL'),
+      RemyaKeyHint(['Ctrl', '↵'], label: 'Open in browser'),
+      RemyaKeyHint(['Ctrl', 'E'], label: 'Paste as Markdown link'),
     ],
   ),
   'color' => const ClipboardPreview(
@@ -72,8 +72,8 @@ Widget clipboardPreviewExample(String type) => switch (type) {
     content: _ColorExample(),
     metadata: {'Source': 'Figma', 'Copied': '13:52 · 40 min ago'},
     hints: [
-      LauncherKeyHint(['↵'], label: 'Paste as copied'),
-      LauncherKeyHint(['Alt', '1–4'], label: 'Paste in that format'),
+      RemyaKeyHint(['↵'], label: 'Paste as copied'),
+      RemyaKeyHint(['Alt', '1–4'], label: 'Paste in that format'),
     ],
   ),
   'files' => const ClipboardPreview(
@@ -82,9 +82,9 @@ Widget clipboardPreviewExample(String type) => switch (type) {
     content: _FilesExample(),
     metadata: {'Source': 'Nautilus', 'Copied': '13:30 · 1 h ago'},
     hints: [
-      LauncherKeyHint(['↵'], label: 'Paste files'),
-      LauncherKeyHint(['Ctrl', '↵'], label: 'Paste paths as text'),
-      LauncherKeyHint(['Ctrl', 'O'], label: 'Reveal in file manager'),
+      RemyaKeyHint(['↵'], label: 'Paste files'),
+      RemyaKeyHint(['Ctrl', '↵'], label: 'Paste paths as text'),
+      RemyaKeyHint(['Ctrl', 'O'], label: 'Reveal in file manager'),
     ],
   ),
   'hidden' => const ClipboardPreview(
@@ -97,8 +97,8 @@ Widget clipboardPreviewExample(String type) => switch (type) {
       'Stored on disk': 'No',
     },
     hints: [
-      LauncherKeyHint(['↵'], label: 'Paste'),
-      LauncherKeyHint(['⇧', 'Del'], label: 'Clear now'),
+      RemyaKeyHint(['↵'], label: 'Paste'),
+      RemyaKeyHint(['⇧', 'Del'], label: 'Clear now'),
     ],
   ),
   'command' => const ClipboardPreview(
@@ -112,10 +112,10 @@ Widget clipboardPreviewExample(String type) => switch (type) {
       'Times copied': '3',
     },
     hints: [
-      LauncherKeyHint(['↵'], label: 'Paste into previous window'),
-      LauncherKeyHint(['Ctrl', '↵'], label: 'Run in terminal'),
-      LauncherKeyHint(['Ctrl', 'C'], label: 'Copy only'),
-      LauncherKeyHint(['Ctrl', 'E'], label: 'Edit before pasting'),
+      RemyaKeyHint(['↵'], label: 'Paste into previous window'),
+      RemyaKeyHint(['Ctrl', '↵'], label: 'Run in terminal'),
+      RemyaKeyHint(['Ctrl', 'C'], label: 'Copy only'),
+      RemyaKeyHint(['Ctrl', 'E'], label: 'Edit before pasting'),
     ],
   ),
   _ => throw ArgumentError.value(type, 'type', 'Unknown clipboard preview'),
@@ -303,7 +303,7 @@ class _ColorExample extends StatelessWidget {
                       ),
                     ),
                     Expanded(child: Text(value, style: _mono(context))),
-                    LauncherKeycap('${index + 1}'),
+                    RemyaKeycap('${index + 1}'),
                   ],
                 ),
             ],

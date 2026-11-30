@@ -197,7 +197,7 @@ class LauncherPinnedTile extends StatelessWidget {
                   PositionedDirectional(
                     start: 8,
                     top: 8,
-                    child: LauncherKeycap(shortcut),
+                    child: RemyaKeycap(shortcut),
                   ),
                 Center(
                   child: Padding(

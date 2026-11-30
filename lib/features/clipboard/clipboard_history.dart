@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../files/file_icon_tile.dart';
-import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_results.dart';
 import 'clipboard_client.dart';
 import 'clipboard_color.dart';
@@ -125,7 +125,7 @@ class ClipboardHistory extends StatelessWidget {
         row.heading!,
         height: row.height,
         trailing: row.heading == 'PINNED'
-            ? const LauncherKeyHint(['Ctrl', 'D'], label: 'pin / unpin')
+            ? const RemyaKeyHint(['Ctrl', 'D'], label: 'pin / unpin')
             : null,
       );
     }

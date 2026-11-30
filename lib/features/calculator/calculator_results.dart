@@ -246,10 +246,10 @@ class CalculatorInlineResult extends StatelessWidget {
               ),
               TextButton(
                 onPressed: onCopy,
-                child: const LauncherKeyHint(['↵'], label: 'Copy'),
+                child: const RemyaKeyHint(['↵'], label: 'Copy'),
               ),
               if (MediaQuery.sizeOf(context).width >= 540)
-                const LauncherKeyHint(['Tab'], label: 'Open in Calc'),
+                const RemyaKeyHint(['Tab'], label: 'Open in Calc'),
             ],
           ),
         ),
@@ -474,7 +474,7 @@ class _FormatTable extends StatelessWidget {
                                 .copyWith(color: colors.onSurface),
                           ),
                         ),
-                        LauncherKeycap('${index + 1}', compact: true),
+                        RemyaKeycap('${index + 1}', compact: true),
                       ],
                     ),
                   ),
@@ -516,7 +516,7 @@ class _ProgrammerBar extends StatelessWidget {
             onPressed: () =>
                 controller.setProgrammerMode(width, signed: signed),
           ),
-        const LauncherKeyHint(['Ctrl', 'B'], label: 'Bit width'),
+        const RemyaKeyHint(['Ctrl', 'B'], label: 'Bit width'),
       ],
     );
   }
@@ -899,7 +899,7 @@ class _CompletionList extends StatelessWidget {
     children: [
       const LauncherSectionHeader(
         'COMPLETIONS',
-        trailing: LauncherKeyHint(['→'], label: 'Accept'),
+        trailing: RemyaKeyHint(['→'], label: 'Accept'),
       ),
       for (final (index, completion) in completions.indexed)
         LauncherResultRow(
@@ -909,9 +909,7 @@ class _CompletionList extends StatelessWidget {
             completion.kind == 'correction' ? .swap : .straighten,
             selected: index == selectedIndex,
           ),
-          trailing: index == selectedIndex
-              ? const LauncherKeyHint(['→'])
-              : null,
+          trailing: index == selectedIndex ? const RemyaKeyHint(['→']) : null,
           selected: index == selectedIndex,
           onPressed: () => onApply(completion),
         ),
@@ -939,7 +937,7 @@ class _CatalogList extends StatelessWidget {
     children: [
       const LauncherSectionHeader(
         'CATALOG',
-        trailing: LauncherKeyHint(['→'], label: 'Insert'),
+        trailing: RemyaKeyHint(['→'], label: 'Insert'),
       ),
       for (final (index, entry) in entries.indexed)
         LauncherResultRow(
@@ -958,9 +956,7 @@ class _CatalogList extends StatelessWidget {
             'function' => .functions,
             _ => .straighten,
           }, selected: index == selectedIndex),
-          trailing: index == selectedIndex
-              ? const LauncherKeyHint(['→'])
-              : null,
+          trailing: index == selectedIndex ? const RemyaKeyHint(['→']) : null,
           selected: index == selectedIndex,
           onPressed: () => onInsert(entry),
           onSecondaryTap: () => onActions(index),
@@ -1039,7 +1035,7 @@ class _HistoryView extends StatelessWidget {
               mainAxisSize: .min,
               spacing: 8,
               children: [
-                const LauncherKeyHint(['↑', '↓'], label: 'Select'),
+                const RemyaKeyHint(['↑', '↓'], label: 'Select'),
                 if (onClearHistory != null)
                   TextButton(
                     onPressed: onClearHistory,
@@ -1156,7 +1152,7 @@ class _NoticeBanner extends StatelessWidget {
             borderRadius: .circular(8),
             child: const Padding(
               padding: .symmetric(horizontal: 6, vertical: 2),
-              child: LauncherKeyHint(['→'], label: 'Apply fix'),
+              child: RemyaKeyHint(['→'], label: 'Apply fix'),
             ),
           ),
       ],
@@ -1241,7 +1237,7 @@ class _ErrorPanel extends StatelessWidget {
               ),
               selected: index == selectedIndex,
               trailing: index == selectedIndex
-                  ? const LauncherKeyHint(['↵'], label: 'Use')
+                  ? const RemyaKeyHint(['↵'], label: 'Use')
                   : null,
               onPressed: () => onSuggestionSelected(suggestion),
             ),

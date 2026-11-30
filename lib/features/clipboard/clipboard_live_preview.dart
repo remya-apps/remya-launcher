@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../files/file_icon_tile.dart';
 import '../launcher/launcher_controls.dart';
@@ -32,7 +33,7 @@ class ClipboardLivePreview extends StatelessWidget {
 
   final ClipboardEntry entry;
   final ClipboardDetail? detail;
-  final List<LauncherKeyHint> hints;
+  final List<RemyaKeyHint> hints;
   final String? revealed;
   final bool compact;
   final ValueChanged<String>? onColor;
@@ -229,7 +230,7 @@ class _ColorPreview extends StatelessWidget {
                       Expanded(
                         child: Text(value, style: launcherPreviewMono(context)),
                       ),
-                      LauncherKeycap('${index + 1}'),
+                      RemyaKeycap('${index + 1}'),
                     ],
                   ),
                 ),

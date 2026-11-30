@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-
-import 'launcher_controls.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 class LauncherFilters extends StatelessWidget {
   const LauncherFilters({
@@ -12,7 +11,7 @@ class LauncherFilters extends StatelessWidget {
   });
 
   final Map<String, int?> counts;
-  final LauncherKeyHint? shortcut;
+  final RemyaKeyHint? shortcut;
   final String selected;
   final ValueChanged<String>? onSelected;
 

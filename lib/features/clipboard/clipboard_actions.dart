@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
+import 'package:remya_ui/remya_ui.dart';
 
-import '../launcher/launcher_controls.dart';
 import 'clipboard_client.dart';
 import 'clipboard_color.dart';
 import 'clipboard_platform.dart';
@@ -255,7 +255,7 @@ class ClipboardAction {
   final bool shift;
   final bool alt;
 
-  LauncherKeyHint get hint => LauncherKeyHint([
+  RemyaKeyHint get hint => RemyaKeyHint([
     if (ctrl) 'Ctrl',
     if (shift) '⇧',
     if (alt) 'Alt',

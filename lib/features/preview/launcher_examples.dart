@@ -1,5 +1,6 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../clipboard/clipboard_examples.dart';
 import '../clipboard/clipboard_preview.dart';
@@ -51,7 +52,7 @@ class LauncherExampleView extends StatelessWidget {
         spacing: 4,
         children: [
           _Meta('prefix', size: 11),
-          LauncherKeyHint(['/', '=', '?', ';']),
+          RemyaKeyHint(['/', '=', '?', ';']),
         ],
       ),
     ),
@@ -64,16 +65,16 @@ class LauncherExampleView extends StatelessWidget {
             spacing: 4,
             children: [
               _Meta('Alt +', size: 11),
-              LauncherKeycap('1'),
+              RemyaKeycap('1'),
               _Meta('…'),
-              LauncherKeycap('6'),
+              RemyaKeycap('6'),
             ],
           ),
         ),
         const _PinnedApps(),
         const LauncherSectionHeader(
           'RECENT',
-          trailing: LauncherKeyHint(['⇧', 'Del'], label: 'forget'),
+          trailing: RemyaKeyHint(['⇧', 'Del'], label: 'forget'),
         ),
         _Sections(
           children: [
@@ -107,12 +108,12 @@ class LauncherExampleView extends StatelessWidget {
     ),
     footer: const LauncherFooter(
       leading: [
-        LauncherKeyHint(['↑', '↓'], label: 'Navigate'),
-        LauncherKeyHint(['↵'], label: 'Open'),
-        LauncherKeyHint(['Ctrl', 'Tab'], label: 'Scope'),
+        RemyaKeyHint(['↑', '↓'], label: 'Navigate'),
+        RemyaKeyHint(['↵'], label: 'Open'),
+        RemyaKeyHint(['Ctrl', 'Tab'], label: 'Scope'),
       ],
       trailing: [
-        LauncherKeyHint(['Ctrl', ','], label: 'Launcher Settings'),
+        RemyaKeyHint(['Ctrl', ','], label: 'Launcher Settings'),
       ],
     ),
   );
@@ -175,21 +176,21 @@ class LauncherExampleView extends StatelessWidget {
     footer: quickPick
         ? const LauncherFooter(
             leading: [
-              LauncherKeyHint(['Alt', '1–5'], label: 'Open result'),
+              RemyaKeyHint(['Alt', '1–5'], label: 'Open result'),
             ],
             trailing: [
-              LauncherKeyHint(['Alt', '⇧', 'n'], label: 'Secondary action'),
+              RemyaKeyHint(['Alt', '⇧', 'n'], label: 'Secondary action'),
             ],
           )
         : const LauncherFooter(
             leading: [
-              LauncherKeyHint(['↵'], label: 'Open'),
-              LauncherKeyHint(['Ctrl', '↵'], label: 'New window'),
-              LauncherKeyHint(['Ctrl', 'K'], label: 'Actions'),
+              RemyaKeyHint(['↵'], label: 'Open'),
+              RemyaKeyHint(['Ctrl', '↵'], label: 'New window'),
+              RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
             ],
             trailing: [
-              LauncherKeyHint(['Alt'], label: 'Quick pick'),
-              LauncherKeyHint(['→'], label: 'Complete'),
+              RemyaKeyHint(['Alt'], label: 'Quick pick'),
+              RemyaKeyHint(['→'], label: 'Complete'),
             ],
           ),
   );
@@ -220,7 +221,7 @@ class LauncherExampleView extends StatelessWidget {
           children: [
             const LauncherSectionHeader(
               'HISTORY',
-              trailing: LauncherKeyHint(['↑'], label: 'recall into field'),
+              trailing: RemyaKeyHint(['↑'], label: 'recall into field'),
             ),
             _row(
               '1920 × 1080 × 4 / 1024²  =  7.91',
@@ -235,12 +236,12 @@ class LauncherExampleView extends StatelessWidget {
     ),
     footer: const LauncherFooter(
       leading: [
-        LauncherKeyHint(['↵'], label: 'Copy result'),
-        LauncherKeyHint(['Ctrl', '↵'], label: 'Copy expression'),
-        LauncherKeyHint(['Tab'], label: 'Next unit'),
+        RemyaKeyHint(['↵'], label: 'Copy result'),
+        RemyaKeyHint(['Ctrl', '↵'], label: 'Copy expression'),
+        RemyaKeyHint(['Tab'], label: 'Next unit'),
       ],
       trailing: [
-        LauncherKeyHint(['Esc'], label: 'Leave Calc'),
+        RemyaKeyHint(['Esc'], label: 'Leave Calc'),
       ],
     ),
   );
@@ -252,7 +253,7 @@ class LauncherExampleView extends StatelessWidget {
       scope: .files,
       initialQuery: '~/proj/remya-bar/docs/',
       autofocus: true,
-      trailing: LauncherKeyHint(['→'], label: 'complete'),
+      trailing: RemyaKeyHint(['→'], label: 'complete'),
     ),
     body: LauncherSplitBody(
       previewWidth: 248,
@@ -335,20 +336,20 @@ class LauncherExampleView extends StatelessWidget {
     footer: showActions
         ? const LauncherFooter(
             leading: [
-              LauncherKeyHint(['↑', '↓'], label: 'Choose'),
-              LauncherKeyHint(['↵'], label: 'Run action'),
-              LauncherKeyHint(['Esc'], label: 'Back to results'),
+              RemyaKeyHint(['↑', '↓'], label: 'Choose'),
+              RemyaKeyHint(['↵'], label: 'Run action'),
+              RemyaKeyHint(['Esc'], label: 'Back to results'),
             ],
           )
         : const LauncherFooter(
             leading: [
-              LauncherKeyHint(['→'], label: 'Complete'),
-              LauncherKeyHint(['↵'], label: 'Open'),
-              LauncherKeyHint(['Ctrl', '↵'], label: 'Terminal here'),
-              LauncherKeyHint(['Ctrl', 'O'], label: 'Reveal'),
+              RemyaKeyHint(['→'], label: 'Complete'),
+              RemyaKeyHint(['↵'], label: 'Open'),
+              RemyaKeyHint(['Ctrl', '↵'], label: 'Terminal here'),
+              RemyaKeyHint(['Ctrl', 'O'], label: 'Reveal'),
             ],
             trailing: [
-              LauncherKeyHint(['Ctrl', 'Space'], label: 'Preview'),
+              RemyaKeyHint(['Ctrl', 'Space'], label: 'Preview'),
             ],
           ),
     actions: showActions
@@ -408,7 +409,7 @@ class LauncherExampleView extends StatelessWidget {
         ),
         const LauncherSectionHeader(
           'SEARCH',
-          trailing: LauncherKeyHint(['Ctrl', '↵']),
+          trailing: RemyaKeyHint(['Ctrl', '↵']),
         ),
         _row(
           'Search the web for “dots hypr”',
@@ -419,12 +420,12 @@ class LauncherExampleView extends StatelessWidget {
     ),
     footer: const LauncherFooter(
       leading: [
-        LauncherKeyHint(['↵'], label: 'Open'),
-        LauncherKeyHint(['Ctrl', '↵'], label: 'Search instead'),
-        LauncherKeyHint(['Ctrl', 'C'], label: 'Copy URL'),
+        RemyaKeyHint(['↵'], label: 'Open'),
+        RemyaKeyHint(['Ctrl', '↵'], label: 'Search instead'),
+        RemyaKeyHint(['Ctrl', 'C'], label: 'Copy URL'),
       ],
       trailing: [
-        LauncherKeyHint(['⇧', 'Del'], label: 'Forget'),
+        RemyaKeyHint(['⇧', 'Del'], label: 'Forget'),
       ],
     ),
   );
@@ -443,7 +444,7 @@ class LauncherExampleView extends StatelessWidget {
       results: _Sections(
         children: [
           const LauncherFilters(
-            shortcut: LauncherKeyHint(['Ctrl', 'F']),
+            shortcut: RemyaKeyHint(['Ctrl', 'F']),
             counts: {
               'All': 31,
               'Text': 18,
@@ -456,7 +457,7 @@ class LauncherExampleView extends StatelessWidget {
           ),
           const LauncherSectionHeader(
             'PINNED',
-            trailing: LauncherKeyHint(['Ctrl', 'D'], label: 'pin / unpin'),
+            trailing: RemyaKeyHint(['Ctrl', 'D'], label: 'pin / unpin'),
           ),
           _row(
             'Best regards, Huang Lixing — Nanjing University',
@@ -530,13 +531,13 @@ class LauncherExampleView extends StatelessWidget {
     ),
     footer: const LauncherFooter(
       leading: [
-        LauncherKeyHint(['↵'], label: 'Paste'),
-        LauncherKeyHint(['Ctrl', '↵'], label: 'Run in terminal'),
-        LauncherKeyHint(['Ctrl', 'D'], label: 'Pin'),
-        LauncherKeyHint(['⇧', 'Del'], label: 'Delete'),
+        RemyaKeyHint(['↵'], label: 'Paste'),
+        RemyaKeyHint(['Ctrl', '↵'], label: 'Run in terminal'),
+        RemyaKeyHint(['Ctrl', 'D'], label: 'Pin'),
+        RemyaKeyHint(['⇧', 'Del'], label: 'Delete'),
       ],
       trailing: [
-        LauncherKeyHint(['Ctrl', 'Space'], label: 'Reveal hidden'),
+        RemyaKeyHint(['Ctrl', 'Space'], label: 'Reveal hidden'),
       ],
     ),
   );
@@ -561,7 +562,7 @@ Widget _group(String title, String shortcut, bool quickPick) =>
       title,
       trailing: Opacity(
         opacity: quickPick ? .45 : 1,
-        child: LauncherKeyHint(['Ctrl', shortcut]),
+        child: RemyaKeyHint(['Ctrl', shortcut]),
       ),
     );
 
@@ -626,12 +627,12 @@ Widget _row(
                     color: colors.onSecondaryContainer,
                   ),
                 ),
-                const LauncherKeycap('↵'),
+                const RemyaKeycap('↵'),
               ],
             )
           else if (meta case final meta?)
             _Meta(meta),
-          if (pick case final pick?) LauncherKeycap('$pick'),
+          if (pick case final pick?) RemyaKeycap('$pick'),
         ],
       ),
     );

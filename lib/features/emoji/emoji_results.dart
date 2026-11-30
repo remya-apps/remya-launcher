@@ -204,7 +204,7 @@ class _EmojiRow extends StatelessWidget {
                       tooltip: 'Variants for ${item.name}',
                       onPressed: onVariants,
                     ),
-                  if (selected) const LauncherKeyHint(['↵'], label: 'Copy'),
+                  if (selected) const RemyaKeyHint(['↵'], label: 'Copy'),
                 ],
               )
             : null,

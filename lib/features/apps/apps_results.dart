@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
@@ -120,10 +121,10 @@ class _AppsResultsState extends State<AppsResults> {
             spacing: 4,
             children: [
               const _Meta('Alt +', small: true),
-              const LauncherKeycap('1'),
+              const RemyaKeycap('1'),
               if (tiles.length > 1) ...[
                 const _Meta('…', small: true),
-                LauncherKeycap('${tiles.length.clamp(1, 9)}'),
+                RemyaKeycap('${tiles.length.clamp(1, 9)}'),
               ],
             ],
           ),
@@ -222,7 +223,7 @@ class _AppsResultsState extends State<AppsResults> {
         () => const LauncherSectionHeader(
           'ELSEWHERE',
           height: 28,
-          trailing: LauncherKeyHint(['Ctrl', '↵']),
+          trailing: RemyaKeyHint(['Ctrl', '↵']),
         ),
       );
       row(const AppChoice.web());
@@ -470,9 +471,9 @@ class AppResultRow extends StatelessWidget {
     }
 
     final trailing = <Widget>[
-      if (indexLabel case final label?) LauncherKeycap(label),
+      if (indexLabel case final label?) RemyaKeycap(label),
       if (selected) _Meta(primary),
-      if (selected) const LauncherKeycap('↵'),
+      if (selected) const RemyaKeycap('↵'),
       if (!selected && meta.isNotEmpty) _Meta(meta),
     ];
     return Opacity(
@@ -565,7 +566,7 @@ class AppsSearchHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = this.controller;
     if (controller.expandedId != null) {
-      return const LauncherKeyHint(['Ctrl', '←'], label: 'collapse');
+      return const RemyaKeyHint(['Ctrl', '←'], label: 'collapse');
     }
     return _Meta(
       controller.empty
@@ -578,15 +579,15 @@ class AppsSearchHint extends StatelessWidget {
 LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
   final selected = c.selected;
   if (c.status case final status?) {
-    return LauncherFooter(leading: [LauncherKeyHint(const [], label: status)]);
+    return LauncherFooter(leading: [RemyaKeyHint(const [], label: status)]);
   }
   if (c.menuApp != null) {
     return LauncherFooter(
       singleLine: singleLine,
       leading: const [
-        LauncherKeyHint(['↑', '↓'], label: 'Choose'),
-        LauncherKeyHint(['↵'], label: 'Run action'),
-        LauncherKeyHint(['Esc'], label: 'Back to results'),
+        RemyaKeyHint(['↑', '↓'], label: 'Choose'),
+        RemyaKeyHint(['↵'], label: 'Run action'),
+        RemyaKeyHint(['Esc'], label: 'Back to results'),
       ],
     );
   }
@@ -594,12 +595,12 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
     return LauncherFooter(
       singleLine: singleLine,
       leading: const [
-        LauncherKeyHint(['↑', '↓'], label: 'Choose'),
-        LauncherKeyHint(['↵'], label: 'Run'),
-        LauncherKeyHint(['Ctrl', '←'], label: 'Collapse'),
+        RemyaKeyHint(['↑', '↓'], label: 'Choose'),
+        RemyaKeyHint(['↵'], label: 'Run'),
+        RemyaKeyHint(['Ctrl', '←'], label: 'Collapse'),
       ],
       trailing: const [
-        LauncherKeyHint(['Esc'], label: 'Back'),
+        RemyaKeyHint(['Esc'], label: 'Back'),
       ],
     );
   }
@@ -608,13 +609,13 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
       singleLine: singleLine,
       leading: [
         if (selected?.package != null)
-          const LauncherKeyHint(['↵'], label: 'Install in terminal'),
-        const LauncherKeyHint(['Ctrl', '↵'], label: 'Search web'),
+          const RemyaKeyHint(['↵'], label: 'Install in terminal'),
+        const RemyaKeyHint(['Ctrl', '↵'], label: 'Search web'),
         if (selected?.package != null)
-          const LauncherKeyHint(['Ctrl', 'I'], label: 'Package info'),
+          const RemyaKeyHint(['Ctrl', 'I'], label: 'Package info'),
       ],
       trailing: const [
-        LauncherKeyHint(['Esc'], label: 'Clear'),
+        RemyaKeyHint(['Esc'], label: 'Clear'),
       ],
     );
   }
@@ -622,22 +623,20 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
   return LauncherFooter(
     singleLine: singleLine,
     leading: [
-      if (c.empty) const LauncherKeyHint(['↑', '↓'], label: 'Navigate'),
+      if (c.empty) const RemyaKeyHint(['↑', '↓'], label: 'Navigate'),
       if (app != null) ...[
-        LauncherKeyHint(const [
-          '↵',
-        ], label: app.actionId != null ? 'Run' : 'Open'),
-        const LauncherKeyHint(['Ctrl', '↵'], label: 'New window'),
+        RemyaKeyHint(const ['↵'], label: app.actionId != null ? 'Run' : 'Open'),
+        const RemyaKeyHint(['Ctrl', '↵'], label: 'New window'),
         if (!c.empty && (app.windows.isNotEmpty || app.actions.isNotEmpty))
-          const LauncherKeyHint(['Ctrl', '→'], label: 'Expand app'),
+          const RemyaKeyHint(['Ctrl', '→'], label: 'Expand app'),
         if (app.hidden)
-          const LauncherKeyHint(['Ctrl', 'H'], label: 'Show in launcher'),
+          const RemyaKeyHint(['Ctrl', 'H'], label: 'Show in launcher'),
       ] else
-        LauncherKeyHint(const ['Esc'], label: c.empty ? 'Back' : 'Clear'),
+        RemyaKeyHint(const ['Esc'], label: c.empty ? 'Back' : 'Clear'),
     ],
     trailing: [
       if (selected?.isParent == true)
-        const LauncherKeyHint(['Ctrl', 'K'], label: 'Actions'),
+        const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
     ],
   );
 }

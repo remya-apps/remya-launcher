@@ -495,10 +495,10 @@ class _FilesResultsState extends State<FilesResults> {
         spacing: 4,
         children: [
           const _MetaText('Alt +', small: true),
-          const LauncherKeycap('1'),
+          const RemyaKeycap('1'),
           if (tileCount > 1) ...[
             const _MetaText('…', small: true),
-            LauncherKeycap('${tileCount.clamp(1, 9)}'),
+            RemyaKeycap('${tileCount.clamp(1, 9)}'),
           ],
         ],
       );
@@ -716,10 +716,10 @@ class FileChoiceRow extends StatelessWidget {
     }
 
     final trailingChildren = <Widget>[
-      if (indexLabel != null) LauncherKeycap(indexLabel!),
+      if (indexLabel != null) RemyaKeycap(indexLabel!),
       if (effectiveSelected) ...[
         if (!narrow) _MetaText(actionLabel, color: colors.onSecondaryContainer),
-        const LauncherKeycap('↵'),
+        const RemyaKeycap('↵'),
       ] else if (!veryNarrow && meta != null && meta.isNotEmpty)
         _MetaText(meta),
     ];
@@ -853,8 +853,8 @@ class _ContentHitRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (indexLabel != null) LauncherKeycap(indexLabel!),
-                      if (selected) const LauncherKeycap('↵'),
+                      if (indexLabel != null) RemyaKeycap(indexLabel!),
+                      if (selected) const RemyaKeycap('↵'),
                     ],
                   ),
                 ),

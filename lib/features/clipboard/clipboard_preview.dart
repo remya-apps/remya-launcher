@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
-import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_preview.dart';
 
 class ClipboardPreview extends StatelessWidget {
@@ -18,7 +18,7 @@ class ClipboardPreview extends StatelessWidget {
   final String summary;
   final Widget content;
   final Map<String, String> metadata;
-  final List<LauncherKeyHint> hints;
+  final List<RemyaKeyHint> hints;
   final bool compact;
 
   @override

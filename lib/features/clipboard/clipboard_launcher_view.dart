@@ -257,7 +257,7 @@ extension _LauncherView on _ClipboardLauncherState {
         title: const TextSpan(text: 'Clear clipboard history'),
         subtitle: 'Remy\'a Launcher',
         leading: const LauncherSymbolTile(.trash, selected: true),
-        trailing: const LauncherKeyHint(['↵']),
+        trailing: const RemyaKeyHint(['↵']),
         selected: true,
         onPressed: _busy ? null : _clear,
       );
@@ -266,10 +266,7 @@ extension _LauncherView on _ClipboardLauncherState {
       title: const TextSpan(text: 'Clipboard history'),
       subtitle: 'Search and paste recently copied items',
       leading: const LauncherSymbolTile(.clipboard),
-      trailing: LauncherKeyHint([
-        'Ctrl',
-        LauncherScope.clipboard.shortcutNumber,
-      ]),
+      trailing: RemyaKeyHint(['Ctrl', LauncherScope.clipboard.shortcutNumber]),
       onPressed: () => _setScope(.clipboard),
     );
     if (_allWithoutQuery) {
@@ -302,7 +299,7 @@ extension _LauncherView on _ClipboardLauncherState {
                   _ => '',
                 },
                 leading: LauncherSymbolTile(scope.icon),
-                trailing: LauncherKeyHint(['Ctrl', scope.shortcutNumber]),
+                trailing: RemyaKeyHint(['Ctrl', scope.shortcutNumber]),
                 onPressed: () => _setScope(scope),
               ),
         ],
@@ -367,7 +364,7 @@ extension _LauncherView on _ClipboardLauncherState {
             .length,
     };
     final filters = LauncherFilters(
-      shortcut: const LauncherKeyHint(['Ctrl', 'F']),
+      shortcut: const RemyaKeyHint(['Ctrl', 'F']),
       counts: counts,
       selected: _filter.label,
       onSelected: (label) => _setFilter(
@@ -421,7 +418,7 @@ extension _LauncherView on _ClipboardLauncherState {
       for (final action in actions)
         if (action.key != LogicalKeyboardKey.keyD && !action.alt) action.hint,
       if (selected.kind == .color && clipboardColor(selected.color) != null)
-        const LauncherKeyHint(['Alt', '1–4'], label: 'Paste in that format'),
+        const RemyaKeyHint(['Alt', '1–4'], label: 'Paste in that format'),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -475,7 +472,7 @@ extension _LauncherView on _ClipboardLauncherState {
       leading: footer.leading,
       trailing: [
         ...footer.trailing,
-        const LauncherKeyHint(['Ctrl', ','], label: 'Launcher Settings'),
+        const RemyaKeyHint(['Ctrl', ','], label: 'Launcher Settings'),
       ],
     );
   }
@@ -489,9 +486,7 @@ extension _LauncherView on _ClipboardLauncherState {
             ((_inFiles || _filesActiveInAll) ? _files.status : null) ??
             ((_inWeb || _webActiveInAll) ? _web.status : null))
         case final status?) {
-      return LauncherFooter(
-        leading: [LauncherKeyHint(const [], label: status)],
-      );
+      return LauncherFooter(leading: [RemyaKeyHint(const [], label: status)]);
     }
     if (_inFiles || _filesActiveInAll || _filesMenuEntry != null) {
       return _filesFooter(singleLine);
@@ -519,14 +514,14 @@ extension _LauncherView on _ClipboardLauncherState {
             ].contains(action.key))
               action.hint,
         if (_scope == .all && _calculator.hasInlineResult) ...const [
-          LauncherKeyHint(['Tab'], label: 'Open in Calc'),
-          LauncherKeyHint(['↵'], label: 'Copy'),
+          RemyaKeyHint(['Tab'], label: 'Open in Calc'),
+          RemyaKeyHint(['↵'], label: 'Copy'),
         ],
-        if (!_inClipboard) const LauncherKeyHint(['Esc'], label: 'Close'),
+        if (!_inClipboard) const RemyaKeyHint(['Esc'], label: 'Close'),
       ],
       trailing: [
         if (selected?.kind == .hidden && _error == null)
-          const LauncherKeyHint(['Ctrl', 'Space'], label: 'Reveal hidden'),
+          const RemyaKeyHint(['Ctrl', 'Space'], label: 'Reveal hidden'),
       ],
     );
   }

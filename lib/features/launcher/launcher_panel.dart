@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import 'launcher_controls.dart';
 
@@ -181,7 +182,7 @@ class LauncherFooter extends StatelessWidget {
     super.key,
   });
 
-  final List<LauncherKeyHint> leading;
+  final List<RemyaKeyHint> leading;
   final List<Widget> trailing;
   final bool singleLine;
 

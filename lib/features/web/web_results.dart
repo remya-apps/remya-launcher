@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../apps/apps_icon.dart';
-import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_results.dart';
 import 'web_client.dart';
 
@@ -251,10 +251,10 @@ class _WebResultsState extends State<WebResults> {
           spacing: 4,
           children: [
             const _Meta('Alt +'),
-            const LauncherKeycap('1'),
+            const RemyaKeycap('1'),
             if (frequent.length > 1) ...[
               const _Meta('…'),
-              LauncherKeycap('${frequent.length}'),
+              RemyaKeycap('${frequent.length}'),
             ],
           ],
         ),
@@ -287,7 +287,7 @@ class _WebResultsState extends State<WebResults> {
       header(
         'RECENT',
         height: 32,
-        trailing: const LauncherKeyHint(['⇧', 'Del'], label: 'Hide'),
+        trailing: const RemyaKeyHint(['⇧', 'Del'], label: 'Hide'),
       );
       for (final choice in layout.recent) {
         row(choice);
@@ -317,7 +317,7 @@ class _WebResultsState extends State<WebResults> {
             ? 'ON $host'
             : 'BOOKMARKS & HISTORY',
         trailing: layout.engine == null && onSite
-            ? const LauncherKeyHint(['Tab'], label: 'Search this site')
+            ? const RemyaKeyHint(['Tab'], label: 'Search this site')
             : null,
       );
       for (final choice in pages) {
@@ -331,8 +331,8 @@ class _WebResultsState extends State<WebResults> {
         layout.engine == null ? 'SEARCH' : 'OTHER ENGINES',
         height: 32,
         trailing: layout.engine == null
-            ? const LauncherKeyHint(['Ctrl', '↵'])
-            : LauncherKeyHint(['Alt', shortcuts == 1 ? '1' : '1–$shortcuts']),
+            ? const RemyaKeyHint(['Ctrl', '↵'])
+            : RemyaKeyHint(['Alt', shortcuts == 1 ? '1' : '1–$shortcuts']),
       );
       for (final (index, choice) in other.indexed) {
         row(
@@ -533,13 +533,13 @@ class WebResultRow extends StatelessWidget {
                 mainAxisSize: .min,
                 spacing: 6,
                 children: [
-                  if (indexLabel case final label?) LauncherKeycap(label),
+                  if (indexLabel case final label?) RemyaKeycap(label),
                   _Meta(choice.isSearch ? 'Search' : 'Open'),
-                  const LauncherKeycap('↵'),
+                  const RemyaKeycap('↵'),
                 ],
               )
             : indexLabel != null
-            ? LauncherKeycap(indexLabel!)
+            ? RemyaKeycap(indexLabel!)
             : meta == null
             ? null
             : _Meta(meta),
