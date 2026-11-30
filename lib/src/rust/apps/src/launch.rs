@@ -104,7 +104,7 @@ fn select_new_window_action(app: &IndexedApp) -> Option<&str> {
 
     for action in &app.actions {
         let id_lower = action.id.to_ascii_lowercase();
-        if is_excluded(&id_lower, &action.name_lower) {
+        if is_excluded(&id_lower, action.name_field.as_str()) {
             continue;
         }
         let alnum: String = id_lower
@@ -112,7 +112,7 @@ fn select_new_window_action(app: &IndexedApp) -> Option<&str> {
             .filter(|ch| ch.is_ascii_alphanumeric())
             .collect();
         if alnum == "newwindow"
-            || action.name_lower.trim() == "new window"
+            || action.name_field.as_str().trim() == "new window"
             || alnum.starts_with("newwindow")
             || alnum.ends_with("newwindow")
         {

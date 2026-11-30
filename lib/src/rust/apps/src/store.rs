@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use remya_launcher_core::{rank, text};
 use rustix::fs::{FlockOperation, OFlags, flock};
 use rustix::process::geteuid;
 use serde::{Deserialize, Serialize};
@@ -15,7 +16,7 @@ use crate::protocol::{Preferences, PreferencesPatch};
 
 const MAX_USAGE_RETENTION_SECS: i64 = 365 * 86_400;
 const MAX_EVENTS_PER_APP: usize = 256;
-const MAX_QUERY_WINNERS: usize = 512;
+const MAX_QUERY_PICKS: usize = 2048;
 
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -181,20 +182,21 @@ impl Store {
                 events.drain(..drain);
             }
 
-            let norm_query = query.trim().to_lowercase();
-            if !norm_query.is_empty() {
-                state
-                    .query_winners
-                    .retain(|w| !(w.query == norm_query && w.app_id == app_id));
+            let query = text::Query::new(query);
+            if !query.is_empty() {
                 state.query_winners.push(QueryWinner {
-                    query: norm_query,
+                    query: query.phrase().to_owned(),
                     app_id: app_id.to_owned(),
                     last_used_at: now_secs,
                 });
-                if state.query_winners.len() > MAX_QUERY_WINNERS {
-                    let drain = state.query_winners.len() - MAX_QUERY_WINNERS;
-                    state.query_winners.drain(..drain);
-                }
+            }
+            state
+                .query_winners
+                .retain(|pick| pick.last_used_at >= cutoff);
+            if state.query_winners.len() > MAX_QUERY_PICKS {
+                state.query_winners.sort_by_key(|pick| pick.last_used_at);
+                let drain = state.query_winners.len() - MAX_QUERY_PICKS;
+                state.query_winners.drain(..drain);
             }
         })
     }
@@ -205,15 +207,12 @@ impl Store {
         };
         let window_secs = i64::from(self.preferences.frequent_days) * 86_400;
         let cutoff = now_secs - window_secs;
-        let mut score = 0.0;
-        for &ts in events {
-            if ts < cutoff {
-                continue;
-            }
-            let age_hours = ((now_secs - ts).max(0) as f64) / 3600.0;
-            score += 4.0 / (1.0 + age_hours / 24.0);
-        }
-        score
+        rank::frecency(
+            events
+                .iter()
+                .filter(|&&ts| ts >= cutoff)
+                .map(|&ts| now_secs.saturating_sub(ts) as f64),
+        )
     }
 
     pub fn last_used(&self, app_id: &str, now_secs: i64) -> i64 {
@@ -225,17 +224,19 @@ impl Store {
             .unwrap_or(0)
     }
 
-    /// Returns recency rank (0 = most recently chosen for `norm_query`) if previously chosen.
-    pub fn query_winner_rank(&self, norm_query: &str, app_id: &str) -> Option<usize> {
-        if norm_query.is_empty() {
-            return None;
-        }
-        self.state
+    pub fn affinity(&self, query: &text::Query, app_id: &str, now_secs: i64) -> f64 {
+        let picks = self
+            .state
             .query_winners
             .iter()
-            .rev()
-            .filter(|w| w.query == norm_query)
-            .position(|w| w.app_id == app_id)
+            .filter(|pick| pick.app_id == app_id)
+            .map(|pick| {
+                (
+                    pick.query.as_str(),
+                    now_secs.saturating_sub(pick.last_used_at) as f64,
+                )
+            });
+        rank::affinity(picks, query)
     }
 
     fn update_state<T>(

@@ -12,6 +12,7 @@ use gio::DesktopAppInfo;
 use gio::prelude::*;
 use inotify::{Inotify, WatchMask};
 use pinyin::ToPinyinMulti;
+use remya_launcher_core::text::Field;
 
 use crate::protocol::AppAction;
 use crate::store::absolute_env;
@@ -22,9 +23,7 @@ const METADATA_THROTTLE: Duration = Duration::from_millis(500);
 pub struct IndexedAction {
     pub id: String,
     pub name: String,
-    pub name_lower: String,
-    pub acronym: String,
-    pub words: Vec<String>,
+    pub name_field: Field,
     pub pinyin: PinyinData,
     pub exec_raw: String,
 }
@@ -48,28 +47,25 @@ pub struct IndexedApp {
     pub name: String,
     pub name_lower: String,
     pub english_name: String,
-    pub english_name_lower: String,
-    pub name_acronym: String,
-    pub english_acronym: String,
-    pub name_words: Vec<String>,
-    pub english_words: Vec<String>,
+    pub name_field: Field,
+    pub english_name_field: Field,
     pub name_pinyin: PinyinData,
     pub english_pinyin: PinyinData,
     pub generic_name: String,
-    pub generic_name_lower: String,
-    pub generic_acronym: String,
-    pub generic_words: Vec<String>,
+    pub generic_name_field: Field,
     pub comment: String,
-    pub comment_lower: String,
+    pub comment_field: Field,
     pub description: String,
-    pub keywords: Vec<(String, String)>, // (original, lower)
+    pub keywords: Vec<(String, Field)>,
     pub icon: Option<String>,
     pub source: Option<String>,
     pub terminal: bool,
     pub startup_wm_class: Option<String>,
     pub exec_raw: String,
     pub try_exec: Option<String>,
-    pub exec_basename_lower: String,
+    pub exec_basename: String,
+    pub exec_field: Field,
+    pub desktop_id_field: Field,
     pub desktop_id_stem_lower: String,
     pub actions: Vec<IndexedAction>,
 }
@@ -552,13 +548,13 @@ fn load_desktop_entry(desktop_id: &str, path: &Path, is_flatpak_root: bool) -> O
         comment.clone()
     };
 
-    let keywords: Vec<(String, String)> = info
+    let keywords: Vec<(String, Field)> = info
         .keywords()
         .into_iter()
         .map(|k| {
             let s = k.to_string();
-            let lower = s.to_lowercase();
-            (s, lower)
+            let field = Field::new(&s);
+            (s, field)
         })
         .filter(|(s, _)| !s.is_empty())
         .collect();
@@ -580,11 +576,8 @@ fn load_desktop_entry(desktop_id: &str, path: &Path, is_flatpak_root: bool) -> O
         .or(raw.raw_try_exec)
         .filter(|s| !s.is_empty());
 
-    let exec_basename_lower = extract_exec_basename(&exec_raw).to_lowercase();
-    let desktop_id_stem_lower = desktop_id
-        .strip_suffix(".desktop")
-        .unwrap_or(desktop_id)
-        .to_lowercase();
+    let exec_basename = extract_exec_basename(&exec_raw);
+    let desktop_id_stem = desktop_id.strip_suffix(".desktop").unwrap_or(desktop_id);
 
     let source = detect_source(
         is_flatpak_root,
@@ -600,26 +593,18 @@ fn load_desktop_entry(desktop_id: &str, path: &Path, is_flatpak_root: bool) -> O
         .map(|action_id| {
             let id = action_id.to_string();
             let name = info.action_name(&id).to_string();
-            let name_lower = name.to_lowercase();
-            let (acronym, words) = extract_words_and_acronym(&name);
             let pinyin = build_pinyin_data(&name);
             let exec_raw = raw.action_execs.get(&id).cloned().unwrap_or_default();
             IndexedAction {
                 id,
+                name_field: Field::new(&name),
                 name,
-                name_lower,
-                acronym,
-                words,
                 pinyin,
                 exec_raw,
             }
         })
         .collect();
 
-    let name_lower = localized_name.to_lowercase();
-    let english_name_lower = english_name.to_lowercase();
-    let (name_acronym, name_words) = extract_words_and_acronym(&localized_name);
-    let (english_acronym, english_words) = extract_words_and_acronym(&english_name);
     let name_pinyin = build_pinyin_data(&localized_name);
     let english_pinyin = if english_name != localized_name {
         build_pinyin_data(&english_name)
@@ -627,29 +612,20 @@ fn load_desktop_entry(desktop_id: &str, path: &Path, is_flatpak_root: bool) -> O
         PinyinData::default()
     };
 
-    let generic_name_lower = generic_name.to_lowercase();
-    let (generic_acronym, generic_words) = extract_words_and_acronym(&generic_name);
-    let comment_lower = comment.to_lowercase();
-
     Some(IndexedApp {
         id: desktop_id.to_owned(),
         desktop_path: path.to_path_buf(),
+        name_lower: localized_name.to_lowercase(),
+        name_field: Field::new(&localized_name),
         name: localized_name,
-        name_lower,
+        english_name_field: Field::new(&english_name),
         english_name,
-        english_name_lower,
-        name_acronym,
-        english_acronym,
-        name_words,
-        english_words,
         name_pinyin,
         english_pinyin,
+        generic_name_field: Field::new(&generic_name),
         generic_name,
-        generic_name_lower,
-        generic_acronym,
-        generic_words,
+        comment_field: Field::new(&comment),
         comment,
-        comment_lower,
         description,
         keywords,
         icon,
@@ -658,8 +634,10 @@ fn load_desktop_entry(desktop_id: &str, path: &Path, is_flatpak_root: bool) -> O
         startup_wm_class,
         exec_raw,
         try_exec,
-        exec_basename_lower,
-        desktop_id_stem_lower,
+        exec_field: Field::new(&exec_basename),
+        exec_basename,
+        desktop_id_field: Field::new(desktop_id_stem),
+        desktop_id_stem_lower: desktop_id_stem.to_lowercase(),
         actions,
     })
 }
@@ -775,46 +753,6 @@ pub fn tokenize_exec_raw(exec: &str) -> Vec<String> {
         tokens.push(current);
     }
     tokens
-}
-
-pub fn extract_words_and_acronym(text: &str) -> (String, Vec<String>) {
-    let chars: Vec<char> = text.chars().collect();
-    let mut words = Vec::new();
-    let mut acronym = String::new();
-    let mut current = String::new();
-
-    for (i, &ch) in chars.iter().enumerate() {
-        if !ch.is_alphanumeric() {
-            if !current.is_empty() {
-                words.push(std::mem::take(&mut current));
-            }
-            continue;
-        }
-
-        let prev = i.checked_sub(1).map(|idx| chars[idx]);
-        let next = chars.get(i + 1).copied();
-        let is_camel_boundary = prev.is_some_and(|p| {
-            (p.is_lowercase() && ch.is_uppercase())
-                || (p.is_uppercase() && ch.is_uppercase() && next.is_some_and(char::is_lowercase))
-        });
-
-        if is_camel_boundary && !current.is_empty() {
-            words.push(std::mem::take(&mut current));
-        }
-
-        if current.is_empty() {
-            for lc in ch.to_lowercase() {
-                acronym.push(lc);
-            }
-        }
-        for lc in ch.to_lowercase() {
-            current.push(lc);
-        }
-    }
-    if !current.is_empty() {
-        words.push(current);
-    }
-    (acronym, words)
 }
 
 pub fn build_pinyin_data(text: &str) -> PinyinData {

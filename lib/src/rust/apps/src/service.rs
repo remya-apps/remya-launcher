@@ -183,7 +183,7 @@ impl AppsService {
                 if let Some(id) = app_id.filter(|s| !s.is_empty())
                     && self.lookup_app(id).is_ok()
                 {
-                    return Ok(self.finish_launched_action(id, query));
+                    return Ok(self.finish_launched_action(id, ""));
                 }
                 Ok(json!({}))
             }
@@ -198,7 +198,7 @@ impl AppsService {
                 let app = self.lookup_app(id)?;
                 let prefs = self.current_prefs();
                 launch::launch_desktop_action(&app, action_id, &prefs)?;
-                Ok(self.finish_launched_action(&app.id, query))
+                Ok(self.finish_launched_action(&app.id, ""))
             }
             "workspace" => {
                 let id = require_non_empty(app_id, "appId")?;
