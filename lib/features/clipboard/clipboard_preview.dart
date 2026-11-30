@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
-
-import '../launcher/launcher_preview.dart';
 
 class ClipboardPreview extends StatelessWidget {
   const ClipboardPreview({
@@ -25,7 +24,7 @@ class ClipboardPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return LauncherPreviewFrame(
+    return RemyaPreviewFrame(
       compact: compact,
       child: Column(
         mainAxisSize: .min,
@@ -55,7 +54,7 @@ class ClipboardPreview extends StatelessWidget {
             ],
           ),
           content,
-          LauncherPreviewMetadata(metadata),
+          RemyaPreviewMetadata(metadata),
           Divider(height: 1, thickness: 1, color: colors.outlineVariant),
           Column(crossAxisAlignment: .start, spacing: 8, children: hints),
         ],

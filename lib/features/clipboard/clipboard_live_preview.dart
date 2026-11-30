@@ -2,15 +2,14 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../files/file_icon_tile.dart';
 import '../launcher/launcher_controls.dart';
-import '../launcher/launcher_preview.dart';
 import 'clipboard_client.dart';
 import 'clipboard_color.dart';
 import 'clipboard_preview.dart';
-import 'clipboard_svg.dart';
 
 String clipboardRelativeTime(DateTime timestamp) {
   final age = DateTime.now().difference(timestamp);
@@ -75,7 +74,7 @@ class ClipboardLivePreview extends StatelessWidget {
   Widget _content(BuildContext context) {
     final detail = this.detail;
     if (entry.kind == .hidden) {
-      return LauncherPreviewContent(
+      return RemyaPreviewContent(
         child: _HiddenPreview(
           key: ValueKey(entry.id),
           expiry: entry.expiresAt,
@@ -89,13 +88,13 @@ class ClipboardLivePreview extends StatelessWidget {
     final text = detail.text ?? '';
     final color = clipboardColor(entry.color);
     return switch (entry.kind) {
-      .text => LauncherPreviewContent(child: _TextLines(text)),
-      .command => LauncherPreviewContent(child: _TextLines(text, mono: true)),
-      .code => LauncherPreviewContent(child: LauncherPreviewCode(text)),
-      .link => LauncherPreviewContent(
+      .text => RemyaPreviewContent(child: _TextLines(text)),
+      .command => RemyaPreviewContent(child: _TextLines(text, mono: true)),
+      .code => RemyaPreviewContent(child: RemyaPreviewCode(text)),
+      .link => RemyaPreviewContent(
         child: Text(
           text,
-          style: launcherPreviewMono(context)
+          style: remyaPreviewMono(context)
               .copyWith(color: Theme.of(context).colorScheme.primary),
         ),
       ),
@@ -105,14 +104,14 @@ class ClipboardLivePreview extends StatelessWidget {
         formats: clipboardColorFormats(entry.color!, color),
         onFormat: onColor,
       ),
-      .color => LauncherPreviewContent(child: _TextLines(text, mono: true)),
+      .color => RemyaPreviewContent(child: _TextLines(text, mono: true)),
       .files => _filesPreview(detail),
       .hidden => const SizedBox.shrink(),
     };
   }
 
   Widget _filesPreview(ClipboardDetail detail) {
-    final fallback = LauncherPreviewContent(
+    final fallback = RemyaPreviewContent(
       child: Column(
         crossAxisAlignment: .stretch,
         spacing: 8,
@@ -124,12 +123,12 @@ class ClipboardLivePreview extends StatelessWidget {
       ),
     );
     if (detail.files.length == 1 && isSvgFilePath(detail.files.first)) {
-      return ClipboardSvgFile(
+      return RemyaSvgFile(
         path: detail.files.first,
         fit: .contain,
         semanticLabel: 'Clipboard image',
         fallback: fallback,
-        wrapper: (context, child) => LauncherPreviewImageFrame(child: child),
+        wrapper: (context, child) => RemyaPreviewImageFrame(child: child),
       );
     }
     return fallback;
@@ -152,7 +151,7 @@ class _TextLines extends StatelessWidget {
         Text(
           lines.take(8).join('\n'),
           style: mono
-              ? launcherPreviewMono(context)
+              ? remyaPreviewMono(context)
               : const TextStyle(fontSize: 13, height: 1.5),
         ),
         if (lines.length > 8) Text('+${lines.length - 8} more lines'),
@@ -173,7 +172,7 @@ class _ImagePreview extends StatelessWidget {
     spacing: 8,
     children: [
       if (detail.thumbnail case final thumbnail?)
-        LauncherPreviewImageFrame(
+        RemyaPreviewImageFrame(
           child: Image.memory(
             thumbnail,
             fit: .contain,
@@ -208,7 +207,7 @@ class _ColorPreview extends StatelessWidget {
         height: 72,
         decoration: BoxDecoration(color: color, borderRadius: .circular(12)),
       ),
-      LauncherPreviewContent(
+      RemyaPreviewContent(
         child: Column(
           crossAxisAlignment: .stretch,
           children: [
@@ -228,7 +227,7 @@ class _ColorPreview extends StatelessWidget {
                         ),
                       ),
                       Expanded(
-                        child: Text(value, style: launcherPreviewMono(context)),
+                        child: Text(value, style: remyaPreviewMono(context)),
                       ),
                       RemyaKeycap('${index + 1}'),
                     ],

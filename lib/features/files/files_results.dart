@@ -6,7 +6,6 @@ import 'package:remya_ui/remya_ui.dart';
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_results.dart';
 import 'file_icon_tile.dart';
-import 'files_drag.dart';
 import 'files_models.dart';
 
 const _maxScrollHeight = 390.0;
@@ -529,7 +528,7 @@ class _FilesResultsState extends State<FilesResults> {
       onSecondaryTap: _actionsFor(choice),
     );
     if (drag != null) {
-      tile = FilesDragSource(onDrag: drag, child: tile);
+      tile = RemyaDragSource(onDrag: drag, child: tile);
     }
     return Semantics(
       container: true,
@@ -588,7 +587,7 @@ class _FilesResultsState extends State<FilesResults> {
       onSecondaryTap: _actionsFor(choice),
     );
     if (drag != null) {
-      row = FilesDragSource(onDrag: drag, child: row);
+      row = RemyaDragSource(onDrag: drag, child: row);
     }
     return Padding(
       key: key,

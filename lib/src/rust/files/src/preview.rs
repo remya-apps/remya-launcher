@@ -1,15 +1,13 @@
 use std::fs::{self, File, Metadata};
-use std::io::{self, BufReader, Cursor, Read, Seek, Write};
-use std::os::fd::{AsFd, AsRawFd};
+use std::io::{Read, Seek};
+use std::os::fd::AsRawFd;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::Duration;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use image::{ImageFormat, ImageReader};
+use image::ImageFormat;
 use rustix::fs::{CWD, Mode, OFlags, ResolveFlags, openat2};
-use rustix::process::{Resource, Rlimit, setrlimit};
 use serde_json::{Value, json};
 
 const TEXT_LIMIT: u64 = 10 << 20;
@@ -236,51 +234,6 @@ pub fn read(path: &Path, params: &Value, allowed: impl Fn(&Path) -> bool) -> Res
         return Err("File changed. Refresh and try again.".into());
     }
     Ok(result)
-}
-
-pub fn image_worker() -> ! {
-    // A stalled decoder or read must not hold the Files process indefinitely.
-    std::thread::spawn(|| {
-        std::thread::sleep(Duration::from_secs(4));
-        std::process::exit(1)
-    });
-    let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-        for (resource, limit) in [(Resource::Cpu, 2), (Resource::As, 256 << 20)] {
-            setrlimit(
-                resource,
-                Rlimit {
-                    current: Some(limit),
-                    maximum: Some(limit),
-                },
-            )?;
-        }
-        let mut file = File::from(io::stdin().as_fd().try_clone_to_owned()?);
-        let meta = file.metadata()?;
-        if !meta.is_file() || meta.len() > 512 << 20 {
-            return Err("Image too large".into());
-        }
-        let input = ImageReader::new(BufReader::new(&file)).with_guessed_format()?;
-        if !matches!(input.format(), Some(ImageFormat::Png | ImageFormat::Jpeg)) {
-            return Err("Unsupported format".into());
-        }
-        let (width, height) = input.into_dimensions()?;
-        if u64::from(width) * u64::from(height) > 40_000_000 || width > 32768 || height > 32768 {
-            return Err("Image too large".into());
-        }
-        file.rewind()?;
-        let image = ImageReader::new(BufReader::new(file))
-            .with_guessed_format()?
-            .decode()?
-            .thumbnail(256, 256);
-        let mut png = Cursor::new(Vec::new());
-        image.write_to(&mut png, ImageFormat::Png)?;
-        let mut out = io::stdout().lock();
-        out.write_all(&width.to_be_bytes())?;
-        out.write_all(&height.to_be_bytes())?;
-        out.write_all(png.get_ref())?;
-        Ok(())
-    })();
-    std::process::exit(if result.is_ok() { 0 } else { 1 })
 }
 
 #[cfg(test)]

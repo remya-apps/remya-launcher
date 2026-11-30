@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../apps/apps_results.dart';
 import '../apps/apps_search_controller.dart';
 import '../files/files_controller.dart';
-import '../files/files_drag.dart';
 import '../files/files_models.dart';
 import '../files/files_results.dart';
 import '../web/web_results.dart';
@@ -310,7 +310,7 @@ class _AllResultsViewState extends State<AllResultsView> {
       );
     }
     final file = row.file!;
-    return FilesDragSource(
+    return RemyaDragSource(
       onDrag: file.entry!.completion == null
           ? null
           : () => widget.onDrag(file.entry!),

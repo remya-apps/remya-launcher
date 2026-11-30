@@ -11,10 +11,11 @@ path = "src/main.rs"
 
 [dependencies]
 remya_launcher_core = { path = "../core" }
+remya_preview = { path = "../../../../../remya-core/crates/preview" }
 base64 = "0.23"
 gio = { version = "0.21", features = ["v2_60"] }
 ignore = "0.4"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+image = { version = "0.25", default-features = false }
 rusqlite = { version = "0.41", features = ["bundled"] }
 rustix = { version = "1", features = ["fs", "process", "stdio"] }
 serde = { version = "1", features = ["derive"] }

@@ -94,7 +94,7 @@ fn main() -> io::Result<()> {
         .nth(1)
         .is_some_and(|s| s == "--preview-image")
     {
-        preview::image_worker();
+        remya_preview::image_worker(256);
     }
     // A GIO-launched desktop application can inherit fd 0 and 1 and print arbitrary text.
     let input = File::from(rustix::io::fcntl_dupfd_cloexec(io::stdin(), 3)?);
