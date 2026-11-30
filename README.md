@@ -7,9 +7,9 @@
 <h3 align="center">A Material Design 3 Expressive launcher and clipboard manager for Hyprland</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Arch%20Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=archlinux&logoColor=white" alt="Platform: Arch Linux | Hyprland">
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
   <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.50.0">
-  <img src="https://img.shields.io/badge/Rust-2024-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
+  <img src="https://img.shields.io/badge/Rust-2024-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-4C1?style=flat-square" alt="License: PolyForm Noncommercial 1.0.0">
 </p>
 
@@ -23,78 +23,59 @@
   <a href="docs/README.ja.md">日本語</a>
 </p>
 
-> [!CAUTION]
-> **Early development (dev).** Bugs may occur and compatibility is not guaranteed. You may encounter performance and stability issues. User interaction is still being refined.
+> [!WARNING]
+> This software is currently in **Beta** and may contain bugs or instability. Features and behavior are still being refined, and performance optimization is ongoing.
 
-Remya Launcher is a keyboard-first application launcher, quick switcher, and Wayland clipboard history manager designed for Hyprland using Flutter, Rust, and Material Design 3 Expressive.
+Remy'a Launcher brings application and window switching, local search, clipboard history, and calculation into a single keyboard-first panel built with Material Design 3 Expressive.
 
-- **Keyboard-first workflow**: Designed so your hands stay on the main key zone, with natural prefix scopes.
-
-## 🚀 Installation
-
-### Source Build
-
-Install **Remya Core** first. On Arch Linux, follow [Prerequisites & Setup](#prerequisites--setup) and [Validation & Local Installation](#validation--local-installation) to build and install Launcher.
-
-### Release Archive
-
-With Remya Core `0.2.0` installed, download `remya_launcher-0.1.0-dev.20261118.0-linux-x86_64.tar.zst` and `SHA256SUMS` from [GitHub Releases](https://github.com/remyhuang03/remya-launcher/releases). Run these commands from the directory containing both files.
-
-```bash
-sha256sum -c SHA256SUMS
-tar --zstd -xf remya_launcher-0.1.0-dev.20261118.0-linux-x86_64.tar.zst
-cd remya_launcher-0.1.0-dev.20261118.0-linux-x86_64
-python tool/install.py
-```
-
-Open Launcher settings with `remya_launcher --settings`. Open a page directly with `remya_launcher --settings web`, `clipboard`, `apps`, `hidden-apps`, `files-search`, `files-history`, `files-preview`, `files-actions`, or `material-theme`.
+<p align="center">
+  <img src="showcase/search.png" width="820" alt="Launcher showing application, file, and browser-history results for one search">
+</p>
 
 ## ✨ Features
 
-- **All (`Ctrl+1`) and Apps (`Ctrl+2`)**: Search installed applications and open them with `Enter`. In Apps, `Ctrl+Right` expands an app’s open windows and desktop actions. If there are no matching apps, install candidates come from local package metadata. All also shows supported inline calculations, up to three matching local files, up to three local Web results, and a direct action for URL input.
+- **Apps and windows** — Launch installed apps and switch between open Hyprland windows. Keep frequently used apps pinned and access desktop actions from results.
+- **Files** — Find files by name, path, or contents. Preview files in the panel and access actions such as opening, copying, and pinning.
+- **Web** — Search bookmarks and history from Firefox and Chromium-based profiles you choose to connect. Open a typed address or search the web directly.
+- **Clipboard history** — Find and reuse recent text, images, links, files, and colors. Keep useful entries pinned. Clipboard items marked sensitive are held temporarily in memory.
+- **Calculator** — Evaluate expressions locally and convert units, number bases, time zones, and chemical quantities. Copy results and revisit previous calculations.
+- **Characters** — Search emoji in seven languages and find symbols for math, currency, and typography. Choose emoji variants and copy characters from the picker.
 
-- **Files (`Ctrl+3` / `/` / `~`)**:
+<p align="center">
+  <img src="showcase/files.png" width="820" alt="Launcher file results with a preview of the selected folder">
+</p>
 
-  - Search by name, complete a path with `Right Arrow`, or press `Ctrl+G` to search file contents. Refine results with filters such as `ext:md` or `in:~/Documents`.
-  - Preview the selected file and press `Ctrl+K` for file actions. Pinned files also appear in All.
-  - Enable recent files or connect external history providers in **Launcher Settings → Files → History**. Each history source requires its corresponding option.
+The examples are rendered from Launcher's Flutter previews. [Regenerate the showcase images](showcase/README.md).
 
-- **Web (`Ctrl+4` / `?`)**:
+## 🚀 Installation
 
-  - Enable Firefox or Chromium family profiles in **Launcher Settings → Web**. With no profiles enabled, you can still open a typed URL or search with an engine. Launcher reads recent history and bookmarks from enabled profiles and keeps a private local index. It reads favicons from local browser data and shows a monogram when none is available.
-  - Choose DuckDuckGo or Google as the default in **Launcher Settings → Web**. Engine keywords apply to the current query.
-  - Empty input shows frequent sites (`Alt+1–6`) and recent pages. Search shows bookmarks and history ranked by relevance and use, followed by engine suggestions. `Right Arrow` accepts URL completion; `Enter` opens the typed URL or selected row; `Ctrl+Enter` searches instead.
-  - Type an engine keyword followed by a space, such as `gh ` for GitHub, `aw ` for ArchWiki, or `yt ` for YouTube. With an engine selected, `Tab` cycles engines and `Backspace` removes the token when the query is empty.
-  - `Ctrl+K` opens actions for a page: open in a supported browser or private window, copy the URL or Markdown link, search the site, pin it, or hide it from Launcher. Launcher never changes browser history or bookmarks. Turning off a profile removes its index from Launcher.
+### Arch Linux (AUR)
 
-- **Windows (`Ctrl+7` / `#`)**: Filter Hyprland windows by title or class. Press `Enter` to focus a window or `Ctrl+Enter` to move it to the current workspace.
+Install the prebuilt package. It pulls in a compatible Remya Core automatically. The source package is available as `remya-launcher`.
 
-- **Live Clipboard History (`remya_launcher --clipboard` / `Ctrl+6` / `;`)**:
+```bash
+paru -S remya-launcher-bin
+```
 
-  - Background Rust watcher (`remya-launcher-clipboard`) running as the `top.remya.launcher.clipboard.service` systemd user unit with the graphical session.
-  - Persists up to 500 unpinned items for 30 days by default in `$XDG_STATE_HOME/remya/launcher/clipboard.sqlite3` (default `~/.local/state/remya/launcher/clipboard.sqlite3`); pinned items are exempt from automatic pruning.
-  - Captures selections up to 64 MiB and decoded images up to 24 megapixels (PNG, JPEG, WebP, GIF, BMP); images larger than 20 MB within those limits retain a thumbnail.
-  - Automatically masks entries marked sensitive by the source application in memory for up to 45 seconds without writing them to disk.
-  - Exposes same-user history operations and `clear` at `$XDG_RUNTIME_DIR/remya-launcher/clipboard.sock`. Policy is read from `top.remya.Core1` and refreshed on `Changed`; while unavailable or invalid, capture and automatic history cleanup pause.
-  - Installs `remya/apps/remya-launcher.json` and a desktop `settings` action. The clipboard unit starts after and wants `top.remya.core.service`.
-  - *Known Wayland limitation*: Wayland data-control does not identify which application provided a clipboard selection, so source app labels and per-application exclusion blacklists in the design cannot be implemented reliably.
+### NixOS
 
-- **Calculator (`Ctrl+5` / `=`)**:
+Add Launcher as a flake input, then add `inputs.remya-launcher.nixosModules.default` to the host's modules list and rebuild. The module installs Launcher and its matching Remya Core `0.3.0`.
 
-  - Evaluates inline basic expressions in `All` and full queries in `Calc` (`Ctrl+5` or `=`) locally via `fend-core` math, typed units, bases with width and signedness, FP32/FP16/BF16, time zones, and ECB reference snapshots fetched only on explicit refresh, with catalog completions and history.
-  - In `Calc`, try `molar mass H₂O` or `2 mmol to mg using NaCl`. For concentration conversions, provide a chemical formula or a molar mass, as in `372.45 pmol/L to pg/mL using 272.38 g/mol`.
-  - Optional FP8 and general calendar arithmetic remain deferred.
+```nix
+inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.0/remya-launcher-0.1.0-nix-x86_64.tar.gz";
+```
 
-- **Chars (`remya_launcher --characters` / `Ctrl+8` / `:`)**:
+### Manual archive (Arch Linux x86_64)
 
-  - Search Emoji 18.0 offline across seven languages, alongside arrows, math, currency, and other text characters. Use **All**, **Emoji**, or **Symbols** to filter the results.
-  - Press Enter to copy or Ctrl+Right to choose an emoji variant. In **Settings → Emoji**, enable Ctrl+Enter to paste into the previous Hyprland window, or enable and clear the local recent emoji list.
+Install [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) and the runtime packages first. Download the Launcher archive and `SHA256SUMS` from the [0.1.0 release](https://github.com/remyhuang03/remya-launcher/releases/tag/v0.1.0) and run these commands in the download directory.
 
-- **Interactive Design Previews (`--preview`)**:
-
-  - Explore example UI states from the [Figma design](https://www.figma.com/design/aXbt5J1Tf5nGRfJNkrPaWS/Remya-Launcher) with sample data using `--preview=<name>`.
-    - Launcher states: `empty`, `results`, `calculator`, `files`, `web`, `actions`, `quick-pick`, `clipboard`
-    - Clipboard type previews: `clipboard-text`, `clipboard-code`, `clipboard-image`, `clipboard-link`, `clipboard-color`, `clipboard-files`, `clipboard-hidden`
+```bash
+sudo pacman -S --needed gtk3 gtk-layer-shell inter-font fontconfig ripgrep wl-clipboard
+sha256sum -c SHA256SUMS
+tar --zstd -xf remya_launcher-0.1.0-linux-x86_64.tar.zst
+cd remya_launcher-0.1.0-linux-x86_64
+python tool/install.py
+```
 
 ## ⌨️ Development
 

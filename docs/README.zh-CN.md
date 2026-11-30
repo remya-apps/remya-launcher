@@ -7,9 +7,9 @@
 <h3 align="center">适用于 Hyprland 的 Material Design 3 Expressive 启动器与剪贴板管理器</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Arch%20Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=archlinux&logoColor=white" alt="Platform: Arch Linux | Hyprland">
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
   <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.50.0">
-  <img src="https://img.shields.io/badge/Rust-2024-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
+  <img src="https://img.shields.io/badge/Rust-2024-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-4C1?style=flat-square" alt="License: PolyForm Noncommercial 1.0.0">
 </p>
 
@@ -23,75 +23,59 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
-> [!CAUTION]
-> **早期开发阶段（dev）。** 可能存在缺陷（bug），不提供兼容性保证，可能出现性能与稳定性问题，交互也仍在持续打磨中。
+> [!NOTE]
+> 适用于 Linux 上 Hyprland 的 **0.1.0 beta** 版。
 
-Remya Launcher是一款专为 Hyprland 设计的键盘优先应用启动器、快速切换器与 Wayland 剪贴板历史管理器，基于 Flutter、Rust 与 Material Design 3 Expressive 构建。
+Remy'a Launcher 将应用启动、窗口切换、本地搜索、剪贴板历史和计算整合在一个采用 Material Design 3 Expressive 的键盘优先面板中。
 
-- **键盘优先的工作流**：手不离主键区即可完成全部操作，支持自然前缀范围。
-
-## 🚀 安装
-
-### 源码构建
-
-请先安装 **Remya Core**。在 Arch Linux 上，请按照[前置依赖与环境配置](#前置依赖与环境配置)和[验证与本地安装](#验证与本地安装)构建并安装 Launcher。
-
-### 发布归档包
-
-安装 Remya Core `0.2.0` 后，从 [GitHub Releases](https://github.com/remyhuang03/remya-launcher/releases) 下载 `remya_launcher-0.1.0-dev.20261118.0-linux-x86_64.tar.zst` 和 `SHA256SUMS`。在存放这两个文件的目录中运行以下命令。
-
-```bash
-sha256sum -c SHA256SUMS
-tar --zstd -xf remya_launcher-0.1.0-dev.20261118.0-linux-x86_64.tar.zst
-cd remya_launcher-0.1.0-dev.20261118.0-linux-x86_64
-python tool/install.py
-```
-
-运行 `remya_launcher --settings` 打开 Launcher 设置。使用 `remya_launcher --settings web`、`clipboard`、`apps`、`hidden-apps`、`files-search`、`files-history`、`files-preview`、`files-actions` 或 `material-theme` 可直接打开对应页面。
+<p align="center">
+  <img src="../showcase/search.png" width="820" alt="一次搜索同时显示应用、文件和浏览历史结果">
+</p>
 
 ## ✨ 功能特性
 
-- **All（`Ctrl+1`）与 Apps（`Ctrl+2`）**：搜索已安装的应用并按 `Enter` 打开。在 Apps 中，按 `Ctrl+Right` 可展开应用的已打开窗口与桌面操作。若无匹配应用，安装候选项将来自本地软件包元数据。All 还会显示支持的内联计算结果、最多三条匹配文件、最多三条本地 Web 结果，以及针对 URL 输入的直接操作。
+- **应用与窗口** — 启动已安装的应用并在打开的 Hyprland 窗口之间切换。固定常用应用，直接从搜索结果访问桌面操作。
+- **文件** — 按名称、路径或内容查找文件。在面板内预览文件，并执行打开、复制、固定等操作。
+- **网页** — 搜索你选择连接的 Firefox 和 Chromium 系浏览器配置文件中的书签和历史记录。直接打开输入的网址或搜索网页。
+- **剪贴板历史** — 查找和复用最近复制的文本、图片、链接、文件和颜色。支持固定常用条目。标记为敏感的内容仅暂存于内存中。
+- **计算器** — 在本地计算表达式，转换单位、进制、时区和化学量。支持复制结果与查看计算历史。
+- **字符** — 以七种语言搜索表情符号，并查找数学、货币和排版符号。可选择表情变体并复制字符。
 
-- **Files（`Ctrl+3` / `/` / `~`）**：
+<p align="center">
+  <img src="../showcase/files.png" width="820" alt="文件搜索结果和所选文件夹的预览">
+</p>
 
-  - 按文件名搜索、按 `→` 补全路径，或按 `Ctrl+G` 搜索文件内容。可使用 `ext:md` 或 `in:~/Documents` 等筛选条件缩小结果范围。
-  - 预览选中的文件，并按 `Ctrl+K` 打开文件操作。已置顶的文件也会显示在 All 中。
-  - 在 **Launcher 设置 → Files → History** 中按需启用最近文件或接入外部历史提供方，各项历史来源均需开启对应选项。
+展示图由 Launcher 的 Flutter 预览渲染。[重新生成展示图](../showcase/README.md)。
 
-- **Web（`Ctrl+4` / `?`）**：
+## 🚀 安装
 
-  - 在 **Launcher Settings → Web** 中启用 Firefox 或 Chromium 系列浏览器配置。即使未启用任何配置，仍可直接打开输入的 URL 或使用搜索引擎进行搜索。Launcher 会从已启用的配置中读取近期历史与书签，并维护私有本地索引；它会从本地浏览器数据读取网站图标，若无可用图标则显示首字母徽标。
-  - 可在 **Launcher 设置 → Web** 中选择 DuckDuckGo 或 Google 作为默认搜索引擎。关键词仅切换当前查询的引擎。
-  - 空输入时显示常用站点（`Alt+1–6`）与近期页面。搜索时显示按相关性与使用频率排序的书签和历史记录，随后是搜索引擎建议。`→` 接受 URL 补全；`Enter` 打开输入的 URL 或选中行；`Ctrl+Enter` 则改为执行搜索。
-  - 输入搜索引擎关键词后接空格即可指定引擎，例如 `gh ` 对应 GitHub、`aw ` 对应 ArchWiki、`yt ` 对应 YouTube。选中搜索引擎后，`Tab` 可循环切换引擎；查询为空时按 `Backspace` 可移除引擎词元。
-  - `Ctrl+K` 可打开针对页面的操作菜单：在受支持的浏览器或隐私窗口中打开、复制 URL 或 Markdown 链接、站内搜索、置顶或在 Launcher 中隐藏。Launcher 绝不会修改浏览器历史或书签；关闭某项配置会从 Launcher 中移除其索引。
+### Arch Linux（AUR）
 
-- **Windows（`Ctrl+7` / `#`）**：按标题或类名筛选 Hyprland 窗口。按 `Enter` 聚焦窗口，或按 `Ctrl+Enter` 将其移至当前工作区。
+安装预编译包时会自动安装兼容的 Remya Core。源码包名为 `remya-launcher`。
 
-- **实时剪贴板历史（`remya_launcher --clipboard` / `Ctrl+6` / `;`）**：
+```bash
+paru -S remya-launcher-bin
+```
 
-  - 后台 Rust 监听服务（`remya-launcher-clipboard`）作为 systemd 用户单元 `top.remya.launcher.clipboard.service` 随图形会话启动。
-  - 默认在 `$XDG_STATE_HOME/remya/launcher/clipboard.sqlite3`（默认 `~/.local/state/remya/launcher/clipboard.sqlite3`）中保存最多 500 条未置顶记录（最长 30 天）；已置顶项目不受自动清理限制。
-  - 单条剪贴内容上限 64 MiB，解码图片上限 2400 万像素（PNG、JPEG、WebP、GIF、BMP）；超过 20 MB 但在限制内的图片将保留缩略图。
-  - 由源应用标记为敏感的数据仅在内存中保留最多 45 秒并自动遮罩，不会写入磁盘。
-  - 在 `$XDG_RUNTIME_DIR/remya-launcher/clipboard.sock` 面向同一用户提供历史记录操作与 `clear` 接口。策略读取自 `top.remya.Core1` 并在收到 `Changed` 时刷新；当策略不可用或无效时，捕获与自动历史清理将暂停。
-  - 安装 `remya/apps/remya-launcher.json` 与桌面 `settings` 操作。剪贴板单元会在 `top.remya.core.service` 之后启动并依赖该服务。
-  - *已知 Wayland 限制*：Wayland data-control 协议无法识别剪贴板内容由哪个应用提供，因此设计中的来源应用标签与按应用排除黑名单无法可靠实现。
+### NixOS
 
-- **计算器（`Ctrl+5` / `=`）**：
+将 Launcher 添加为 flake 输入，把 `inputs.remya-launcher.nixosModules.default` 加入主机的模块列表并重新构建。模块会同时安装 Launcher 和配套的 Remya Core `0.3.0`。
 
-  - 在 `All` 中内联求值基本表达式并在 `Calc`（`Ctrl+5` 或 `=`）中处理完整查询，基于本地 `fend-core` 数学运算、带类型单位、带位宽与符号性的进制、FP32/FP16/BF16、时区，以及仅在显式刷新时获取的 ECB 参考汇率快照，并提供目录补全与历史记录。
-  - 可选的 FP8 与通用日历算术仍处于延后状态。
+```nix
+inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.0/remya-launcher-0.1.0-nix-x86_64.tar.gz";
+```
 
-- **Chars（`Ctrl+8` / `:`）**：离线搜索 Emoji 18.0 的七语名称、关键词、短码或 Unicode 序列。Enter 复制，Ctrl+Right 选择变体。
-  - 使用 **All**、**Emoji** 或 **Symbols** 筛选结果。在 **设置 → Emoji** 中可启用 Ctrl+Enter 粘贴和本地最近使用。
+### 手动安装归档包（Arch Linux x86_64）
 
-- **交互式设计预览（`--preview`）**：
+先安装 [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) 和运行依赖。从 [0.1.0 发布页](https://github.com/remyhuang03/remya-launcher/releases/tag/v0.1.0) 下载 Launcher 归档包和 `SHA256SUMS`，在下载目录运行以下命令。
 
-  - 从构建产物中传入 `--preview=<name>`，结合示例数据浏览 [Figma 设计稿](https://www.figma.com/design/aXbt5J1Tf5nGRfJNkrPaWS/Remya-Launcher) 中的示例界面状态：
-    - 启动器状态：`empty`、`results`、`calculator`、`files`、`web`、`actions`、`quick-pick`、`clipboard`
-    - 剪贴板类型预览：`clipboard-text`、`clipboard-code`、`clipboard-image`、`clipboard-link`、`clipboard-color`、`clipboard-files`、`clipboard-hidden`
+```bash
+sudo pacman -S --needed gtk3 gtk-layer-shell inter-font fontconfig ripgrep wl-clipboard
+sha256sum -c SHA256SUMS
+tar --zstd -xf remya_launcher-0.1.0-linux-x86_64.tar.zst
+cd remya_launcher-0.1.0-linux-x86_64
+python tool/install.py
+```
 
 ## ⌨️ 开发
 

@@ -7,9 +7,9 @@
 <h3 align="center">Ein Launcher und Zwischenablage-Manager im Material Design 3 Expressive für Hyprland</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Arch%20Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=archlinux&logoColor=white" alt="Platform: Arch Linux | Hyprland">
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
   <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.50.0">
-  <img src="https://img.shields.io/badge/Rust-2024-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
+  <img src="https://img.shields.io/badge/Rust-2024-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-4C1?style=flat-square" alt="License: PolyForm Noncommercial 1.0.0">
 </p>
 
@@ -23,75 +23,59 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
-> [!CAUTION]
-> **Frühe Entwicklung (dev).** Rechnen Sie mit Bugs; es besteht keine Kompatibilitätsgarantie. Leistungs- und Stabilitätsprobleme können auftreten, und Interaktionen werden noch verfeinert.
+> [!NOTE]
+> **0.1.0 Beta** für Hyprland unter Linux.
 
-Remya Launcher ist ein tastaturorientierter Anwendungsstarter, Schnellwechsler und Wayland-Zwischenablage-Manager für Hyprland, entwickelt mit Flutter, Rust und Material Design 3 Expressive.
+Remy'a Launcher vereint das Starten von Apps, den Fensterwechsel, die lokale Suche, den Zwischenablageverlauf und Berechnungen in einem tastaturorientierten Panel mit Material Design 3 Expressive.
 
-- **Tastaturzentrierter Workflow**: So gestaltet, dass Ihre Hände im Haupttastenfeld bleiben – mit natürlichen Präfix-Bereichen.
-
-## 🚀 Installation
-
-### Build aus dem Quellcode
-
-Installieren Sie zuerst **Remya Core**. Folgen Sie unter Arch Linux den Abschnitten [Voraussetzungen & Einrichtung](#voraussetzungen--einrichtung) und [Validierung & lokale Installation](#validierung--lokale-installation), um Launcher zu bauen und zu installieren.
-
-### Release-Archiv
-
-Laden Sie nach der Installation von Remya Core `0.2.0` die Dateien `remya_launcher-0.1.0-dev.20261118.0-linux-x86_64.tar.zst` und `SHA256SUMS` von [GitHub Releases](https://github.com/remyhuang03/remya-launcher/releases) herunter. Führen Sie die folgenden Befehle im Verzeichnis mit beiden Dateien aus.
-
-```bash
-sha256sum -c SHA256SUMS
-tar --zstd -xf remya_launcher-0.1.0-dev.20261118.0-linux-x86_64.tar.zst
-cd remya_launcher-0.1.0-dev.20261118.0-linux-x86_64
-python tool/install.py
-```
-
-Öffnen Sie die Launcher-Einstellungen mit `remya_launcher --settings`. Öffnen Sie eine Seite direkt mit `remya_launcher --settings web`, `clipboard`, `apps`, `hidden-apps`, `files-search`, `files-history`, `files-preview`, `files-actions` oder `material-theme`.
+<p align="center">
+  <img src="../showcase/search.png" width="820" alt="App-, Datei- und Browserverlaufstreffer für dieselbe Suche">
+</p>
 
 ## ✨ Funktionen
 
-- **All (`Ctrl+1`) und Apps (`Ctrl+2`)**: Durchsuchen Sie installierte Anwendungen und öffnen Sie sie mit `Enter`. In Apps klappt `Ctrl+Right` die geöffneten Fenster und Desktop-Aktionen einer App aus. Wenn keine passenden Apps vorhanden sind, stammen Installationskandidaten aus lokalen Paketmetadaten. All zeigt außerdem unterstützte Inline-Berechnungen, bis zu drei passende Dateien und bis zu drei lokale Web-Ergebnisse sowie eine direkte Aktion für URL-Eingaben.
+- **Apps und Fenster** — Installierte Apps starten, zwischen geöffneten Hyprland-Fenstern wechseln, häufig genutzte Apps anheften und Desktop-Aktionen aus den Treffern aufrufen.
+- **Dateien** — Dateien nach Name, Pfad oder Inhalt suchen, direkt im Panel ansehen und öffnen, kopieren oder anheften.
+- **Web** — Lesezeichen und Verlauf der ausgewählten Firefox- und Chromium-basierten Profile durchsuchen. Auch Webadressen und direkte Websuchen sind möglich.
+- **Zwischenablageverlauf** — Kürzlich kopierte Texte, Bilder, Links, Dateien und Farben wiederverwenden und nützliche Einträge anheften. Als sensibel markierte Einträge bleiben vorübergehend im Arbeitsspeicher.
+- **Rechner** — Ausdrücke lokal auswerten und Einheiten, Zahlensysteme, Zeitzonen und chemische Größen umrechnen. Ergebnisse lassen sich kopieren und frühere Berechnungen erneut aufrufen.
+- **Zeichen** — Emojis in sieben Sprachen und mathematische, typografische und Währungssymbole suchen. Emoji-Varianten auswählen und Zeichen kopieren.
 
-- **Files (`Ctrl+3` / `/` / `~`)**:
+<p align="center">
+  <img src="../showcase/files.png" width="820" alt="Dateiergebnisse mit einer Vorschau des ausgewählten Ordners">
+</p>
 
-  - Suchen Sie nach Dateinamen, vervollständigen Sie einen Pfad mit `→` oder drücken Sie `Ctrl+G`, um Dateiinhalte zu durchsuchen. Grenzen Sie Ergebnisse mit Filtern wie `ext:md` oder `in:~/Documents` ein.
-  - Sehen Sie sich die Vorschau der ausgewählten Datei an und drücken Sie `Ctrl+K` für Dateiaktionen. Angeheftete Dateien erscheinen auch in All.
-  - Aktivieren Sie optional zuletzt verwendete Dateien oder verbinden Sie externe Verlaufsquellen unter **Launcher-Einstellungen → Files → History**. Jede Verlaufsquelle erfordert die entsprechende Option.
+Die Beispiele sind mit den Flutter-Vorschauen von Launcher gerendert. [Vorschaubilder neu erzeugen](../showcase/README.md).
 
-- **Web (`Ctrl+4` / `?`)**:
+## 🚀 Installation
 
-  - Aktivieren Sie Firefox- oder Chromium-Familienprofile unter **Launcher-Einstellungen → Web**. Auch ohne aktivierte Profile können Sie eine eingegebene URL öffnen oder mit einer Suchmaschine suchen. Launcher liest den aktuellen Verlauf und die Lesezeichen aus aktivierten Profilen und führt einen privaten lokalen Index. Favicons werden aus lokalen Browserdaten gelesen; ist keines verfügbar, wird ein Monogramm angezeigt.
-  - Unter **Launcher-Einstellungen → Web** lässt sich DuckDuckGo oder Google als Standardsuchmaschine wählen. Suchkürzel gelten für die aktuelle Anfrage.
-  - Bei leerer Eingabe werden häufig besuchte Websites (`Alt+1–6`) und zuletzt besuchte Seiten angezeigt. Die Suche zeigt Lesezeichen und Verlauf nach Relevanz und Nutzung sortiert, gefolgt von Suchmaschinenvorschlägen. `→` übernimmt die URL-Vervollständigung; `Enter` öffnet die eingegebene URL oder den ausgewählten Eintrag; `Ctrl+Enter` sucht stattdessen.
-  - Geben Sie ein Suchmaschinen-Schlüsselwort gefolgt von einem Leerzeichen ein, z. B. `gh ` für GitHub, `aw ` für ArchWiki oder `yt ` für YouTube. Ist eine Suchmaschine ausgewählt, wechselt `Tab` durch die Suchmaschinen und `Backspace` entfernt das Token, wenn die Suchanfrage leer ist.
-  - `Ctrl+K` öffnet Aktionen für eine Seite: In einem unterstützten Browser oder privaten Fenster öffnen, URL oder Markdown-Link kopieren, die Website durchsuchen, anheften oder in Launcher ausblenden. Launcher verändert niemals den Browserverlauf oder die Lesezeichen. Das Deaktivieren eines Profils entfernt dessen Index aus Launcher.
+### Arch Linux (AUR)
 
-- **Windows (`Ctrl+7` / `#`)**: Filtern Sie Hyprland-Fenster nach Titel oder Klasse. Drücken Sie `Enter`, um ein Fenster zu fokussieren, oder `Ctrl+Enter`, um es auf den aktuellen Arbeitsbereich zu verschieben.
+Das vorkompilierte Paket installiert automatisch eine kompatible Version von Remya Core. Das Quellpaket heißt `remya-launcher`.
 
-- **Live-Zwischenablageverlauf (`remya_launcher --clipboard` / `Ctrl+6` / `;`)**:
+```bash
+paru -S remya-launcher-bin
+```
 
-  - Rust-Hintergrunddienst (`remya-launcher-clipboard`), der als systemd-Benutzereinheit `top.remya.launcher.clipboard.service` mit der grafischen Sitzung läuft.
-  - Speichert standardmäßig bis zu 500 nicht angeheftete Einträge für 30 Tage in `$XDG_STATE_HOME/remya/launcher/clipboard.sqlite3` (Standard `~/.local/state/remya/launcher/clipboard.sqlite3`); angeheftete Einträge sind von der automatischen Bereinigung ausgenommen.
-  - Erfasst Auswahlen bis 64 MiB und dekodierte Bilder bis 24 Megapixel (PNG, JPEG, WebP, GIF, BMP); Bilder über 20 MB innerhalb dieser Grenzen behalten eine Miniaturansicht.
-  - Maskiert von der Quellanwendung als sensibel markierte Einträge automatisch für höchstens 45 Sekunden im Arbeitsspeicher, ohne sie auf den Datenträger zu schreiben.
-  - Stellt Verlaufsvorgänge für denselben Benutzer sowie `clear` unter `$XDG_RUNTIME_DIR/remya-launcher/clipboard.sock` bereit. Die Richtlinie wird aus `top.remya.Core1` gelesen und bei `Changed` aktualisiert; solange sie nicht verfügbar oder ungültig ist, pausieren Erfassung und automatische Verlaufsbereinigung.
-  - Installiert `remya/apps/remya-launcher.json` und eine Desktop-Aktion `settings`. Die Zwischenablage-Einheit startet nach `top.remya.core.service` und benötigt diese (`Wants`).
-  - *Bekannte Wayland-Einschränkung*: Wayland data-control identifiziert nicht, welche Anwendung eine Zwischenablage-Auswahl bereitgestellt hat; Quell-App-Labels und App-Ausschlusslisten aus dem Design lassen sich daher nicht zuverlässig umsetzen.
+### NixOS
 
-- **Rechner (`Ctrl+5` / `=`)**:
+Launcher als Flake-Eingabe hinzufügen, `inputs.remya-launcher.nixosModules.default` in die Modulliste des Hosts aufnehmen und die Konfiguration neu bauen. Das Modul installiert Launcher und die passende Version von Remya Core `0.3.0`.
 
-  - Wertet grundlegende Ausdrücke inline in `All` sowie vollständige Abfragen in `Calc` (`Ctrl+5` oder `=`) lokal aus — mit `fend-core`-Mathematik, typisierten Einheiten, Zahlensystemen mit Bitbreite und Vorzeichen, FP32/FP16/BF16, Zeitzonen, nur auf explizite Aktualisierung abgerufenen EZB-Referenzkurs-Snapshots, Katalogvervollständigungen und Verlauf.
-  - Optionales FP8 und allgemeine Kalenderarithmetik bleiben zurückgestellt.
+```nix
+inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.0/remya-launcher-0.1.0-nix-x86_64.tar.gz";
+```
 
-- **Chars (`Ctrl+8` / `:`)**: Emoji 18.0 offline in sieben Sprachen nach Namen, Schlüsselwort, Kurzcode oder Unicode-Sequenz suchen. Enter kopiert das Emoji, Strg+Rechts öffnet die Varianten.
-  - Mit **All**, **Emoji** oder **Symbols** lassen sich die Ergebnisse filtern. Unter **Einstellungen → Emoji** lassen sich Einfügen mit Strg+Enter und die lokale Liste zuletzt verwendeter Emojis aktivieren.
+### Manuelle Archivinstallation (Arch Linux x86_64)
 
-- **Interaktive Design-Vorschauen (`--preview`)**:
+Zuerst [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) und die Laufzeitpakete installieren. Das Launcher-Archiv und `SHA256SUMS` aus dem [Release 0.1.0](https://github.com/remyhuang03/remya-launcher/releases/tag/v0.1.0) herunterladen und im Download-Verzeichnis die folgenden Befehle ausführen.
 
-  - Erkunden Sie beispielhafte UI-Zustände aus dem [Figma-Design](https://www.figma.com/design/aXbt5J1Tf5nGRfJNkrPaWS/Remya-Launcher) mit Beispieldaten aus einem gebauten Bundle über `--preview=<name>`:
-    - Launcher-Zustände: `empty`, `results`, `calculator`, `files`, `web`, `actions`, `quick-pick`, `clipboard`
-    - Zwischenablage-Typvorschauen: `clipboard-text`, `clipboard-code`, `clipboard-image`, `clipboard-link`, `clipboard-color`, `clipboard-files`, `clipboard-hidden`
+```bash
+sudo pacman -S --needed gtk3 gtk-layer-shell inter-font fontconfig ripgrep wl-clipboard
+sha256sum -c SHA256SUMS
+tar --zstd -xf remya_launcher-0.1.0-linux-x86_64.tar.zst
+cd remya_launcher-0.1.0-linux-x86_64
+python tool/install.py
+```
 
 ## ⌨️ Entwicklung
 
