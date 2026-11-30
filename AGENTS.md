@@ -6,7 +6,7 @@
 - Keep general shell command execution out of the Launcher search field.
 - Clipboard history and its settings pages belong to Remya Launcher. Clipboard policy is registered with and read/written only through Remya Core app preferences. Keep example data separate from reusable controls. Add system integrations only when requested.
 - Keep application composition in `lib/app.dart`, startup in `lib/main.dart`, and feature code under `lib/features/<feature>/`. Extract shared widgets only when multiple call sites need them.
-- Keep the Flutter project and Cargo workspace at the repository root. Place Rust crates in `lib/src/rust/<crate>/` and keep the core crate empty until it has a concrete responsibility. Keep any future generated bridge code separate from handwritten code.
+- Keep the Flutter project and Cargo workspace at the repository root. Place Rust crates in `lib/src/rust/<crate>/`. The core crate owns the shared search relevance model; keep it free of I/O and dependencies. Keep any future generated bridge code separate from handwritten code.
 - Use the public remya_client and remya_ui packages from Remya Core for shared integrations.
 
 ## Coding & UI

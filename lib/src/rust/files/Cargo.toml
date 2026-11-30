@@ -10,6 +10,7 @@ name = "remya-launcher-files"
 path = "src/main.rs"
 
 [dependencies]
+remya_launcher_core = { path = "../core" }
 base64 = "0.23"
 gio = { version = "0.21", features = ["v2_60"] }
 ignore = "0.4"

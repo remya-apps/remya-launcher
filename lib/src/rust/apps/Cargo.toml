@@ -10,6 +10,7 @@ name = "remya-launcher-apps"
 path = "src/main.rs"
 
 [dependencies]
+remya_launcher_core = { path = "../core" }
 flate2 = "1.1"
 gio = { version = "0.21", features = ["v2_60"] }
 inotify = { version = "0.9", default-features = false }
