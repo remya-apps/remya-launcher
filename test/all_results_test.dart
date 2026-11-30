@@ -224,6 +224,8 @@ void main() {
     expect(find.text('Reveal in file manager'), findsNothing);
 
     await rightClick(find.text('Example app', findRichText: true));
+    final filter = find.byType(TextField).last;
+    expect(tester.widget<TextField>(filter).showCursor, isFalse);
     expect(find.text('Copy launch command'), findsOneWidget);
     expect(clients.apps.opened, isEmpty);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -231,6 +233,14 @@ void main() {
     expect(find.text('Copy launch command'), findsNothing);
 
     await rightClick(find.text('Example page', findRichText: true));
+    expect(tester.widget<TextField>(filter).showCursor, isFalse);
+    await tester.enterText(filter, 'markdown');
+    await tester.pump();
+    expect(tester.widget<TextField>(filter).showCursor, isTrue);
+    expect(find.text('Copy URL'), findsNothing);
+    await tester.enterText(filter, '');
+    await tester.pump();
+    expect(tester.widget<TextField>(filter).showCursor, isFalse);
     expect(find.text('Copy URL'), findsOneWidget);
     expect(clients.web.menuRequests, ['page']);
     expect(clients.web.opened, isEmpty);

@@ -530,6 +530,7 @@ class AppsActionsMenu extends StatelessWidget {
       filter: TextField(
         controller: controller.menuFilter,
         focusNode: controller.menuFocus,
+        showCursor: controller.menuFilter.text.isNotEmpty,
         onChanged: (_) => controller.filterMenu(),
         style: textStyle,
         decoration: InputDecoration(

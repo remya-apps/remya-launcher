@@ -413,6 +413,7 @@ class WebActionsMenu extends StatelessWidget {
         filter: TextField(
           focusNode: controller.menuFocus,
           controller: controller.menuFilter,
+          showCursor: controller.menuFilter.text.isNotEmpty,
           onChanged: (_) => controller.filterMenu(),
           decoration: InputDecoration(
             hintText: choice.title,

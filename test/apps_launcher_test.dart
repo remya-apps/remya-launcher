@@ -313,8 +313,12 @@ void main() {
       await sendCtrlShortcut(tester, LogicalKeyboardKey.keyK, settle: false);
       expect(find.text('type to filter'), findsOneWidget);
       expect(find.text('Focus window'), findsNothing);
-      await tester.enterText(find.byType(TextField).last, 'private');
+      final filter = find.byType(TextField).last;
+      expect(tester.widget<TextField>(filter).focusNode!.hasFocus, isTrue);
+      expect(tester.widget<TextField>(filter).showCursor, isFalse);
+      await tester.enterText(filter, 'private');
       await tester.pump();
+      expect(tester.widget<TextField>(filter).showCursor, isTrue);
       expect(find.text('New Private Window'), findsOneWidget);
       expect(find.text('Copy launch command'), findsNothing);
 
