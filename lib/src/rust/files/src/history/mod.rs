@@ -3,6 +3,7 @@ mod xbel;
 
 use crate::model::{Entry, Policy, decode_id};
 use providers::selected;
+use remya_launcher_core::{rank, text};
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use serde_json::{Value, json};
 use std::{
@@ -43,6 +44,9 @@ impl Kind {
         }
     }
 }
+const PICK_MAX_AGE: i64 = 365 * 86400;
+const PICK_LIMIT: i64 = 2048;
+
 const KINDS: [Kind; 2] = [Kind::File, Kind::Directory];
 
 #[derive(Default)]
@@ -50,9 +54,11 @@ pub struct Snapshot {
     pub recent: Vec<PathBuf>,
     pub pinned: Vec<PathBuf>,
     pub scores: HashMap<PathBuf, f64>,
+    pub picks: Vec<(PathBuf, String, i64)>,
+    pub external: HashSet<PathBuf>,
 }
 
-fn now() -> i64 {
+pub fn now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -135,7 +141,8 @@ fn db(dir: &Path, write: bool) -> Result<Option<Connection>, String> {
     if write {
         conn.execute_batch("CREATE TABLE IF NOT EXISTS pins(path BLOB PRIMARY KEY NOT NULL);
         CREATE TABLE IF NOT EXISTS suppressed(path BLOB PRIMARY KEY NOT NULL);
-        CREATE TABLE IF NOT EXISTS receipts(id TEXT PRIMARY KEY NOT NULL, stamp INTEGER NOT NULL, local TEXT NOT NULL, external TEXT NOT NULL);").map_err(db_error)?;
+        CREATE TABLE IF NOT EXISTS receipts(id TEXT PRIMARY KEY NOT NULL, stamp INTEGER NOT NULL, local TEXT NOT NULL, external TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS picks(path BLOB NOT NULL, query TEXT NOT NULL, stamp INTEGER NOT NULL);").map_err(db_error)?;
     }
     Ok(Some(conn))
 }
@@ -193,21 +200,46 @@ fn collect(home: &Path, cfg: &Value, policy: &Policy) -> Result<Snapshot, String
     if let Some(conn) = &conn {
         result.pinned = paths(conn, "SELECT path FROM pins ORDER BY rowid")?
             .into_iter()
-            .filter(|p| policy.allowed(p) && Kind::of(p).is_some())
+            .filter(|p| policy.visible_path(p))
             .collect();
     }
     if cfg["enabled"] != true {
         providers::invalidate();
         return Ok(result);
     }
-    let suppressed: HashSet<_> = match conn {
-        Some(conn) => paths(&conn, "SELECT path FROM suppressed")?
+    let suppressed: HashSet<_> = match &conn {
+        Some(conn) => paths(conn, "SELECT path FROM suppressed")?
             .into_iter()
             .collect(),
         None => HashSet::new(),
     };
-    let permitted = |p: &Path| !suppressed.contains(p) && policy.allowed(p);
+    let permitted = |p: &Path| !suppressed.contains(p) && policy.visible_path(p);
     let time = now();
+    if let Some(conn) = &conn
+        && conn
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='picks')",
+                [],
+                |row| row.get::<_, bool>(0),
+            )
+            .map_err(db_error)?
+    {
+        let mut stmt = conn.prepare(
+            "SELECT path,query,stamp FROM picks WHERE stamp>=?1 ORDER BY stamp DESC,rowid DESC LIMIT ?2",
+        ).map_err(db_error)?;
+        for row in stmt
+            .query_map(params![time - PICK_MAX_AGE, PICK_LIMIT], |row| {
+                let path = PathBuf::from(OsString::from_vec(row.get(0)?));
+                Ok((path, row.get(1)?, row.get(2)?))
+            })
+            .map_err(db_error)?
+        {
+            let pick = row.map_err(db_error)?;
+            if permitted(&pick.0) {
+                result.picks.push(pick);
+            }
+        }
+    }
     let cutoff = cutoff(cfg, time);
     let mut times = HashMap::<PathBuf, i64>::new();
     let mut sources = vec![
@@ -230,28 +262,14 @@ fn collect(home: &Path, cfg: &Value, policy: &Policy) -> Result<Snapshot, String
             if stamp < cutoff || !permitted(&path) {
                 continue;
             }
-            let Some(kind) = Kind::of(&path) else {
-                continue;
-            };
-            if source_kind.is_some_and(|k| k != kind) {
-                continue;
-            }
             let stamp = stamp.min(time);
             times
                 .entry(path.clone())
                 .and_modify(|s| *s = (*s).max(stamp))
                 .or_insert(stamp);
-            let recent = 2f64.powf(-(time - stamp) as f64 / (86400.0 * 14.0));
-            let score = if count == 0 {
-                recent
-            } else {
-                0.55 * (f64::from(count.min(10_000)).ln_1p() / 10_000f64.ln_1p()) + 0.45 * recent
-            };
-            result
-                .scores
-                .entry(path)
-                .and_modify(|s| *s = s.max(score))
-                .or_insert(score);
+            let weight = f64::from(count.clamp(1, 50))
+                * rank::decay((time - stamp) as f64, rank::HABIT_HALF_LIFE_DAYS);
+            merge_score(&mut result.scores, path, weight);
         }
     }
     if cfg["external_enabled"] == true {
@@ -261,10 +279,11 @@ fn collect(home: &Path, cfg: &Value, policy: &Policy) -> Result<Snapshot, String
             }
             if let Ok(rows) = providers::rows(kind, cfg, false) {
                 for (path, score, stamp) in rows.iter() {
-                    if !permitted(path) || Kind::of(path) != Some(kind) {
+                    if !permitted(path) {
                         continue;
                     }
-                    result.scores.insert(path.clone(), *score);
+                    merge_score(&mut result.scores, path.clone(), *score);
+                    result.external.insert(path.clone());
                     if let Some(stamp) = stamp.filter(|s| *s >= cutoff).map(|s| s.min(time)) {
                         times
                             .entry(path.clone())
@@ -281,6 +300,13 @@ fn collect(home: &Path, cfg: &Value, policy: &Policy) -> Result<Snapshot, String
     times.sort_unstable_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     result.recent = times.into_iter().map(|(p, _)| p).collect();
     Ok(result)
+}
+
+fn merge_score(scores: &mut HashMap<PathBuf, f64>, path: PathBuf, weight: f64) {
+    scores
+        .entry(path)
+        .and_modify(|f| *f = f.max(weight))
+        .or_insert(weight);
 }
 
 fn status(cfg: &Value, dir: &Path, kind: Kind, refresh: bool) -> Value {
@@ -334,7 +360,7 @@ fn dispatch_at(req: &Value, policy: &Policy, home: &Path) -> Result<Value, Strin
         );
     }
     let _lock = locked(&dir)?;
-    let conn = db(&dir, true)?.ok_or("HistoryUnavailable")?;
+    let mut conn = db(&dir, true)?.ok_or("HistoryUnavailable")?;
     if op == "history.clear" {
         match req["scope"].as_str() {
             Some("launcher") => {
@@ -345,6 +371,7 @@ fn dispatch_at(req: &Value, policy: &Policy, home: &Path) -> Result<Value, Strin
                         Err(_) => return Err("HistoryWriteFailed".into()),
                     }
                 }
+                conn.execute("DELETE FROM picks", []).map_err(db_error)?;
                 // Receipts contain only opaque operation IDs. Retain them to prevent duplicate writes.
             }
             Some("suppression_rules") => {
@@ -374,8 +401,12 @@ fn dispatch_at(req: &Value, policy: &Policy, home: &Path) -> Result<Value, Strin
             Ok(json!({"pinned":false}))
         }
         "history.forget" => {
-            conn.execute("INSERT OR IGNORE INTO suppressed(path) VALUES(?1)", [key])
+            let tx = conn.transaction().map_err(db_error)?;
+            tx.execute("INSERT OR IGNORE INTO suppressed(path) VALUES(?1)", [key])
                 .map_err(db_error)?;
+            tx.execute("DELETE FROM picks WHERE path=?1", [key])
+                .map_err(db_error)?;
+            tx.commit().map_err(db_error)?;
             for kind in KINDS {
                 let file = dir.join(kind.filename());
                 let mut book = Book::load(&file)?;
@@ -406,6 +437,7 @@ pub fn record(
     policy: &Policy,
     path: &Path,
     operation_id: &str,
+    query: &str,
     editor: bool,
 ) -> Result<Value, String> {
     let cfg = &preferences["files-history"];
@@ -413,7 +445,7 @@ pub fn record(
         return Ok(json!({"local":"skipped","external":"skipped"}));
     }
     let dir = data_home()?.join("remya/launcher/files");
-    record_at(&dir, cfg, path, operation_id, editor)
+    record_at(&dir, cfg, path, operation_id, query, editor)
 }
 
 fn record_at(
@@ -421,12 +453,13 @@ fn record_at(
     cfg: &Value,
     path: &Path,
     id: &str,
+    query: &str,
     editor: bool,
 ) -> Result<Value, String> {
     validate_id(id)?;
     let kind = Kind::of(path).ok_or("EntryExpired")?;
     let _lock = locked(dir)?;
-    let conn = db(dir, true)?.ok_or("HistoryUnavailable")?;
+    let mut conn = db(dir, true)?.ok_or("HistoryUnavailable")?;
     let existing = conn
         .query_row(
             "SELECT local,external FROM receipts WHERE id=?1",
@@ -460,16 +493,32 @@ fn record_at(
     }
     book.record(path, time, cutoff(cfg, time), max_records(cfg))?;
     book.save(&filename)?;
-    conn.execute(
+    let tx = conn.transaction().map_err(db_error)?;
+    let query = text::Query::new(query.trim());
+    if !query.is_empty() && query.phrase().len() <= 256 {
+        tx.execute(
+            "INSERT INTO picks(path,query,stamp) VALUES(?1,?2,?3)",
+            params![path.as_os_str().as_bytes(), query.phrase(), time],
+        )
+        .map_err(db_error)?;
+        tx.execute("DELETE FROM picks WHERE stamp < ?1", [time - PICK_MAX_AGE])
+            .map_err(db_error)?;
+        tx.execute(
+            "DELETE FROM picks WHERE rowid IN (SELECT rowid FROM picks ORDER BY stamp DESC,rowid DESC LIMIT -1 OFFSET ?1)",
+            [PICK_LIMIT],
+        ).map_err(db_error)?;
+    }
+    tx.execute(
         "DELETE FROM suppressed WHERE path=?1",
         [path.as_os_str().as_bytes()],
     )
     .map_err(db_error)?;
-    conn.execute(
+    tx.execute(
         "UPDATE receipts SET local='recorded',external='unknown' WHERE id=?1",
         [id],
     )
     .map_err(db_error)?;
+    tx.commit().map_err(db_error)?;
     let external = providers::note(kind, cfg, path, editor);
     conn.execute(
         "UPDATE receipts SET external=?2 WHERE id=?1",
@@ -491,17 +540,25 @@ pub fn renamed(from: &Path, to: &Path, preferences: &Value) -> Result<(), String
     let mut conn = db(&dir, true)?.ok_or("HistoryUnavailable")?;
     let tx = conn.transaction().map_err(db_error)?;
     let enabled = preferences["files-history"]["enabled"] == true;
-    for table in ["pins", "suppressed"] {
-        if table == "suppressed" && !enabled {
+    for table in ["pins", "suppressed", "picks"] {
+        if table != "pins" && !enabled {
             continue;
         }
-        for path in paths(&tx, &format!("SELECT path FROM {table}"))? {
+        for path in paths(&tx, &format!("SELECT DISTINCT path FROM {table}"))? {
             if let Ok(relative) = path.strip_prefix(from) {
                 let dest = if relative.as_os_str().is_empty() {
                     to.to_owned()
                 } else {
                     to.join(relative)
                 };
+                if table == "picks" {
+                    tx.execute(
+                        "UPDATE picks SET path=?1 WHERE path=?2",
+                        [dest.as_os_str().as_bytes(), path.as_os_str().as_bytes()],
+                    )
+                    .map_err(db_error)?;
+                    continue;
+                }
                 tx.execute(
                     &format!("INSERT OR IGNORE INTO {table} VALUES(?1)"),
                     [dest.as_os_str().as_bytes()],
@@ -557,7 +614,7 @@ mod tests {
         let prefs = json!({"files-history":cfg});
         let policy = Policy::new(&prefs);
         let event = |op: &str| json!({"op":op,"preferences":prefs,"entryId":path_id(&path)});
-        let record = |id: &str| record_at(&dir, &cfg, &path, id, false).unwrap();
+        let record = |id: &str| record_at(&dir, &cfg, &path, id, "  Test   QUERY ", false).unwrap();
         assert_eq!(record("first")["external"], "skipped");
         assert_eq!(record("first")["local"], "recorded");
         assert_eq!(
@@ -579,7 +636,7 @@ mod tests {
         );
         let folder = root.path().join("folder");
         fs::create_dir(&folder).unwrap();
-        record_at(&dir, &cfg, &folder, "dir", false).unwrap();
+        record_at(&dir, &cfg, &folder, "dir", "", false).unwrap();
         assert_eq!(
             Book::load(&dir.join("directories.xbel"))
                 .unwrap()
@@ -590,7 +647,7 @@ mod tests {
         dispatch_at(&event("history.pin"), &policy, root.path()).unwrap();
         let off = collect(root.path(), &json!({"enabled":false}), &policy).unwrap();
         assert_eq!(off.pinned, std::slice::from_ref(&path));
-        assert!(off.recent.is_empty() && off.scores.is_empty());
+        assert!(off.recent.is_empty() && off.scores.is_empty() && off.picks.is_empty());
         let shared = root.path().join("recently-used.xbel");
         fs::copy(dir.join("files.xbel"), &shared).unwrap();
         let bytes = fs::read(&shared).unwrap();
@@ -667,6 +724,47 @@ mod tests {
     }
 
     #[test]
+    fn picks_migrate_from_old_databases_and_prune_history() {
+        let root = tempdir().unwrap();
+        let dir = root.path().join("remya/launcher/files");
+        private_dir(&dir).unwrap();
+        let file = root.path().join("doc");
+        fs::write(&file, []).unwrap();
+        let cfg = json!({"enabled":true,"record_local":true});
+        let policy = Policy::new(&json!({}));
+        let conn = db(&dir, true).unwrap().unwrap();
+        conn.execute("DROP TABLE picks", []).unwrap();
+        assert!(
+            collect(root.path(), &cfg, &policy)
+                .unwrap()
+                .picks
+                .is_empty()
+        );
+        record_at(&dir, &cfg, &file, "first", "", false).unwrap();
+        let time = now();
+        conn.execute(
+            "INSERT INTO picks SELECT ?1, 'old', ?2 UNION ALL SELECT ?1, 'oldest', ?3",
+            params![
+                file.as_os_str().as_bytes(),
+                time - 10,
+                time - PICK_MAX_AGE - 1
+            ],
+        )
+        .unwrap();
+        conn.execute(
+            "WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<?3)
+            INSERT INTO picks SELECT ?1, 'existing', ?2 FROM ids",
+            params![file.as_os_str().as_bytes(), time, PICK_LIMIT],
+        )
+        .unwrap();
+        record_at(&dir, &cfg, &file, "second", "Newest", false).unwrap();
+        let picks = collect(root.path(), &cfg, &policy).unwrap().picks;
+        assert_eq!(picks.len(), PICK_LIMIT as usize);
+        assert_eq!(picks[0].1, "newest");
+        assert!(picks[1..].iter().all(|(_, query, _)| query == "existing"));
+    }
+
+    #[test]
     fn corrupt_projection_is_preserved_and_uncertain_operation_is_not_replayed() {
         let root = tempdir().unwrap();
         let dir = root.path().join("history");
@@ -676,15 +774,15 @@ mod tests {
         let book = dir.join("files.xbel");
         fs::write(&book, b"corrupt own XBEL").unwrap();
         let cfg = json!({"enabled":true,"record_local":true});
-        assert!(record_at(&dir, &cfg, &path, "same", false).is_err());
+        assert!(record_at(&dir, &cfg, &path, "same", "doc", false).is_err());
         assert_eq!(fs::read(&book).unwrap(), b"corrupt own XBEL");
         assert_eq!(
-            record_at(&dir, &cfg, &path, "same", false).unwrap()["local"],
+            record_at(&dir, &cfg, &path, "same", "doc", false).unwrap()["local"],
             "unknown"
         );
         fs::remove_file(book).unwrap();
         assert_eq!(
-            record_at(&dir, &cfg, &path, "same", false).unwrap()["local"],
+            record_at(&dir, &cfg, &path, "same", "doc", false).unwrap()["local"],
             "unknown"
         );
         assert!(dir.join("files.xbel").try_exists().is_ok_and(|e| !e));

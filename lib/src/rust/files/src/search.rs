@@ -1,3 +1,6 @@
+#[path = "names.rs"]
+mod names;
+
 use crate::model::{Entry, Hit, Policy, decode_id, expand_path, hidden_name, path_id, places};
 use crate::query::Query;
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -63,6 +66,7 @@ struct Scan<'a> {
     hidden: bool,
     ignore: bool,
     limit: usize,
+    compact: bool,
     changed: Option<HashSet<PathBuf>>,
     budget: Budget<'a>,
 }
@@ -73,12 +77,7 @@ impl Scan<'_> {
             .as_ref()
             .is_none_or(|paths| paths.contains(path))
     }
-    fn walk(
-        &self,
-        root: &Path,
-        recursive: bool,
-        eligible: Option<Arc<HashSet<PathBuf>>>,
-    ) -> ignore::Walk {
+    fn walker(&self, root: &Path) -> WalkBuilder {
         let policy = Arc::clone(&self.policy);
         let mut walker = WalkBuilder::new(root);
         walker
@@ -91,14 +90,8 @@ impl Scan<'_> {
             .ignore(self.ignore)
             .parents(self.ignore)
             .same_file_system(true)
-            .filter_entry(move |e| {
-                eligible.as_ref().is_none_or(|set| set.contains(e.path()))
-                    && policy.visible_path(e.path())
-            });
-        if !recursive {
-            walker.max_depth(Some(1));
-        }
-        walker.build()
+            .filter_entry(move |e| policy.visible_path(e.path()));
+        walker
     }
 }
 
@@ -154,6 +147,7 @@ pub fn search(
         .as_u64()
         .map(|n| n.clamp(1, limit as u64) as usize)
         .unwrap_or(limit);
+    let compact = request["compact"] == true;
     let mut scan = Scan {
         query: &q,
         policy: Arc::clone(&policy),
@@ -161,13 +155,14 @@ pub fn search(
         ignore: settings["respect_ignore"].as_bool().unwrap_or(true)
             && !request["includeIgnored"].as_bool().unwrap_or(false),
         limit,
+        compact,
         changed: None,
         budget: Budget {
             deadline: started
-                + if request["compact"] == true {
-                    Duration::from_millis(180)
-                } else {
-                    Duration::from_secs(3)
+                + match (compact, mode) {
+                    (true, "names") => Duration::from_millis(600),
+                    (true, _) => Duration::from_millis(180),
+                    _ => Duration::from_secs(3),
                 },
             cancelled,
         },
@@ -237,28 +232,32 @@ pub fn search(
         }
         if mode == "path" {
             path_search(&mut scan, anchor, explicit_hidden.is_some(), &mut result)?;
-        } else if roots.is_empty() {
-            result.diagnostic = Some("No accessible search folder.".into());
         } else if mode == "contents" {
-            if !settings["contents_enabled"].as_bool().unwrap_or(true) {
+            if roots.is_empty() {
+                result.diagnostic = Some("No accessible search folder.".into());
+            } else if !settings["contents_enabled"].as_bool().unwrap_or(true) {
                 result.diagnostic = Some("Content search is disabled in Files settings.".into());
             } else {
                 content_search(&scan, &roots, settings, &mut result)?;
             }
         } else {
-            let history = crate::history::snapshot(preferences, &policy);
-            if let Err(e) = &history {
-                result.diagnostic = Some(e.clone());
+            if roots.is_empty() {
+                result.diagnostic = Some("No accessible search folder.".into());
             }
-            let history = history.unwrap_or_default();
-            early_names(&scan, &roots, &history, &mut result);
-            if !result.entries.is_empty() && !cancelled.load(Ordering::Relaxed) {
-                on_batch(
-                    json!({"done":false,"mode":"names","entries":result.entries,"matchedCount":result.entries.len(),"elapsedMs":started.elapsed().as_millis(),"partial":false}),
-                );
-            }
-            let scores = history.scores;
-            names_search(&scan, &roots, &scores, &mut result, started, &on_batch);
+            let history = crate::history::snapshot(preferences, &policy).unwrap_or_else(|error| {
+                result.diagnostic = Some(error);
+                Default::default()
+            });
+            let scope = q.scope.as_deref().or(dir.as_deref());
+            names::search(
+                &scan,
+                &roots,
+                scope,
+                &history,
+                &mut result,
+                started,
+                on_batch,
+            );
         }
     }
     if matches!(mode, "path" | "contents")
@@ -270,173 +269,6 @@ pub fn search(
     }
     result.partial |= cancelled.load(Ordering::Relaxed);
     Ok(result.finish(mode, started))
-}
-
-// Walk only the ancestors of the early candidates so ignore files apply exactly as in the full scan.
-fn early_names(
-    scan: &Scan<'_>,
-    roots: &[PathBuf],
-    history: &crate::history::Snapshot,
-    result: &mut Results,
-) {
-    let mut candidates = Vec::new();
-    candidates.extend(
-        history
-            .pinned
-            .iter()
-            .take(32)
-            .map(|p| (p.clone(), "pinned")),
-    );
-    candidates.extend(
-        history
-            .recent
-            .iter()
-            .take(32)
-            .map(|p| (p.clone(), "recent")),
-    );
-    candidates.extend(
-        places(&scan.policy)
-            .into_iter()
-            .filter_map(|e| decode_id(&e.id).ok().map(|p| (p, "places"))),
-    );
-    candidates.retain(|(p, _)| {
-        scan.allows(p)
-            && roots.iter().any(|r| {
-                p.strip_prefix(r).ok().is_some_and(|rel| {
-                    scan.query
-                        .rank(
-                            &p.file_name().unwrap_or_default().to_string_lossy(),
-                            &rel.parent().unwrap_or(Path::new("")).to_string_lossy(),
-                        )
-                        .is_some()
-                })
-            })
-    });
-    if candidates.is_empty() {
-        return;
-    }
-    let ancestors = Arc::new(
-        candidates
-            .iter()
-            .flat_map(|(p, _)| p.ancestors().map(Path::to_path_buf))
-            .collect(),
-    );
-    let mut visible = HashSet::new();
-    let until = Instant::now() + Duration::from_millis(120);
-    for root in roots {
-        for item in scan
-            .walk(root, true, Some(Arc::clone(&ancestors)))
-            .flatten()
-        {
-            if scan.budget.stopped() || Instant::now() > until {
-                break;
-            }
-            visible.insert(item.into_path());
-        }
-    }
-    let mut recent = 0;
-    for (p, group) in candidates {
-        if (group == "recent" && recent >= 3) || !visible.remove(&p) {
-            continue;
-        }
-        if let Some(entry) = Entry::new(&p, &scan.policy, group)
-            && scan.query.accepts(&entry)
-        {
-            result.entries.push(entry);
-            recent += usize::from(group == "recent");
-            if result.entries.len() >= scan.limit {
-                break;
-            }
-        }
-    }
-}
-
-fn names_search(
-    scan: &Scan<'_>,
-    roots: &[PathBuf],
-    scores: &HashMap<PathBuf, f64>,
-    result: &mut Results,
-    started: Instant,
-    on_batch: &impl Fn(Value),
-) {
-    let early: HashSet<_> = result.entries.iter().map(|e| e.id.clone()).collect();
-    let limit = scan.limit.saturating_sub(early.len());
-    result.matched = early.len();
-    let mut ranked = Vec::new();
-    let mut next_batch = started + Duration::from_millis(75);
-    let mut dirty = false;
-    let mut seen = HashSet::new();
-    let mut visited = 0;
-    for root in roots {
-        for item in scan.walk(root, true, None) {
-            if scan.budget.stopped() || visited >= 200_000 {
-                result.partial = true;
-                break;
-            }
-            let Ok(item) = item else {
-                continue;
-            };
-            if item.depth() == 0 {
-                continue;
-            }
-            visited += 1;
-            if dirty && (visited as usize).is_multiple_of(64) && Instant::now() >= next_batch {
-                let entries: Vec<&Entry> = result
-                    .entries
-                    .iter()
-                    .chain(ranked.iter().map(|(_, entry)| entry))
-                    .collect();
-                on_batch(
-                    json!({"done":false,"mode":"names","entries":entries,"matchedCount":result.matched,"elapsedMs":started.elapsed().as_millis(),"partial":false}),
-                );
-                dirty = false;
-                next_batch = Instant::now() + Duration::from_millis(240);
-            }
-            let path = item.path();
-            if !scan.allows(path) {
-                continue;
-            }
-            let name = item.file_name().to_string_lossy();
-            let parent = path
-                .parent()
-                .and_then(|p| p.strip_prefix(root).ok())
-                .unwrap_or(Path::new(""))
-                .to_string_lossy();
-            let Some(rank) = scan.query.rank(&name, &parent) else {
-                continue;
-            };
-            if seen.contains(path) {
-                continue;
-            }
-            let Some(entry) = Entry::new(path, &scan.policy, "results") else {
-                continue;
-            };
-            if early.contains(&entry.id) || !scan.query.accepts(&entry) {
-                continue;
-            }
-            result.matched += 1;
-            let key = (
-                std::cmp::Reverse(rank),
-                std::cmp::Reverse((scores.get(path).copied().unwrap_or_default() * 1000.0) as i64),
-                item.depth(),
-                name.len(),
-                path.to_owned(),
-            );
-            let at = ranked.partition_point(|(k, _)| k < &key);
-            if at < limit {
-                seen.insert(path.to_owned());
-                ranked.insert(at, (key, entry));
-                dirty = true;
-                if ranked.len() > limit
-                    && let Some(((.., removed), _)) = ranked.pop()
-                {
-                    seen.remove(&removed);
-                }
-            }
-        }
-    }
-    result.partial |= result.matched > scan.limit;
-    result.entries.extend(ranked.into_iter().map(|(_, e)| e));
 }
 
 fn path_search(
@@ -492,7 +324,12 @@ fn path_search(
             return Err("Cannot read this folder.".into());
         }
         let mut sorted = Vec::new();
-        for (i, item) in scan.walk(directory, false, None).enumerate() {
+        for (i, item) in scan
+            .walker(directory)
+            .max_depth(Some(1))
+            .build()
+            .enumerate()
+        {
             if i >= 5000 || scan.budget.stopped() {
                 result.partial = true;
                 break;

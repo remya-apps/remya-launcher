@@ -236,6 +236,7 @@ pub struct Entry {
     pub parent: String,
     pub kind: &'static str,
     pub group: &'static str,
+    pub score: f64,
     pub version: String,
     pub executable: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -290,6 +291,7 @@ impl Entry {
             parent: path.parent().map(|p| policy.display(p)).unwrap_or_default(),
             kind,
             group,
+            score: 0.0,
             version: crate::actions::version(&metadata),
             executable: metadata.is_file() && metadata.mode() & 0o111 != 0,
             pinned: None,
@@ -305,18 +307,28 @@ impl Entry {
 }
 
 pub fn places(policy: &Policy) -> Vec<Entry> {
+    place_paths(policy)
+        .into_iter()
+        .filter_map(|(path, label)| {
+            let mut entry = Entry::new(&path, policy, "places")?;
+            if !path.is_dir() {
+                return None;
+            }
+            if let Some(label) = label {
+                entry.name = label;
+            }
+            Some(entry)
+        })
+        .collect()
+}
+
+pub fn place_paths(policy: &Policy) -> Vec<(PathBuf, Option<String>)> {
     use gio::glib::{UserDirectory, user_special_dir};
     let mut seen = HashSet::new();
-    let mut entries = Vec::new();
+    let mut paths = Vec::new();
     let mut add = |path: PathBuf, label: Option<&str>| {
-        if !seen.insert(path.clone()) || !policy.allowed(&path) || !path.is_dir() {
-            return;
-        }
-        if let Some(mut entry) = Entry::new(&path, policy, "places") {
-            if let Some(label) = label {
-                entry.name = label.into();
-            }
-            entries.push(entry);
+        if policy.visible_path(&path) && seen.insert(path.clone()) {
+            paths.push((path, label.map(str::to_owned)));
         }
     };
     add(policy.home.clone(), Some("Home"));
@@ -354,7 +366,7 @@ pub fn places(policy: &Policy) -> Vec<Entry> {
     for mount in &policy.mounts {
         add(mount.clone(), None);
     }
-    entries
+    paths
 }
 
 pub fn hidden_name(name: &OsStr) -> bool {
