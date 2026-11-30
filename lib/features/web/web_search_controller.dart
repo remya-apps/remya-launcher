@@ -115,7 +115,7 @@ class WebSearchController extends ChangeNotifier {
       final value = await client!.search(
         query,
         engineId: engine?.engineId,
-        limit: _compact ? 8 : 24,
+        limit: _compact ? 12 : 24,
       );
       if (_disposed || revision != _revision) return;
       result = value;
@@ -344,6 +344,9 @@ class WebSearchController extends ChangeNotifier {
         url: choice.entryId == null ? choice.url : null,
         engineId: choice.engineId,
         browserId: browserId,
+        query: action == 'open.default' || action == 'open.browser'
+            ? query.trim()
+            : null,
       );
       if (_disposed) return;
       if (localHide || action == 'pin.local') {

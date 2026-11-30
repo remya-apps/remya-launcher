@@ -51,13 +51,13 @@ Open Launcher settings with `remya_launcher --settings`. Open a page directly wi
 
 ## ✨ Features
 
-- **All (`Ctrl+1`) and Apps (`Ctrl+2`)**: Search installed applications and open them with `Enter`. In Apps, `Ctrl+Right` expands an app’s open windows and desktop actions. If there are no matching apps, install candidates come from local package metadata. All also shows supported inline calculations, up to three matching local files, up to three local Web results, and a direct action for URL input.
+- **All (`Ctrl+1`) and Apps (`Ctrl+2`)**: Search installed applications and open them with `Enter`. In Apps, `Ctrl+Right` expands an app’s open windows and desktop actions. If there are no matching apps, install candidates come from local package metadata. All ranks apps, files, folders, and Web pages in one list by match quality, how often and how recently you use them, and what you picked for similar queries. Supported inline calculations and typed URLs keep a fixed place.
 
 - **Files (`Ctrl+3` / `/` / `~`)**:
 
   - Search by name, complete a path with `Right Arrow`, or press `Ctrl+G` to search file contents. Refine results with filters such as `ext:md` or `in:~/Documents`.
   - Preview the selected file and press `Ctrl+K` for file actions. Pinned files also appear in All.
-  - Enable recent files or connect external history providers in **Launcher Settings → Files → History**. Each history source requires its corresponding option.
+  - Files and folders you open, and folders known to zoxide or memy, rank first even outside the search roots. This history is read locally and on by default; change or turn off each source in **Launcher Settings → Files → History**.
 
 - **Web (`Ctrl+4` / `?`)**:
 

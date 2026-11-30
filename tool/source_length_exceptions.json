@@ -6,5 +6,17 @@
   "lib/features/calculator/calculator_results.dart": {
     "reason": "The full and inline calculator results share private display components for the same result states. Keep this shortcut label update in the existing results view.",
     "sha256": "e3fd32e65fa38ee53f9c7ba46fb7c36e487e68914ddfba1cc0228404ce127b37"
+  },
+  "lib/features/files/files_results.dart": {
+    "reason": "The Files results view and its row widgets share private tile, metadata, and diagnostic components; this change only exposes the existing row to the All list.",
+    "sha256": "77b46026916ae1024a25f2cff56e539cfde961a9069abfba25e31921026b2292"
+  },
+  "lib/src/rust/apps/src/desktop.rs": {
+    "reason": "Desktop entry discovery, parsing, and change watching maintain one catalog. This change only shortens the search fields it derives.",
+    "sha256": "10740198deefb0f6689c24790049a3ad48ad0bb2193f6705cb3fc4b59401fae7"
+  },
+  "lib/src/rust/apps/tests/sidecar.rs": {
+    "reason": "End-to-end Apps sidecar scenarios share one process and desktop-entry fixture harness.",
+    "sha256": "4b2d9c712a8b8aa6c02ba46889d64a4f0346099fe4b7457bcf352716c1025e22"
   }
 }

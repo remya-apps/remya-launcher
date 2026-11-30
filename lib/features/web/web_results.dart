@@ -45,22 +45,22 @@ class WebResultLayout {
       for (final group in result?.groups ?? const <WebGroup>[])
         group.kind: group.items,
     };
-    bookmarks = empty ? const [] : _items('bookmarks', .bookmark);
-    history = empty ? const [] : _items('history', .history);
+    pages = empty
+        ? const []
+        : [
+            for (final item in _groups['pages'] ?? const <WebResult>[])
+              WebChoice._(item.bookmarked ? .bookmark : .history, item),
+          ];
     direct = directUrl == null
         ? null
         : WebChoice._(
             .direct,
-            history
-                .where((choice) => choice.url == directUrl)
-                .firstOrNull
-                ?.item,
+            pages.where((choice) => choice.url == directUrl).firstOrNull?.item,
             directUrl: directUrl,
           );
-    final indexed = [...bookmarks, ...history];
     final seen = <String>{?directUrl};
     local = compact
-        ? indexed.where((choice) => seen.add(choice.url)).take(8).toList()
+        ? pages.where((choice) => seen.add(choice.url)).toList()
         : const [];
     frequent = !compact && empty
         ? [
@@ -76,7 +76,10 @@ class WebResultLayout {
         : const [];
     final suggestions = compact || empty
         ? const <WebChoice>[]
-        : _items('search', .search);
+        : [
+            for (final item in _groups['search'] ?? const <WebResult>[])
+              WebChoice._(.search, item),
+          ];
     primaryEngine = engine == null
         ? null
         : suggestions
@@ -92,7 +95,7 @@ class WebResultLayout {
             ...recent,
             ?direct,
             ?primaryEngine,
-            ...indexed,
+            ...pages,
             ...otherEngines,
           ];
   }
@@ -107,12 +110,7 @@ class WebResultLayout {
   late final WebChoice? direct;
   late final WebChoice? primaryEngine;
   late final List<WebChoice> local, frequent, recent, otherEngines, choices;
-  late final List<WebChoice> bookmarks, history;
-
-  List<WebChoice> _items(String group, _ChoiceKind kind) => [
-    for (final item in _groups[group] ?? const <WebResult>[])
-      WebChoice._(kind, item),
-  ];
+  late final List<WebChoice> pages;
 
   String get _matchQuery => result?.input.query ?? query;
 }
@@ -196,7 +194,7 @@ class _WebResultsState extends State<WebResults> {
       blocks.add((
         58,
         [choice.key],
-        () => _WebRow(
+        () => WebResultRow(
           key: !widget.scrollable && selected
               ? _selected
               : ValueKey(choice.key),
@@ -210,7 +208,7 @@ class _WebResultsState extends State<WebResults> {
               choice == layout.otherEngines.firstOrNull &&
               layout.engine == null,
           scopedEngine: layout.engine != null,
-          shortcut: shortcut,
+          indexLabel: shortcut == null ? null : '$shortcut',
           selected: selected,
           favicon: widget.favicon,
           onPressed: () => _open(choice),
@@ -230,16 +228,7 @@ class _WebResultsState extends State<WebResults> {
       ));
     }
     if (layout.compact) {
-      if (layout.choices.isEmpty && blocks.isEmpty) {
-        return const SizedBox.shrink();
-      }
-      if (layout.direct case final direct?) row(direct);
-      if (layout.local.isNotEmpty) {
-        header('WEB HISTORY');
-        for (final choice in layout.local) {
-          row(choice);
-        }
-      }
+      layout.choices.forEach(row);
       return _buildList(blocks);
     }
 
@@ -303,46 +292,25 @@ class _WebResultsState extends State<WebResults> {
       );
       row(primary);
     }
-    final bookmarks = layout.bookmarks;
-    if (bookmarks.isNotEmpty) {
-      final labels = {
-        for (final summary in layout.result!.sourceSummary)
-          if (bookmarks.any(
-            (choice) => choice.item!.sources.any(
-              (source) => source.browserId == summary.browserId,
-            ),
-          ))
-            summary.label,
-      };
-      header(
-        'BOOKMARKS',
-        trailing: labels.length == 1 ? _Meta(labels.single) : null,
-      );
-      for (final choice in bookmarks) {
-        row(choice);
-      }
-    }
-    final history = layout.history;
-    if (history.isNotEmpty) {
+    final pages = layout.pages;
+    if (pages.isNotEmpty) {
       final host = layout.direct?.hostname;
       final onSite =
           host != null &&
           host.isNotEmpty &&
-          history.every((choice) => choice.hostname == host);
+          pages.every((choice) => choice.hostname == host);
       final engineHost = layout.engine?.hostname ?? '';
       header(
         engineHost.isNotEmpty
-            ? 'HISTORY ON $engineHost'
+            ? 'PAGES ON $engineHost'
             : onSite
             ? 'ON $host'
-            : 'HISTORY',
-        trailing: layout.engine != null
-            ? null
-            : onSite
+            : 'BOOKMARKS & HISTORY',
+        trailing: layout.engine == null && onSite
             ? const LauncherKeyHint(['Tab'], label: 'Search this site')
-            : const _Meta('frecency'),
+            : null,
       );
-      for (final choice in history) {
+      for (final choice in pages) {
         row(choice);
       }
     }
@@ -469,18 +437,18 @@ class _WebResultsState extends State<WebResults> {
       );
 }
 
-class _WebRow extends StatelessWidget {
-  const _WebRow({
+class WebResultRow extends StatelessWidget {
+  const WebResultRow({
     required this.choice,
     required this.query,
-    required this.engine,
-    required this.primaryEngine,
-    required this.defaultEngine,
-    required this.scopedEngine,
-    required this.shortcut,
     required this.selected,
     required this.favicon,
     required this.onPressed,
+    this.engine,
+    this.primaryEngine = false,
+    this.defaultEngine = false,
+    this.scopedEngine = false,
+    this.indexLabel,
     super.key,
   });
 
@@ -490,7 +458,7 @@ class _WebRow extends StatelessWidget {
   final bool primaryEngine;
   final bool defaultEngine;
   final bool scopedEngine;
-  final int? shortcut;
+  final String? indexLabel;
   final bool selected;
   final Future<Uint8List?> Function(WebChoice) favicon;
   final VoidCallback onPressed;
@@ -552,12 +520,13 @@ class _WebRow extends StatelessWidget {
                 mainAxisSize: .min,
                 spacing: 6,
                 children: [
+                  if (indexLabel case final label?) LauncherKeycap(label),
                   _Meta(choice.isSearch ? 'Search' : 'Open'),
                   const LauncherKeycap('↵'),
                 ],
               )
-            : shortcut != null
-            ? LauncherKeycap('$shortcut')
+            : indexLabel != null
+            ? LauncherKeycap(indexLabel!)
             : meta == null
             ? null
             : _Meta(meta),

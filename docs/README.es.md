@@ -51,13 +51,13 @@ Abre la configuración de Launcher con `remya_launcher --settings`. Abre una pá
 
 ## ✨ Características
 
-- **All (`Ctrl+1`) y Apps (`Ctrl+2`)**: busca aplicaciones instaladas y ábrelas con `Enter`. En Apps, `Ctrl+Right` expande las ventanas abiertas y acciones de escritorio de una aplicación. Si no hay aplicaciones coincidentes, los candidatos de instalación provienen de los metadatos de paquetes locales. All también muestra cálculos en línea compatibles, hasta tres archivos coincidentes y hasta tres resultados web locales, además de una acción directa para entradas de URL.
+- **All (`Ctrl+1`) y Apps (`Ctrl+2`)**: busca aplicaciones instaladas y ábrelas con `Enter`. En Apps, `Ctrl+Right` expande las ventanas abiertas y acciones de escritorio de una aplicación. Si no hay aplicaciones coincidentes, los candidatos de instalación provienen de los metadatos de paquetes locales. All reúne aplicaciones, archivos, carpetas y páginas web en una sola lista, ordenada por la calidad de la coincidencia, la frecuencia y lo reciente del uso, y lo que elegiste en consultas similares. Los cálculos en línea compatibles y las URL escritas mantienen un lugar fijo.
 
 - **Files (`Ctrl+3` / `/` / `~`)**:
 
   - Busca por nombre de archivo, completa una ruta con `→` o pulsa `Ctrl+G` para buscar en el contenido de los archivos. Refina los resultados con filtros como `ext:md` o `in:~/Documents`.
   - Obtén una vista previa del archivo seleccionado y pulsa `Ctrl+K` para abrir las acciones de archivo. Los archivos fijados también aparecen en All.
-  - Activa opcionalmente los archivos recientes o conecta proveedores de historial externos en **Ajustes de Launcher → Files → History**. Cada fuente de historial requiere su opción correspondiente.
+  - Los archivos y carpetas que abres, y las carpetas que conocen zoxide o memy, aparecen primero, incluso fuera de las carpetas raíz de búsqueda. Este historial se lee localmente y está activado de forma predeterminada; cambia o desactiva cada fuente en **Ajustes de Launcher → Files → History**.
 
 - **Web (`Ctrl+4` / `?`)**:
 

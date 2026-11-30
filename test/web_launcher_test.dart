@@ -55,7 +55,7 @@ class _Web extends WebClient {
       recent: query.isEmpty && engineId == null ? const [_site] : const [],
       groups: [
         if (target == null && query.isNotEmpty && engineId == null)
-          const WebGroup(kind: 'history', items: [_site]),
+          const WebGroup(kind: 'pages', items: [_site]),
         if (query.isNotEmpty || engineId != null)
           WebGroup(
             kind: 'search',
@@ -98,6 +98,7 @@ class _Web extends WebClient {
     String? browserId,
     String? profileId,
     String? eventId,
+    String? query,
   }) async {
     actionsRun.add((action, entryId, url));
   }

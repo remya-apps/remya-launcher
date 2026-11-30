@@ -63,6 +63,7 @@ extension _LauncherView on _ClipboardLauncherState {
                         _windows,
                         _web,
                         _files,
+                        _all,
                       ]),
                       builder: (context, _) => LauncherPanel(
                         width: _inClipboard
@@ -252,28 +253,6 @@ extension _LauncherView on _ClipboardLauncherState {
       ]),
       onPressed: () => _setScope(.clipboard),
     );
-    if (_scope == .all && _calculator.hasInlineResult) {
-      return Column(
-        mainAxisSize: .min,
-        crossAxisAlignment: .stretch,
-        spacing: 8,
-        children: [
-          AppsResults(
-            _apps,
-            tileColumns: _tileColumns,
-            selectionVisible: !_filesActiveInAll,
-          ),
-          CalculatorInlineResult(
-            controller: _calculator,
-            onOpenInCalc: () =>
-                _setScope(.calculator, initialQuery: _search.text),
-            onCopy: () => unawaited(_copyCalculatorResult()),
-          ),
-          if (_files.groups.isNotEmpty) _filesBody(compact: false, all: true),
-          clipboardRow,
-        ],
-      );
-    }
     if (_allWithoutQuery) {
       return Column(
         mainAxisSize: .min,
@@ -309,22 +288,39 @@ extension _LauncherView on _ClipboardLauncherState {
         ],
       );
     }
+    final list = AllResultsView(
+      _all,
+      selectionVisible: _allChoice != null,
+      onActivate: _activateAll,
+      onDrag: (entry) => unawaited(_beginFileDrag(entry)),
+    );
+    final calculator = _calculator.hasInlineResult
+        ? CalculatorInlineResult(
+            controller: _calculator,
+            onOpenInCalc: () =>
+                _setScope(.calculator, initialQuery: _search.text),
+            onCopy: () => unawaited(_copyCalculatorResult()),
+          )
+        : null;
+    if (calculator == null &&
+        _all.settled &&
+        _all.rows.isEmpty &&
+        _web.result?.enabledProfileCount == 0) {
+      return _webBody();
+    }
+    // An app match keeps Enter, so it stays above the calculation.
+    final first = _all.rows.firstOrNull;
+    final rowsFirst = first != null && (first.app != null || first.isDirect);
     return Column(
+      mainAxisSize: .min,
       crossAxisAlignment: .stretch,
+      spacing: calculator == null ? 0 : 8,
       children: [
-        if (_web.layout.direct != null) _webBody(),
-        AppsResults(
-          _apps,
-          tileColumns: _tileColumns,
-          selectionVisible: !_webActiveInAll && !_filesActiveInAll,
-        ),
-        if (_web.layout.direct == null &&
-            (_web.layout.choices.isNotEmpty ||
-                (_apps.choices.isEmpty &&
-                    _web.result?.enabledProfileCount == 0)))
-          _webBody(),
-        if (_files.groups.isNotEmpty) _filesBody(compact: false, all: true),
-        clipboardRow,
+        if (!rowsFirst) ?calculator,
+        list,
+        if (rowsFirst) ?calculator,
+        if (_all.settled && _all.rows.isEmpty && calculator == null)
+          const _Message('No matching results.'),
       ],
     );
   }
@@ -483,7 +479,9 @@ extension _LauncherView on _ClipboardLauncherState {
       return webFooter(_web, singleLine: singleLine);
     }
     if (_inWindows) return windowsFooter(_windows, singleLine: singleLine);
-    if (_inApps || (_scope == .all && _apps.selected != null)) {
+    if (_inApps ||
+        (_scope == .all &&
+            (_all.active ? _allChoice?.app : _apps.selected) != null)) {
       return appsFooter(_apps, singleLine: singleLine);
     }
     if (_inCalculator) return _calculatorFooter(singleLine: singleLine);

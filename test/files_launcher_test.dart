@@ -32,6 +32,7 @@ const _file = {
   'kind': 'file',
   'group': 'results',
   'version': 'file-version',
+  'score': 1.0,
 };
 
 class _Files extends FilesClient {
@@ -199,7 +200,7 @@ void main() {
     expect(find.text('Launcher Settings'), findsOneWidget);
     await _type(tester, 'todo');
     expect(find.text('Launcher Settings'), findsNothing);
-    expect(find.text('FILES'), findsOneWidget);
+    expect(find.textContaining('.md', findRichText: true), findsOneWidget);
     await sendCtrlShortcut(tester, LogicalKeyboardKey.digit3);
     expect(_query(tester), 'todo');
     await _type(tester, 'todo ext:md ');

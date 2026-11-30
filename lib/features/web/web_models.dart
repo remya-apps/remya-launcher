@@ -61,6 +61,8 @@ class WebResult {
     this.lastVisitedMs,
     this.favicon = const WebFavicon(),
     this.engineId,
+    this.bookmarked = false,
+    this.score = 0,
   });
 
   factory WebResult.fromJson(Map<String, dynamic> json) {
@@ -79,6 +81,8 @@ class WebResult {
         json['favicon'] as Map<String, dynamic>? ?? const {},
       ),
       engineId: json['engineId'] as String?,
+      bookmarked: json['bookmarked'] == true,
+      score: (json['score'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -89,6 +93,8 @@ class WebResult {
   final int visitedCount;
   final int? lastVisitedMs;
   final WebFavicon favicon;
+  final bool bookmarked;
+  final double score;
 }
 
 class WebGroup {

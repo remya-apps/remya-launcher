@@ -561,7 +561,7 @@ class _FilesResultsState extends State<FilesResults> {
 
     final enabled = _isInteractive(choice);
     final drag = _dragCallback(choice, enabled: enabled);
-    Widget row = _FileChoiceRow(
+    Widget row = FileChoiceRow(
       choice: choice,
       highlightQuery: highlightQuery,
       selected: selected,
@@ -587,16 +587,17 @@ class _FilesResultsState extends State<FilesResults> {
   }
 }
 
-class _FileChoiceRow extends StatelessWidget {
-  const _FileChoiceRow({
+class FileChoiceRow extends StatelessWidget {
+  const FileChoiceRow({
     required this.choice,
     required this.highlightQuery,
     required this.selected,
-    required this.enabled,
-    required this.narrow,
-    required this.veryNarrow,
-    required this.indexLabel,
-    required this.onPressed,
+    this.enabled = true,
+    this.narrow = false,
+    this.veryNarrow = false,
+    this.indexLabel,
+    this.onPressed,
+    super.key,
   });
 
   final FileChoice choice;

@@ -79,8 +79,7 @@ void main() {
       final layout = WebResultLayout(
         const WebSearchResult(
           groups: [
-            WebGroup(kind: 'bookmarks', items: [_bookmark]),
-            WebGroup(kind: 'history', items: [_history]),
+            WebGroup(kind: 'pages', items: [_bookmark, _history]),
             WebGroup(kind: 'search', items: [_search, _alternative]),
           ],
           input: WebInput(
@@ -103,7 +102,7 @@ void main() {
     final layout = WebResultLayout(
       const WebSearchResult(
         groups: [
-          WebGroup(kind: 'history', items: [_history]),
+          WebGroup(kind: 'pages', items: [_history]),
           WebGroup(kind: 'search', items: [_alternative, _search]),
         ],
       ),
@@ -124,7 +123,7 @@ void main() {
       WebSearchResult(
         groups: [
           WebGroup(
-            kind: 'history',
+            kind: 'pages',
             items: List.generate(
               12,
               (i) => WebResult(

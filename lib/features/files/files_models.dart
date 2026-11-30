@@ -21,13 +21,15 @@ class FileEntry {
        pinned = json['pinned'] == true || json['group'] == 'pinned',
        line = (contentFile ? hit : json)?['line'] as int?,
        snippet = (contentFile ? hit : json)?['snippet'] as String?,
-       hitCount = json['hitCount'] as int?;
+       hitCount = json['hitCount'] as int?,
+       score = (json['score'] as num?)?.toDouble() ?? 0;
 
   final String id, name, path, kind, group;
   final String? displayPath, parent, completion, role, snippet;
   final int? size, modified, line, hitCount;
   final Object? version;
   final bool executable, pinned;
+  final double score;
 
   bool get isDirectory => kind == 'directory';
   bool get isPlace => group == 'places';

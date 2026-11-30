@@ -136,7 +136,7 @@ class AppsSearchController extends ChangeNotifier {
       ? result.apps
       : result.hidden || empty
       ? const []
-      : result.apps.take(8);
+      : result.apps;
 
   Iterable<AppChoice> get choices sync* {
     for (final app in tiles) {
@@ -613,7 +613,7 @@ class AppsSearchController extends ChangeNotifier {
         !shift &&
         !empty &&
         atEnd) {
-      final best = apps.firstOrNull?.name ?? app.name;
+      final best = inApps ? apps.firstOrNull?.name ?? app.name : app.name;
       if (best == search.text) return .ignored;
       search.value = TextEditingValue(
         text: best,

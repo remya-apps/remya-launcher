@@ -51,13 +51,13 @@ python tool/install.py
 
 ## ✨ Funktionen
 
-- **All (`Ctrl+1`) und Apps (`Ctrl+2`)**: Durchsuchen Sie installierte Anwendungen und öffnen Sie sie mit `Enter`. In Apps klappt `Ctrl+Right` die geöffneten Fenster und Desktop-Aktionen einer App aus. Wenn keine passenden Apps vorhanden sind, stammen Installationskandidaten aus lokalen Paketmetadaten. All zeigt außerdem unterstützte Inline-Berechnungen, bis zu drei passende Dateien und bis zu drei lokale Web-Ergebnisse sowie eine direkte Aktion für URL-Eingaben.
+- **All (`Ctrl+1`) und Apps (`Ctrl+2`)**: Durchsuchen Sie installierte Anwendungen und öffnen Sie sie mit `Enter`. In Apps klappt `Ctrl+Right` die geöffneten Fenster und Desktop-Aktionen einer App aus. Wenn keine passenden Apps vorhanden sind, stammen Installationskandidaten aus lokalen Paketmetadaten. All führt Apps, Dateien, Ordner und Webseiten in einer Liste zusammen, sortiert nach Trefferqualität, Häufigkeit und Aktualität der Nutzung sowie Ihrer bisherigen Auswahl bei ähnlichen Suchanfragen. Unterstützte Inline-Berechnungen und eingegebene URLs behalten einen festen Platz.
 
 - **Files (`Ctrl+3` / `/` / `~`)**:
 
   - Suchen Sie nach Dateinamen, vervollständigen Sie einen Pfad mit `→` oder drücken Sie `Ctrl+G`, um Dateiinhalte zu durchsuchen. Grenzen Sie Ergebnisse mit Filtern wie `ext:md` oder `in:~/Documents` ein.
   - Sehen Sie sich die Vorschau der ausgewählten Datei an und drücken Sie `Ctrl+K` für Dateiaktionen. Angeheftete Dateien erscheinen auch in All.
-  - Aktivieren Sie optional zuletzt verwendete Dateien oder verbinden Sie externe Verlaufsquellen unter **Launcher-Einstellungen → Files → History**. Jede Verlaufsquelle erfordert die entsprechende Option.
+  - Geöffnete Dateien und Ordner sowie in zoxide oder memy bekannte Ordner stehen zuerst, auch außerhalb der Suchverzeichnisse. Dieser Verlauf wird nur lokal gelesen und ist standardmäßig aktiv; jede Quelle lässt sich unter **Launcher-Einstellungen → Files → History** ändern oder abschalten.
 
 - **Web (`Ctrl+4` / `?`)**:
 

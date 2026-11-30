@@ -41,6 +41,8 @@ class FilesPreferences {
   static const maxTextPreviewBytes = 134217728;
   static const maxImagePreviewBytes = 536870912;
 
+  /// Fallbacks while Core is unavailable. History stays off here, unlike its
+  /// registered default, so an unreadable opt-out is never overridden.
   static const Map<String, Map<String, dynamic>> defaults = {
     searchId: {
       'roots': <String>['~'],

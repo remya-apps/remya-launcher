@@ -277,8 +277,15 @@ extension _FilesLauncher on _ClipboardLauncherState {
         'entryId': ?entry?.id,
         'version': ?entry?.version,
         'line': ?entry?.line,
-        if (const {'open', 'openWith', 'editor'}.contains(action))
+        if (const {
+          'open',
+          'openWith',
+          'editor',
+          'terminal',
+        }.contains(action)) ...{
           'operationId': '$_fileSession-${++_fileOperation}',
+          if (_files.mode == .names) 'query': _files.query,
+        },
         ...params,
       };
       if (action == 'copyPath') {

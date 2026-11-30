@@ -136,7 +136,14 @@ void main() {
 
         final setting = settings[id] as Map<String, dynamic>;
         expect(setting['page'], id);
-        expect(setting['default'], equals(FilesPreferences.defaults[id]));
+        expect(setting['default'], {
+          ...FilesPreferences.defaults[id]!,
+          // Registered on by default; the unavailable-Core fallback stays off.
+          if (id == FilesPreferences.historyId) ...{
+            'enabled': true,
+            'external_enabled': true,
+          },
+        });
 
         final schema = setting['schema'] as Map<String, dynamic>;
         expect(
@@ -424,7 +431,7 @@ void main() {
       // Switch to History tab.
       await tester.tap(find.byKey(const ValueKey('nav-page-files-history')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('off by default for privacy'), findsWidgets);
+      expect(find.textContaining('stays on this computer'), findsOneWidget);
       expect(find.text('90 days'), findsOne);
       expect(find.text('10000 records'), findsOne);
 

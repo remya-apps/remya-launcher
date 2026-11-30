@@ -203,7 +203,7 @@ void main() {
     expect(right, lessThanOrEqualTo(search.right));
   });
 
-  testWidgets('All shows eight apps; Apps builds rows as they scroll in', (
+  testWidgets('All shows twelve results; Apps builds rows as they scroll in', (
     tester,
   ) async {
     final client = _Apps()
@@ -216,14 +216,14 @@ void main() {
       ];
     await tester.pumpWidget(RemyaLauncherApp(appsClient: client));
     await _enter(tester, 'test');
-    expect(find.text('Test App 9'), findsNothing);
-    final eighth = find.text('Test App 8');
-    expect(eighth.hitTestable(), findsNothing);
-    for (var i = 0; i < 7; i++) {
+    expect(find.text('Test App 13'), findsNothing);
+    final last12 = find.text('Test App 12');
+    expect(last12.hitTestable(), findsNothing);
+    for (var i = 0; i < 11; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pump();
     }
-    expect(eighth.hitTestable(), findsOneWidget);
+    expect(last12.hitTestable(), findsOneWidget);
 
     await sendCtrlShortcut(tester, LogicalKeyboardKey.digit2, settle: false);
     await tester.pump(_search);
@@ -249,7 +249,7 @@ void main() {
     await tester.pump();
     await _enter(tester, 'slow');
     await _enter(tester, 'editor');
-    expect(find.text('APPS'), findsOneWidget);
+    expect(find.textContaining('Editor', findRichText: true), findsOneWidget);
     await sendCtrlShortcut(tester, LogicalKeyboardKey.digit2, settle: false);
     await tester.pump(_search);
     await tester.pump();

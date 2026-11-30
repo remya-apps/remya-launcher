@@ -23,6 +23,7 @@ import '../files/files_preferences.dart';
 import '../files/files_preview.dart';
 import '../files/files_query.dart';
 import '../files/files_results.dart';
+import '../launcher/all_results.dart';
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
 import '../launcher/launcher_filters.dart';
@@ -159,8 +160,8 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     client: widget.filesClient,
     preferences: widget.filesPreferences ?? FilesPreferences(),
   );
-  bool? _webSelectedInAll;
-  bool? _filesSelectedInAll;
+  late final _all = AllResults(apps: _apps, web: _web, files: _files);
+  bool _filesSelectedInAll = false;
   bool _filesShowIndexes = false;
   bool _filesChoosingApp = false;
   bool _filesMenuLoading = false;
@@ -227,21 +228,26 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
   bool get _inFiles => _scope == .files;
   bool get _inWeb => _scope == .web;
   bool get _inEmoji => _scope == .emoji;
-  bool get _webActiveInAll =>
-      _scope == .all &&
-      !_filesActiveInAll &&
-      _web.selected != null &&
-      (_webSelectedInAll ??
-          (_web.layout.direct != null ||
-              (_apps.selected == null && !_calculator.hasInlineResult)));
 
+  /// The selected ranked row, unless the inline calculation still owns Enter.
+  AllChoice? get _allChoice {
+    final choice = _all.active ? _all.selected : null;
+    return choice == null ||
+            (_calculator.hasInlineResult &&
+                !_all.moved &&
+                choice.app == null &&
+                !choice.isDirect)
+        ? null
+        : choice;
+  }
+
+  bool get _webActiveInAll => _allChoice?.web != null;
   bool get _filesActiveInAll =>
-      _scope == .all &&
-      (_filesSelectedInAll ??
-          (_files.selected != null &&
-              _apps.selected == null &&
-              _web.selected == null &&
-              !_calculator.hasInlineResult));
+      _allChoice?.file != null ||
+      (_scope == .all &&
+          !_all.active &&
+          _files.selected != null &&
+          (_filesSelectedInAll || _apps.selected == null));
 
   List<LauncherScope> get _activeScopes => [
     .all,
@@ -311,6 +317,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     _queryDelay?.cancel();
     _emojiDelay?.cancel();
     _calculator.dispose();
+    _all.dispose();
     _apps.dispose();
     _windows.dispose();
     _web.dispose();
@@ -493,8 +500,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
         _emojiPreferences = const EmojiPreferences();
         _recentEmojiIds = const [];
       }
-      _webSelectedInAll = null;
-      _filesSelectedInAll = null;
+      _filesSelectedInAll = false;
       if (nextQuery.isEmpty) {
         _search.clear();
       } else {
@@ -515,6 +521,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
       query: _search.text,
       cursorUtf16: _cursorUtf16(),
     );
+    _updateAll(nextQuery);
     _apps.update(scope, nextQuery, immediate: true);
     _web.update(scope, nextQuery, engine: webEngine, immediate: true);
     _updateFiles(nextQuery, immediate: true);
@@ -593,10 +600,10 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     setState(() {
       _queryIds = null;
       if (_inCalculator || _inWeb || _scope == .all) _status = null;
-      _webSelectedInAll = null;
-      _filesSelectedInAll = null;
+      _filesSelectedInAll = false;
       _preserveSelection(0);
     });
+    _updateAll(value);
     _apps.update(_scope, value);
     _web.update(_scope, value, engine: _web.engine);
     if (!_emojiComposing) _updateFiles(value);
@@ -767,6 +774,18 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
       _error == null &&
       !_loading &&
       'clear clipboard history'.contains(_search.text.trim().toLowerCase());
+
+  void _updateAll(String query) => _all.update(
+    active: _scope == .all && query.trim().isNotEmpty,
+    query: query,
+  );
+
+  void _activateAll(AllChoice choice) {
+    _all.select(choice);
+    if (choice.app case final app?) unawaited(_apps.run(app));
+    if (choice.web case final page?) unawaited(_web.open(page));
+    if (choice.file case final file?) _activateFileChoice(file);
+  }
 
   void _rebuild(VoidCallback update) => setState(update);
 

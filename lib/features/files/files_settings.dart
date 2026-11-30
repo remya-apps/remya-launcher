@@ -503,10 +503,10 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
   List<Widget> _buildHistory(Map<String, dynamic>? value) => [
     const SettingsSurface(
       child: Text(
-        'Files history is off by default for privacy. File history and '
-        'directory history use independent providers. System XBEL recent '
-        'files and external providers are opt-in and only change when you '
-        'explicitly enable them.',
+        'Files history stays on this computer and lets frequently used files '
+        'and folders rank first, including folders outside the search roots. '
+        'File history and directory history use independent providers. '
+        'External providers are only read unless you change the write mode.',
       ),
     ),
     SettingsGroup(
@@ -515,8 +515,8 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
         _toggle(
           'enabled',
           'Files history',
-          'Off by default for privacy. Use recent files and folders when '
-              'ranking and browsing in Launcher.',
+          'Use recent files and folders when ranking and browsing in '
+              'Launcher.',
           value?['enabled'] as bool?,
         ),
         _toggle(
@@ -535,8 +535,8 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
         _toggle(
           'external_enabled',
           'Enable external providers',
-          'Opt-in: allow Launcher to query the selected external file and '
-              'directory providers.',
+          'Allow Launcher to query the selected external file and directory '
+              'providers.',
           value?['external_enabled'] as bool?,
         ),
       ],

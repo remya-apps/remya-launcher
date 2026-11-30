@@ -67,7 +67,7 @@ class _AppsResultsState extends State<AppsResults> {
         blocks.add((height, build, selected));
     void header(String name, {String? meta, bool child = false}) => add(
       28,
-      () => _Indented(
+      () => AppIndent(
         enabled: child,
         child: LauncherSectionHeader(
           name,
@@ -78,14 +78,26 @@ class _AppsResultsState extends State<AppsResults> {
     );
     void row(AppChoice choice, {bool child = false}) => add(
       58,
-      () => _Indented(
+      () => AppIndent(
         enabled: child,
         child: Padding(
           padding: const .only(bottom: 2),
-          child: _AppResultRow(
+          child: AppResultRow(
             c,
             choice,
-            selectionVisible: widget.selectionVisible,
+            selected: widget.selectionVisible && c.isSelected(choice),
+            indexLabel: switch (c.showIndices
+                ? c.quickChoices.indexWhere((r) => r.id == choice.id)
+                : -1) {
+              -1 => null,
+              final index => '${index + 1}',
+            },
+            onPressed: c.busy
+                ? null
+                : () {
+                    c.select(choice);
+                    unawaited(c.run(choice));
+                  },
           ),
         ),
       ),
@@ -313,8 +325,8 @@ class _PinnedApp extends StatelessWidget {
   }
 }
 
-class _Indented extends StatelessWidget {
-  const _Indented({required this.enabled, required this.child});
+class AppIndent extends StatelessWidget {
+  const AppIndent({required this.enabled, required this.child, super.key});
 
   final bool enabled;
   final Widget child;
@@ -338,22 +350,26 @@ class _Indented extends StatelessWidget {
         );
 }
 
-class _AppResultRow extends StatelessWidget {
-  const _AppResultRow(
+class AppResultRow extends StatelessWidget {
+  const AppResultRow(
     this.controller,
     this.choice, {
-    required this.selectionVisible,
+    required this.selected,
+    this.indexLabel,
+    this.onPressed,
+    super.key,
   });
 
   final AppsSearchController controller;
   final AppChoice choice;
-  final bool selectionVisible;
+  final bool selected;
+  final String? indexLabel;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
     final colors = Theme.of(context).colorScheme;
-    final selected = selectionVisible && c.isSelected(choice);
     final app = choice.app;
     final package = choice.package;
     final window = choice.window;
@@ -444,11 +460,8 @@ class _AppResultRow extends StatelessWidget {
       icon = .search;
     }
 
-    final index = c.showIndices
-        ? c.quickChoices.indexWhere((r) => r.id == choice.id)
-        : -1;
     final trailing = <Widget>[
-      if (index >= 0) LauncherKeycap('${index + 1}'),
+      if (indexLabel case final label?) LauncherKeycap(label),
       if (selected) _Meta(primary),
       if (selected) const LauncherKeycap('↵'),
       if (!selected && meta.isNotEmpty) _Meta(meta),
@@ -471,12 +484,7 @@ class _AppResultRow extends StatelessWidget {
             ? null
             : Row(mainAxisSize: .min, spacing: 8, children: trailing),
         selected: selected,
-        onPressed: c.busy
-            ? null
-            : () {
-                c.select(choice);
-                unawaited(c.run(choice));
-              },
+        onPressed: onPressed,
       ),
     );
   }
