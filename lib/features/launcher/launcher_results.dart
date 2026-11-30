@@ -72,6 +72,7 @@ class LauncherResultRow extends StatelessWidget {
     this.monospaced = false,
     this.height = 56,
     this.onPressed,
+    this.onSecondaryTap,
     super.key,
   });
 
@@ -84,6 +85,7 @@ class LauncherResultRow extends StatelessWidget {
   final bool monospaced;
   final double height;
   final VoidCallback? onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +102,7 @@ class LauncherResultRow extends StatelessWidget {
         child: InkWell(
           customBorder: shape,
           onTap: onPressed,
+          onSecondaryTap: onSecondaryTap,
           child: SizedBox(
             height: height,
             child: Padding(
@@ -159,6 +162,7 @@ class LauncherPinnedTile extends StatelessWidget {
     required this.shortcut,
     this.selected = false,
     this.onPressed,
+    this.onSecondaryTap,
     super.key,
   });
 
@@ -167,6 +171,7 @@ class LauncherPinnedTile extends StatelessWidget {
   final String shortcut;
   final bool selected;
   final VoidCallback? onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -184,6 +189,7 @@ class LauncherPinnedTile extends StatelessWidget {
         child: InkWell(
           customBorder: shape,
           onTap: onPressed,
+          onSecondaryTap: onSecondaryTap,
           child: SizedBox(
             height: 88,
             child: Stack(

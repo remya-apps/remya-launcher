@@ -190,7 +190,11 @@ extension _LauncherView on _ClipboardLauncherState {
                             : _inCalculator
                             ? _calculatorBody(compact: compact)
                             : _inApps
-                            ? AppsResults(_apps, tileColumns: _tileColumns)
+                            ? AppsResults(
+                                _apps,
+                                tileColumns: _tileColumns,
+                                onActions: _openAppActions,
+                              )
                             : _inWindows
                             ? WindowsResults(_windows)
                             : _inWeb
@@ -229,6 +233,21 @@ extension _LauncherView on _ClipboardLauncherState {
     );
   }
 
+  void _openAppActions(AppChoice choice) {
+    _closeFilesMenu(restoreFocus: false);
+    _web.closeMenu(refocus: false);
+    _filesSelectedInAll = false;
+    _apps.select(choice);
+    _apps.openMenu(choice.app!);
+  }
+
+  void _openAllActions(AllChoice choice) {
+    _all.select(choice);
+    if (choice.app case final app?) _openAppActions(app);
+    if (choice.web case final page?) _openWebActions(page);
+    if (choice.file?.entry case final entry?) unawaited(_openFilesMenu(entry));
+  }
+
   Widget _shellBody() {
     if (_inActions) {
       if (_error != null) return _unavailable();
@@ -262,6 +281,7 @@ extension _LauncherView on _ClipboardLauncherState {
             _apps,
             tileColumns: _tileColumns,
             selectionVisible: !_filesActiveInAll,
+            onActions: _openAppActions,
           ),
           if (_files.groups.isNotEmpty) _filesBody(compact: false, all: true),
           for (final scope in _activeScopes.skip(1))
@@ -292,6 +312,7 @@ extension _LauncherView on _ClipboardLauncherState {
       _all,
       selectionVisible: _allChoice != null,
       onActivate: _activateAll,
+      onActions: _openAllActions,
       onDrag: (entry) => unawaited(_beginFileDrag(entry)),
     );
     final calculator = _calculator.hasInlineResult

@@ -479,6 +479,7 @@ extension _FilesLauncher on _ClipboardLauncherState {
       _searchFocus.requestFocus();
     },
     onActivate: _activateFileChoice,
+    onActions: (entry) => unawaited(_openFilesMenu(entry)),
     onDrag: (entry) => unawaited(_beginFileDrag(entry)),
     preview: all || !_files.showPreview
         ? null

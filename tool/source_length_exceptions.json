@@ -4,12 +4,12 @@
     "sha256": "678f034d7aa18982deab80eb0ae3d253838de6d96a527eb342220227bf153302"
   },
   "lib/features/calculator/calculator_results.dart": {
-    "reason": "The full and inline calculator results share private display components for the same result states. Keep this shortcut label update in the existing results view.",
-    "sha256": "e3fd32e65fa38ee53f9c7ba46fb7c36e487e68914ddfba1cc0228404ce127b37"
+    "reason": "Full and inline calculator results share private display components. The result and history actions use their existing widgets and selection state.",
+    "sha256": "cfa7222cd6ff07eb50ba621e153a89aba482d5314345626ddc5d94ea07b6238a"
   },
   "lib/features/files/files_results.dart": {
-    "reason": "The Files results view and its row widgets share private tile, metadata, and diagnostic components; this change only exposes the existing row to the All list.",
-    "sha256": "77b46026916ae1024a25f2cff56e539cfde961a9069abfba25e31921026b2292"
+    "reason": "File result layout and its private row, tile, and content-hit renderers share sizing, selection, and interaction rules.",
+    "sha256": "ced52cd8b704e061306fce8e7295e1f04b3d1f56536682486807a4b1aa002a7b"
   },
   "lib/src/rust/apps/src/desktop.rs": {
     "reason": "Desktop entry discovery, parsing, and change watching maintain one catalog. This change only shortens the search fields it derives.",

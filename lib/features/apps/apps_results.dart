@@ -17,12 +17,14 @@ class AppsResults extends StatefulWidget {
   const AppsResults(
     this.controller, {
     required this.tileColumns,
+    required this.onActions,
     this.selectionVisible = true,
     super.key,
   });
 
   final AppsSearchController controller;
   final int tileColumns;
+  final ValueChanged<AppChoice> onActions;
   final bool selectionVisible;
 
   @override
@@ -92,6 +94,9 @@ class _AppsResultsState extends State<AppsResults> {
               -1 => null,
               final index => '${index + 1}',
             },
+            onSecondaryTap: choice.isParent && !c.busy
+                ? () => widget.onActions(choice)
+                : null,
             onPressed: c.busy
                 ? null
                 : () {
@@ -138,7 +143,7 @@ class _AppsResultsState extends State<AppsResults> {
                 for (var i = offset; i < offset + columns; i++)
                   Expanded(
                     child: i < end
-                        ? _PinnedApp(c, tiles[i], i + 1)
+                        ? _PinnedApp(c, tiles[i], i + 1, widget.onActions)
                         : const SizedBox.shrink(),
                   ),
               ],
@@ -303,11 +308,12 @@ class _AppsResultsState extends State<AppsResults> {
 }
 
 class _PinnedApp extends StatelessWidget {
-  const _PinnedApp(this.controller, this.app, this.index);
+  const _PinnedApp(this.controller, this.app, this.index, this.onActions);
 
   final AppsSearchController controller;
   final LauncherAppEntry app;
   final int index;
+  final ValueChanged<AppChoice> onActions;
 
   @override
   Widget build(BuildContext context) {
@@ -317,6 +323,7 @@ class _PinnedApp extends StatelessWidget {
       icon: AppsIcon.app(app, size: 36),
       shortcut: index <= 9 ? '$index' : '',
       selected: controller.isSelected(choice),
+      onSecondaryTap: controller.busy ? null : () => onActions(choice),
       onPressed: () {
         controller.select(choice);
         unawaited(controller.run(choice));
@@ -357,6 +364,7 @@ class AppResultRow extends StatelessWidget {
     required this.selected,
     this.indexLabel,
     this.onPressed,
+    this.onSecondaryTap,
     super.key,
   });
 
@@ -365,6 +373,7 @@ class AppResultRow extends StatelessWidget {
   final bool selected;
   final String? indexLabel;
   final VoidCallback? onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -485,6 +494,7 @@ class AppResultRow extends StatelessWidget {
             : Row(mainAxisSize: .min, spacing: 8, children: trailing),
         selected: selected,
         onPressed: onPressed,
+        onSecondaryTap: onSecondaryTap,
       ),
     );
   }

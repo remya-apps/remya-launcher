@@ -14,6 +14,7 @@ class CalculatorResults extends StatelessWidget {
     required this.onCopyText,
     required this.onApplyEdit,
     required this.onFillQuery,
+    required this.onActions,
     this.onClearHistory,
     super.key,
   });
@@ -24,6 +25,7 @@ class CalculatorResults extends StatelessWidget {
   final ValueChanged<String> onCopyText;
   final ValueChanged<CalculatorTextEdit> onApplyEdit;
   final ValueChanged<String> onFillQuery;
+  final VoidCallback onActions;
   final VoidCallback? onClearHistory;
 
   @override
@@ -39,6 +41,7 @@ class CalculatorResults extends StatelessWidget {
         onCopy: onCopyText,
         onEdit: onFillQuery,
         onClearHistory: onClearHistory,
+        onActions: onActions,
       );
     }
 
@@ -75,13 +78,16 @@ class CalculatorResults extends StatelessWidget {
         if (!showError &&
             candidate != null &&
             candidate.kind != 'catalog_search') ...[
-          _HeroSection(
-            candidate: candidate,
-            controller: controller,
-            onCopy: controller.isCopyableResult ? onCopyResult : null,
-            onApplyCorrection: correctionEdit == null
-                ? null
-                : () => onApplyEdit(correctionEdit),
+          GestureDetector(
+            onSecondaryTap: onActions,
+            child: _HeroSection(
+              candidate: candidate,
+              controller: controller,
+              onCopy: controller.isCopyableResult ? onCopyResult : null,
+              onApplyCorrection: correctionEdit == null
+                  ? null
+                  : () => onApplyEdit(correctionEdit),
+            ),
           ),
           if (candidate.floatValues.isNotEmpty)
             _FormatTable(
@@ -141,6 +147,10 @@ class CalculatorResults extends StatelessWidget {
             candidates: controller.candidates,
             selectedId: candidate?.id,
             onSelected: controller.selectCandidate,
+            onActions: (id) {
+              controller.selectCandidate(id);
+              onActions();
+            },
           ),
         if (completions.isNotEmpty)
           _CompletionList(
@@ -159,6 +169,12 @@ class CalculatorResults extends StatelessWidget {
             entries: catalog,
             selectedIndex: controller.selectedCatalogIndex,
             onInsert: (entry) => onFillQuery(entry.insertText),
+            onActions: (index) {
+              controller.moveCatalogSelection(
+                index - controller.selectedCatalogIndex,
+              );
+              onActions();
+            },
           ),
         if (!showError &&
             !controller.loadingPreview &&
@@ -834,11 +850,13 @@ class _CandidateList extends StatelessWidget {
     required this.candidates,
     required this.selectedId,
     required this.onSelected,
+    required this.onActions,
   });
 
   final List<CalculatorCandidate> candidates;
   final String? selectedId;
   final ValueChanged<String> onSelected;
+  final ValueChanged<String> onActions;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -859,6 +877,7 @@ class _CandidateList extends StatelessWidget {
           ),
           selected: candidate.id == selectedId,
           onPressed: () => onSelected(candidate.id),
+          onSecondaryTap: () => onActions(candidate.id),
         ),
     ],
   );
@@ -907,11 +926,13 @@ class _CatalogList extends StatelessWidget {
     required this.entries,
     required this.selectedIndex,
     required this.onInsert,
+    required this.onActions,
   });
 
   final List<CalculatorCatalogEntry> entries;
   final int selectedIndex;
   final ValueChanged<CalculatorCatalogEntry> onInsert;
+  final ValueChanged<int> onActions;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -944,6 +965,7 @@ class _CatalogList extends StatelessWidget {
               : null,
           selected: index == selectedIndex,
           onPressed: () => onInsert(entry),
+          onSecondaryTap: () => onActions(index),
         ),
     ],
   );
@@ -957,6 +979,7 @@ class _HistoryView extends StatelessWidget {
     required this.onEdit,
     this.onClearHistory,
     this.relatedKind,
+    this.onActions,
   });
 
   final CalculatorController controller;
@@ -965,6 +988,7 @@ class _HistoryView extends StatelessWidget {
   final ValueChanged<String> onEdit;
   final VoidCallback? onClearHistory;
   final String? relatedKind;
+  final VoidCallback? onActions;
 
   @override
   Widget build(BuildContext context) {
@@ -1032,6 +1056,13 @@ class _HistoryView extends StatelessWidget {
               selected: entry.historyId == controller.selectedHistoryId,
               compact: compact,
               onSelect: () => controller.selectHistory(entry.historyId),
+              onSecondaryTap: switch (onActions) {
+                final openActions? => () {
+                  controller.selectHistory(entry.historyId);
+                  openActions();
+                },
+                null => null,
+              },
               onCopy: () => onCopy(entry.copyText),
               onEdit: () => onEdit(entry.query),
               onTogglePin: () => controller.setHistoryPinned(
@@ -1051,6 +1082,7 @@ class _HistoryRow extends StatelessWidget {
     required this.selected,
     required this.compact,
     required this.onSelect,
+    required this.onSecondaryTap,
     required this.onCopy,
     required this.onEdit,
     required this.onTogglePin,
@@ -1060,6 +1092,7 @@ class _HistoryRow extends StatelessWidget {
   final bool selected;
   final bool compact;
   final VoidCallback onSelect;
+  final VoidCallback? onSecondaryTap;
   final VoidCallback onCopy;
   final VoidCallback onEdit;
   final VoidCallback onTogglePin;
@@ -1089,6 +1122,7 @@ class _HistoryRow extends StatelessWidget {
           )
         : null,
     onPressed: onSelect,
+    onSecondaryTap: onSecondaryTap,
   );
 }
 

@@ -224,6 +224,7 @@ class AllResultsView extends StatefulWidget {
     this.results, {
     required this.selectionVisible,
     required this.onActivate,
+    required this.onActions,
     required this.onDrag,
     super.key,
   });
@@ -231,6 +232,7 @@ class AllResultsView extends StatefulWidget {
   final AllResults results;
   final bool selectionVisible;
   final ValueChanged<AllChoice> onActivate;
+  final ValueChanged<AllChoice> onActions;
   final void Function(FileEntry) onDrag;
 
   @override
@@ -282,6 +284,7 @@ class _AllResultsViewState extends State<AllResultsView> {
   }) {
     final results = widget.results;
     void activate() => widget.onActivate(row);
+    void actions() => widget.onActions(row);
     if (row.app case final app?) {
       return AppIndent(
         enabled: !app.isParent && app.app!.actionId == null,
@@ -291,6 +294,7 @@ class _AllResultsViewState extends State<AllResultsView> {
           selected: selected,
           indexLabel: indexLabel,
           onPressed: results.apps.busy ? null : activate,
+          onSecondaryTap: app.isParent && !results.apps.busy ? actions : null,
         ),
       );
     }
@@ -302,6 +306,7 @@ class _AllResultsViewState extends State<AllResultsView> {
         indexLabel: indexLabel,
         favicon: results.web.favicon,
         onPressed: activate,
+        onSecondaryTap: page.isSearch ? null : actions,
       );
     }
     final file = row.file!;
@@ -315,6 +320,7 @@ class _AllResultsViewState extends State<AllResultsView> {
         selected: selected,
         indexLabel: indexLabel,
         onPressed: activate,
+        onSecondaryTap: actions,
       ),
     );
   }

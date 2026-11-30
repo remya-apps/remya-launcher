@@ -67,6 +67,7 @@ class FilesResults extends StatefulWidget {
     this.preview,
     this.onRetry,
     this.onDrag,
+    this.onActions,
     super.key,
   });
 
@@ -84,6 +85,7 @@ class FilesResults extends StatefulWidget {
   final Widget? preview;
   final VoidCallback? onRetry;
   final void Function(FileEntry)? onDrag;
+  final ValueChanged<FileEntry>? onActions;
 
   @override
   State<FilesResults> createState() => _FilesResultsState();
@@ -152,6 +154,16 @@ class _FilesResultsState extends State<FilesResults> {
         _scroll.jumpTo(next.clamp(0.0, position.maxScrollExtent));
       }
     });
+  }
+
+  VoidCallback? _actionsFor(FileChoice choice) {
+    final onActions = widget.onActions;
+    final entry = choice.entry;
+    if (onActions == null || entry == null) return null;
+    return () {
+      widget.onSelect(choice);
+      onActions(entry);
+    };
   }
 
   void _activate(FileChoice choice) {
@@ -513,6 +525,7 @@ class _FilesResultsState extends State<FilesResults> {
       shortcut: shortcut,
       selected: selected,
       onPressed: () => _activate(choice),
+      onSecondaryTap: _actionsFor(choice),
     );
     if (drag != null) {
       tile = FilesDragSource(onDrag: drag, child: tile);
@@ -554,6 +567,7 @@ class _FilesResultsState extends State<FilesResults> {
             listWidth: listWidth,
             indexLabel: indexLabel,
             onPressed: () => _activate(choice),
+            onSecondaryTap: _actionsFor(choice),
           ),
         ),
       );
@@ -570,6 +584,7 @@ class _FilesResultsState extends State<FilesResults> {
       veryNarrow: veryNarrow,
       indexLabel: indexLabel,
       onPressed: enabled ? () => _activate(choice) : null,
+      onSecondaryTap: _actionsFor(choice),
     );
     if (drag != null) {
       row = FilesDragSource(onDrag: drag, child: row);
@@ -597,6 +612,7 @@ class FileChoiceRow extends StatelessWidget {
     this.veryNarrow = false,
     this.indexLabel,
     this.onPressed,
+    this.onSecondaryTap,
     super.key,
   });
 
@@ -608,6 +624,7 @@ class FileChoiceRow extends StatelessWidget {
   final bool veryNarrow;
   final String? indexLabel;
   final VoidCallback? onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -715,6 +732,7 @@ class FileChoiceRow extends StatelessWidget {
           ? null
           : Row(mainAxisSize: .min, spacing: 8, children: trailingChildren),
       onPressed: onPressed,
+      onSecondaryTap: onSecondaryTap,
     );
 
     if (isCreate && !effectiveSelected) {
@@ -754,6 +772,7 @@ class _ContentHitRow extends StatelessWidget {
     required this.listWidth,
     required this.indexLabel,
     required this.onPressed,
+    required this.onSecondaryTap,
   });
 
   final FileEntry entry;
@@ -762,6 +781,7 @@ class _ContentHitRow extends StatelessWidget {
   final double listWidth;
   final String? indexLabel;
   final VoidCallback onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -797,6 +817,7 @@ class _ContentHitRow extends StatelessWidget {
           child: InkWell(
             customBorder: shape,
             onTap: onPressed,
+            onSecondaryTap: onSecondaryTap,
             child: ExcludeSemantics(
               child: SizedBox(
                 height: 30,

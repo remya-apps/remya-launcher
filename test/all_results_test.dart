@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:remya_launcher/features/apps/apps_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_launcher.dart';
 import 'package:remya_launcher/features/files/files_client.dart';
 import 'package:remya_launcher/features/files/files_preferences.dart';
+import 'package:remya_launcher/features/files/files_results.dart';
 import 'package:remya_launcher/features/launcher/all_results.dart';
 import 'package:remya_launcher/features/web/web_client.dart';
 
@@ -51,6 +53,7 @@ class _Apps extends AppsClient {
 class _Web extends WebClient {
   Completer<void>? gate;
   final opened = <(String?, String?)>[];
+  final menuRequests = <String>[];
 
   @override
   bool get available => true;
@@ -87,6 +90,12 @@ class _Web extends WebClient {
         ),
       ],
     );
+  }
+
+  @override
+  Future<List<WebAction>> actions(String entryId) async {
+    menuRequests.add(entryId);
+    return const [];
   }
 
   @override
@@ -191,6 +200,42 @@ List<Object> _keys(WidgetTester tester) => [
 ];
 
 void main() {
+  testWidgets('right-click opens actions for the clicked result in All', (
+    tester,
+  ) async {
+    final clients = await _render(tester);
+    await _type(tester, 'example');
+
+    Future<void> rightClick(Finder target) async {
+      await tester.tap(target, buttons: kSecondaryMouseButton, kind: .mouse);
+      await tester.pumpAndSettle();
+    }
+
+    await rightClick(
+      find.byWidgetPredicate(
+        (row) => row is FileChoiceRow && row.choice.entry?.id == 'plain',
+      ),
+    );
+    expect(find.text('Reveal in file manager'), findsOneWidget);
+    expect(clients.files.calls.single['action'], 'applications');
+    expect(clients.files.calls.single['entryId'], 'plain');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Reveal in file manager'), findsNothing);
+
+    await rightClick(find.text('Example app', findRichText: true));
+    expect(find.text('Copy launch command'), findsOneWidget);
+    expect(clients.apps.opened, isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Copy launch command'), findsNothing);
+
+    await rightClick(find.text('Example page', findRichText: true));
+    expect(find.text('Copy URL'), findsOneWidget);
+    expect(clients.web.menuRequests, ['page']);
+    expect(clients.web.opened, isEmpty);
+  });
+
   testWidgets('All orders every source by score and drops weak matches', (
     tester,
   ) async {

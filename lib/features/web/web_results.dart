@@ -126,6 +126,7 @@ class WebResults extends StatefulWidget {
     required this.favicon,
     required this.tileColumns,
     this.onSettings,
+    this.onActions,
     this.loading = false,
     this.error,
     this.onRetry,
@@ -140,6 +141,7 @@ class WebResults extends StatefulWidget {
   final Future<Uint8List?> Function(WebChoice) favicon;
   final int tileColumns;
   final VoidCallback? onSettings;
+  final ValueChanged<WebChoice>? onActions;
   final bool loading;
   final String? error;
   final VoidCallback? onRetry;
@@ -158,6 +160,13 @@ class _WebResultsState extends State<WebResults> {
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  VoidCallback? _actionsFor(WebChoice choice) {
+    final onActions = widget.onActions;
+    return onActions == null || choice.isSearch
+        ? null
+        : () => onActions(choice);
   }
 
   void _open(WebChoice choice) {
@@ -212,6 +221,7 @@ class _WebResultsState extends State<WebResults> {
           selected: selected,
           favicon: widget.favicon,
           onPressed: () => _open(choice),
+          onSecondaryTap: _actionsFor(choice),
         ),
       ));
     }
@@ -362,6 +372,7 @@ class _WebResultsState extends State<WebResults> {
       shortcut: '$index',
       selected: selected,
       onPressed: () => _open(choice),
+      onSecondaryTap: _actionsFor(choice),
     );
   }
 
@@ -444,6 +455,7 @@ class WebResultRow extends StatelessWidget {
     required this.selected,
     required this.favicon,
     required this.onPressed,
+    this.onSecondaryTap,
     this.engine,
     this.primaryEngine = false,
     this.defaultEngine = false,
@@ -462,6 +474,7 @@ class WebResultRow extends StatelessWidget {
   final bool selected;
   final Future<Uint8List?> Function(WebChoice) favicon;
   final VoidCallback onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -532,6 +545,7 @@ class WebResultRow extends StatelessWidget {
             : _Meta(meta),
         selected: selected,
         onPressed: onPressed,
+        onSecondaryTap: onSecondaryTap,
       ),
     );
   }

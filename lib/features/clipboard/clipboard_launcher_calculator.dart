@@ -417,6 +417,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
     onCopyText: (text) => unawaited(_copyPlainText(text)),
     onApplyEdit: _applyCalculatorEdit,
     onFillQuery: _fillCalculatorQuery,
+    onActions: _openCalculatorActions,
     onClearHistory: () => unawaited(_confirmClearCalculatorHistory()),
   );
 

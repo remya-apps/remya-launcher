@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_launcher/features/calculator/calculator_client.dart';
 import 'package:remya_launcher/features/calculator/calculator_controller.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_launcher.dart';
+import 'package:remya_launcher/features/launcher/launcher_details.dart';
 
 import 'helpers/launcher_test_helpers.dart';
 
@@ -367,6 +369,17 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('12.5 MB/s', findRichText: true), findsWidgets);
+
+        await tester.tap(
+          find.byType(LauncherAnswerCard).first,
+          buttons: kSecondaryMouseButton,
+          kind: .mouse,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Copy expression'), findsOneWidget);
+        expect(clipClient.publishedTexts, isEmpty);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
 
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
