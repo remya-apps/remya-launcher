@@ -116,7 +116,7 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|g| g["kind"] == "history")
+        .find(|g| g["kind"] == "pages")
         .unwrap()["items"][0]["entryId"]
         .as_str()
         .unwrap()
@@ -203,6 +203,7 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
         "op": "web.perform",
         "action": "open.default",
         "target": {"entryId": entry_id},
+        "query": "  WIKI   page  ",
         "eventId": "evt-retry-1"
     }));
     assert_eq!(
@@ -224,6 +225,7 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
         "op": "web.perform",
         "action": "open.default",
         "target": {"entryId": entry_id},
+        "query": "  WIKI   page  ",
         "eventId": "evt-retry-1"
     }));
     assert_eq!(open_retry["data"], open1["data"]);
@@ -239,6 +241,7 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
         "op": "web.perform",
         "action": "open.default",
         "target": {"url": "https://example.org/other"},
+        "query": "  WIKI   page  ",
         "eventId": "evt-retry-1"
     }));
     assert_eq!(conflict["error"]["code"], "INVALID_REQUEST");
@@ -248,6 +251,7 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
         "id": 10,
         "op": "web.perform",
         "action": "open.private",
+        "query": "private search",
         "target": {"url": "https://example.org/private"}
     }));
     assert_eq!(
@@ -269,6 +273,7 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
         "action": "open.browser",
         "browserId": "chromium",
         "profileId": ch_id,
+        "query": " EXAMPLE docs ",
         "target": {"url": "https://example.org/docs"}
     }));
     assert_eq!(ch_open["data"]["status"], "dispatched");
@@ -279,6 +284,29 @@ fn browser_launch_routing_idempotency_forget_and_unsupported() {
         ch_prof_dir.parent().unwrap().display()
     )));
     assert!(ch_text.contains("--profile-directory=Profile 1"));
+
+    let engine = sidecar.request(json!({
+        "id": 701, "op": "web.perform", "action": "search", "eventId": "engine",
+        "query": "typed query", "target": {"engineId": "google", "query": "engine target"},
+    }));
+    assert_eq!(engine["data"]["launcherOpenRecorded"], true);
+    for query in ["invalid\u{7f}".to_owned(), "x".repeat(1025)] {
+        let invalid = sidecar.request(json!({
+            "id": 702, "op": "web.perform", "action": "open.default", "query": query,
+            "target": {"url": "https://example.org/invalid-query"},
+        }));
+        assert_eq!(invalid["error"]["code"], "INVALID_QUERY");
+    }
+    let db = Connection::open(env.state_home.join("remya-launcher/web/index.sqlite")).unwrap();
+    let mut stmt = db
+        .prepare("SELECT query FROM launcher_opens ORDER BY rowid")
+        .unwrap();
+    let queries: Vec<String> = stmt
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(queries, ["wiki page", "example docs", ""]);
 
     // No implicit fallback for missing browserId.
     let missing_browser = sidecar.request(json!({

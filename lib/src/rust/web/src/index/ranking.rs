@@ -1,126 +1,28 @@
 use std::collections::{HashMap, HashSet};
 
+use remya_launcher_core::rank;
 use serde_json::Value;
 
 use super::MAX_FREQUENT_SITES;
 use super::dto::{
-    EntryKind, FaviconDto, FrequentSiteDto, IndexedRow, MatchTier, OpenStats, RankedGroupEntry,
-    RowDto, ScoredRow, SearchSuggestionDto, SourceRefDto, SourceSummaryDto,
+    EntryKind, FaviconDto, FrequentSiteDto, IndexedRow, OpenEvent, OpenStats, RankedGroupEntry,
+    RowDto, SearchSuggestionDto, SourceRefDto, SourceSummaryDto,
 };
 use super::util::{max_opt_i64, monogram_for};
 
 pub(super) fn build_groups(
-    bookmarks: Vec<RowDto>,
-    history: Vec<RowDto>,
+    pages: Vec<RowDto>,
     suggestions: Vec<SearchSuggestionDto>,
 ) -> Vec<Value> {
     vec![
-        serde_json::json!({ "kind": "bookmarks", "items": bookmarks }),
-        serde_json::json!({ "kind": "history", "items": history }),
+        serde_json::json!({ "kind": "pages", "items": pages }),
         serde_json::json!({ "kind": "search", "items": suggestions }),
     ]
 }
 
-pub(super) fn dedup_and_rank_group(mut items: Vec<ScoredRow>) -> Vec<RankedGroupEntry> {
-    items.sort_by(compare_scored);
-
-    let mut grouped: HashMap<String, Vec<ScoredRow>> = HashMap::new();
-    for item in items {
-        grouped
-            .entry(item.row.normalized_url.clone())
-            .or_default()
-            .push(item);
-    }
-
-    let mut merged: Vec<RankedGroupEntry> = grouped
-        .into_values()
-        .map(|mut group| {
-            group.sort_by(compare_scored);
-            let primary = &group[0];
-            let best_tier = primary.tier;
-            let best_score = primary.score;
-            let mut max_effective_last = primary.effective_last_ms;
-            let mut max_visited_last = primary.row.last_visited_ms;
-            let mut total_visits: i64 = 0;
-
-            let mut seen_sources = HashSet::new();
-            let mut sources = Vec::new();
-            let mut browser_labels = Vec::new();
-            let mut folder_path = primary.row.folder_path.clone();
-            let mut title = primary.row.title.clone();
-
-            for item in &group {
-                total_visits = total_visits.saturating_add(item.row.visited_count);
-                max_effective_last = max_opt_i64(max_effective_last, item.effective_last_ms);
-                max_visited_last = max_opt_i64(max_visited_last, item.row.last_visited_ms);
-                if folder_path.is_empty() && !item.row.folder_path.is_empty() {
-                    folder_path = item.row.folder_path.clone();
-                }
-                if title.is_empty() && !item.row.title.is_empty() {
-                    title = item.row.title.clone();
-                }
-                let src_key = (item.row.browser_id.clone(), item.row.profile_id.clone());
-                if seen_sources.insert(src_key) {
-                    sources.push(SourceRefDto {
-                        browser_id: item.row.browser_id.clone(),
-                        profile_id: item.row.profile_id.clone(),
-                    });
-                }
-                browser_labels.push((item.row.browser_id.clone(), item.row.browser_label.clone()));
-            }
-
-            let display_title = if title.is_empty() {
-                primary.row.host.clone()
-            } else {
-                title
-            };
-            let fallback_text = monogram_for(&display_title, &primary.row.host);
-
-            RankedGroupEntry {
-                row: RowDto {
-                    entry_id: primary.row.entry_id.clone(),
-                    title: display_title,
-                    url: primary.row.normalized_url.clone(),
-                    hostname: primary.row.host.clone(),
-                    folder_path,
-                    sources,
-                    visited_count: total_visits,
-                    last_visited_ms: max_visited_last,
-                    favicon: FaviconDto {
-                        status: "monogram",
-                        fallback_text,
-                    },
-                },
-                browser_labels,
-                tier: best_tier,
-                score: best_score,
-                effective_last_ms: max_effective_last,
-            }
-        })
-        .collect();
-
-    merged.sort_by(|a, b| {
-        a.tier
-            .cmp(&b.tier)
-            .then_with(|| {
-                b.score
-                    .partial_cmp(&a.score)
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
-            .then_with(|| b.effective_last_ms.cmp(&a.effective_last_ms))
-            .then_with(|| b.row.visited_count.cmp(&a.row.visited_count))
-            .then_with(|| a.row.url.cmp(&b.row.url))
-            .then_with(|| a.row.entry_id.cmp(&b.row.entry_id))
-    });
-    merged
-}
-
-pub(super) fn compute_source_summary(
-    bookmarks: &[RankedGroupEntry],
-    history: &[RankedGroupEntry],
-) -> Vec<SourceSummaryDto> {
+pub(super) fn compute_source_summary(pages: &[RankedGroupEntry]) -> Vec<SourceSummaryDto> {
     let mut counts: HashMap<String, (String, usize)> = HashMap::new();
-    for entry in bookmarks.iter().chain(history.iter()) {
+    for entry in pages {
         let mut seen_browsers = HashSet::new();
         for (browser_id, label) in &entry.browser_labels {
             if seen_browsers.insert(browser_id.as_str()) {
@@ -173,6 +75,7 @@ pub(super) fn compute_frequent_sites(
         seen_sources: HashSet<(&'a str, &'a str)>,
     }
 
+    let bookmarked = bookmarked_urls(rows.iter().chain(pinned_rows));
     let mut out = Vec::with_capacity(MAX_FREQUENT_SITES);
     let mut pinned_urls: HashSet<&str> = HashSet::new();
     let mut pinned_hosts: HashSet<&str> = HashSet::new();
@@ -243,6 +146,8 @@ pub(super) fn compute_frequent_sites(
             sources,
             visited_count: total_visits,
             last_visited_ms: max_last_ms,
+            bookmarked: bookmarked.contains(pinned.normalized_url.as_str()),
+            score: 0.0,
             favicon: FaviconDto {
                 status: "monogram",
                 fallback_text,
@@ -262,17 +167,12 @@ pub(super) fn compute_frequent_sites(
         let stats = open_stats.get(&row.normalized_url);
         let has_activity = row.visited_count > 0
             || row.last_visited_ms.is_some()
-            || stats.is_some_and(|s| s.recent_count > 0);
+            || stats.is_some_and(|s| !s.events.is_empty());
         if !has_activity {
             continue;
         }
 
-        let row_score = compute_frecency_score(row, stats, now_ms)
-            + if row.kind == EntryKind::Bookmark {
-                0.35
-            } else {
-                0.0
-            };
+        let row_score = compute_frecency_score(row, stats, now_ms);
         let eff_last = max_opt_i64(row.last_visited_ms, stats.and_then(|s| s.last_opened_ms));
 
         let bucket = by_host.entry(&row.host).or_insert_with(|| HostBucket {
@@ -350,6 +250,8 @@ pub(super) fn compute_frequent_sites(
             sources: bucket.sources,
             visited_count: bucket.total_visits,
             last_visited_ms: bucket.max_last_ms,
+            bookmarked: bookmarked.contains(rep.normalized_url.as_str()),
+            score: 0.0,
             favicon: FaviconDto {
                 status: "monogram",
                 fallback_text,
@@ -372,6 +274,7 @@ pub(super) fn compute_recent_items(
         seen_sources: HashSet<(&'a str, &'a str)>,
     }
 
+    let bookmarked = bookmarked_urls(rows);
     let mut by_url: HashMap<&str, RecentBucket<'_>> = HashMap::new();
     for row in rows {
         let stats = open_stats.get(&row.normalized_url);
@@ -440,6 +343,8 @@ pub(super) fn compute_recent_items(
                 sources: bucket.sources,
                 visited_count: bucket.total_visits,
                 last_visited_ms: Some(bucket.last_ms),
+                bookmarked: bookmarked.contains(row.normalized_url.as_str()),
+                score: 0.0,
                 favicon: FaviconDto {
                     status: "monogram",
                     fallback_text,
@@ -449,110 +354,27 @@ pub(super) fn compute_recent_items(
         .collect()
 }
 
-pub(super) fn score_candidate(
-    row: IndexedRow,
-    search_text: &str,
-    open_stats: Option<&OpenStats>,
+pub(super) fn age_secs(now_ms: i64, used_ms: i64) -> f64 {
+    now_ms.saturating_sub(used_ms) as f64 / 1000.0
+}
+
+pub(super) fn frecency<'a>(
+    visited_count: i64,
+    last_visited_ms: Option<i64>,
+    bookmarked: bool,
+    events: impl IntoIterator<Item = &'a OpenEvent>,
     now_ms: i64,
-) -> Option<ScoredRow> {
-    let trimmed = search_text.trim();
-    let tier = if trimmed.is_empty() {
-        MatchTier::Substring
-    } else {
-        classify_match_tier(&row, trimmed)?
-    };
-
-    let mut score = compute_frecency_score(&row, open_stats, now_ms);
-    if row.kind == EntryKind::Bookmark {
-        score += 1.5;
-    }
-    if !trimmed.is_empty() {
-        let q_lower = trimmed.to_lowercase();
-        if row.title.to_lowercase().contains(&q_lower) {
-            score += 0.6;
-        }
-        if row.host.contains(&q_lower) {
-            score += 0.5;
-        }
-    }
-
-    let effective_last_ms = max_opt_i64(
-        row.last_visited_ms,
-        open_stats.and_then(|s| s.last_opened_ms),
-    );
-
-    Some(ScoredRow {
-        row,
-        tier,
-        score,
-        effective_last_ms,
-    })
-}
-
-fn classify_match_tier(row: &IndexedRow, query: &str) -> Option<MatchTier> {
-    let q_lower = query.to_lowercase();
-    let url_lower = row.normalized_url.to_lowercase();
-    let url_no_scheme = url_lower
-        .strip_prefix("https://")
-        .or_else(|| url_lower.strip_prefix("http://"))
-        .unwrap_or(&url_lower);
-    let url_no_trailing = url_no_scheme.strip_suffix('/').unwrap_or(url_no_scheme);
-    let title_lower = row.title.to_lowercase();
-    let folder_lower = row.folder_path.join(" ").to_lowercase();
-
-    if url_lower == q_lower || url_no_scheme == q_lower || url_no_trailing == q_lower {
-        return Some(MatchTier::ExactUrl);
-    }
-
-    if row.host.starts_with(&q_lower) || url_no_scheme.starts_with(&q_lower) {
-        return Some(MatchTier::HostOrUrlPrefix);
-    }
-
-    if title_lower.starts_with(&q_lower) {
-        return Some(MatchTier::TitlePrefix);
-    }
-
-    let tokens: Vec<String> = q_lower.split_whitespace().map(str::to_owned).collect();
-    if tokens.is_empty() {
-        return None;
-    }
-
-    let haystack_fields = [&title_lower, &row.host, &url_lower, &folder_lower];
-    for tok in &tokens {
-        if !haystack_fields
-            .iter()
-            .any(|field| field.contains(tok.as_str()))
-        {
-            return None;
-        }
-    }
-
-    let all_word_boundary = tokens.iter().all(|tok| {
-        has_word_prefix(&title_lower, tok)
-            || has_word_prefix(&row.host, tok)
-            || has_word_prefix(url_no_scheme, tok)
-            || has_word_prefix(&folder_lower, tok)
+) -> f64 {
+    let visits = last_visited_ms.map_or(0.0, |last| {
+        visited_count.min(50) as f64
+            * rank::decay(age_secs(now_ms, last), rank::HABIT_HALF_LIFE_DAYS)
     });
-
-    if all_word_boundary {
-        Some(MatchTier::WordBoundary)
-    } else {
-        Some(MatchTier::Substring)
-    }
-}
-
-fn has_word_prefix(text: &str, token: &str) -> bool {
-    if text.starts_with(token) {
-        return true;
-    }
-    let mut prev_sep = false;
-    for (idx, ch) in text.char_indices() {
-        if prev_sep && text[idx..].starts_with(token) {
-            return true;
-        }
-        prev_sep = !ch.is_alphanumeric();
-    }
-    false
+    let opens = rank::frecency(
+        events
+            .into_iter()
+            .map(|event| age_secs(now_ms, event.opened_ms)),
+    );
+    visits + 3.0 * opens + if bookmarked { 2.0 } else { 0.0 }
 }
 
 pub(super) fn compute_frecency_score(
@@ -560,43 +382,18 @@ pub(super) fn compute_frecency_score(
     open_stats: Option<&OpenStats>,
     now_ms: i64,
 ) -> f64 {
-    let visit_freq = 0.8 * ((row.visited_count.clamp(0, 10_000)) as f64).ln_1p();
-    let visit_recency = row
-        .last_visited_ms
-        .map(|ts| {
-            let age_days = ((now_ms - ts).max(0) as f64) / 86_400_000.0;
-            2.0 * (-age_days / 14.0).exp()
-        })
-        .unwrap_or(0.0);
-
-    let launcher_boost = match open_stats {
-        Some(stats) if stats.recent_count > 0 => {
-            let freq = 1.6 * (stats.recent_count as f64).ln_1p();
-            let recency = stats
-                .last_opened_ms
-                .map(|ts| {
-                    let age_days = ((now_ms - ts).max(0) as f64) / 86_400_000.0;
-                    1.2 * (-age_days / 7.0).exp()
-                })
-                .unwrap_or(0.0);
-            freq + recency
-        }
-        _ => 0.0,
-    };
-
-    visit_freq + visit_recency + launcher_boost
+    frecency(
+        row.visited_count,
+        row.last_visited_ms,
+        row.kind == EntryKind::Bookmark,
+        open_stats.into_iter().flat_map(|stats| &stats.events),
+        now_ms,
+    )
 }
 
-fn compare_scored(a: &ScoredRow, b: &ScoredRow) -> std::cmp::Ordering {
-    a.tier
-        .cmp(&b.tier)
-        .then_with(|| {
-            b.score
-                .partial_cmp(&a.score)
-                .unwrap_or(std::cmp::Ordering::Equal)
-        })
-        .then_with(|| b.effective_last_ms.cmp(&a.effective_last_ms))
-        .then_with(|| b.row.visited_count.cmp(&a.row.visited_count))
-        .then_with(|| a.row.normalized_url.cmp(&b.row.normalized_url))
-        .then_with(|| a.row.entry_id.cmp(&b.row.entry_id))
+fn bookmarked_urls<'a>(rows: impl IntoIterator<Item = &'a IndexedRow>) -> HashSet<&'a str> {
+    rows.into_iter()
+        .filter(|row| row.kind == EntryKind::Bookmark)
+        .map(|row| row.normalized_url.as_str())
+        .collect()
 }

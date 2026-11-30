@@ -1,6 +1,6 @@
 use rusqlite::{Transaction, params};
 
-const SCHEMA_VERSION: i64 = 3;
+const SCHEMA_VERSION: i64 = 4;
 
 pub(super) fn init_schema(tx: &Transaction<'_>) -> rusqlite::Result<()> {
     let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -18,6 +18,17 @@ pub(super) fn init_schema(tx: &Transaction<'_>) -> rusqlite::Result<()> {
              SET consent_token = lower(hex(randomblob(16)))
              WHERE enabled = 1 AND consent_token IS NULL;",
         )?;
+    }
+
+    if (1..=3).contains(&version)
+        && tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'launcher_opens')
+                AND NOT EXISTS(SELECT 1 FROM pragma_table_info('launcher_opens') WHERE name = 'query')",
+            [],
+            |row| row.get::<_, bool>(0),
+        )?
+    {
+        tx.execute("ALTER TABLE launcher_opens ADD COLUMN query TEXT NOT NULL DEFAULT ''", [])?;
     }
 
     tx.execute_batch(
@@ -113,7 +124,8 @@ pub(super) fn init_schema(tx: &Transaction<'_>) -> rusqlite::Result<()> {
            profile_id TEXT,
            normalized_url TEXT NOT NULL,
            host TEXT NOT NULL,
-           opened_ms INTEGER NOT NULL
+           opened_ms INTEGER NOT NULL,
+           query TEXT NOT NULL DEFAULT ''
          );
          CREATE INDEX IF NOT EXISTS idx_launcher_opens_url_time
            ON launcher_opens(normalized_url, opened_ms DESC);

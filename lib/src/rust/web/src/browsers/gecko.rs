@@ -8,9 +8,11 @@ use super::sqlite::{
     require_columns, row_i64, row_opt_string, with_readonly_sqlite,
 };
 use super::{
-    Entry, HISTORY_BATCH_SIZE, MAX_BOOKMARK_FOLDERS, MAX_BOOKMARK_SCAN_ROWS, MAX_BOOKMARKS,
-    MAX_FOLDER_CHARS, MAX_FOLDER_DEPTH, MAX_TITLE_CHARS, NINETY_DAYS_MS, sanitize_text,
+    Entry, MAX_BOOKMARK_FOLDERS, MAX_BOOKMARK_SCAN_ROWS, MAX_BOOKMARKS, MAX_FOLDER_CHARS,
+    MAX_FOLDER_DEPTH, MAX_TITLE_CHARS, NINETY_DAYS_MS, sanitize_text,
 };
+
+const BOOKMARK_BATCH_SIZE: i64 = 500;
 
 pub(super) fn read_gecko_profile(dir: &Path, now_ms: i64) -> Result<Vec<Entry>, &'static str> {
     let cutoff_ms = now_ms.saturating_sub(NINETY_DAYS_MS);
@@ -21,6 +23,7 @@ pub(super) fn read_gecko_profile(dir: &Path, now_ms: i64) -> Result<Vec<Entry>, 
                 table: "moz_places",
                 ts_col: "last_visit_date",
                 cutoff_raw: cutoff_ms.saturating_mul(1000),
+                now_raw: now_ms.saturating_mul(1000),
                 cutoff_ms,
                 convert_ts: prtime_to_unix_ms,
             },
@@ -30,18 +33,18 @@ pub(super) fn read_gecko_profile(dir: &Path, now_ms: i64) -> Result<Vec<Entry>, 
         if require_columns(
             tx,
             "moz_bookmarks",
-            &["id", "fk", "parent", "type", "title", "dateAdded"],
+            &["id", "fk", "parent", "type", "title"],
         )
         .is_ok()
         {
-            let bookmarks = read_gecko_bookmarks(tx, now_ms)?;
+            let bookmarks = read_gecko_bookmarks(tx)?;
             entries.extend(bookmarks);
         }
         Ok(entries)
     })
 }
 
-fn read_gecko_bookmarks(tx: &Transaction<'_>, now_ms: i64) -> Result<Vec<Entry>, &'static str> {
+fn read_gecko_bookmarks(tx: &Transaction<'_>) -> Result<Vec<Entry>, &'static str> {
     let mut folder_stmt = tx
         .prepare(
             "SELECT id, COALESCE(parent, 0), COALESCE(title, '') \
@@ -71,7 +74,7 @@ fn read_gecko_bookmarks(tx: &Transaction<'_>, now_ms: i64) -> Result<Vec<Entry>,
 
     let mut stmt = tx
         .prepare(
-            "SELECT b.id, p.url, COALESCE(b.title, p.title, ''), COALESCE(b.parent, 0), b.dateAdded \
+            "SELECT b.id, p.url, COALESCE(b.title, p.title, ''), COALESCE(b.parent, 0) \
              FROM moz_bookmarks AS b \
              JOIN moz_places AS p ON p.id = b.fk \
              WHERE b.type = 1 AND TYPEOF(b.id) = 'integer' AND b.id > ?1 \
@@ -87,7 +90,7 @@ fn read_gecko_bookmarks(tx: &Transaction<'_>, now_ms: i64) -> Result<Vec<Entry>,
     while bookmarks.len() < MAX_BOOKMARKS && scanned < MAX_BOOKMARK_SCAN_ROWS {
         let prev_last_id = last_id;
         let remaining = (MAX_BOOKMARKS - bookmarks.len()) as i64;
-        let limit = remaining.min(HISTORY_BATCH_SIZE);
+        let limit = remaining.min(BOOKMARK_BATCH_SIZE);
         let mut rows = stmt
             .query(params![last_id, limit])
             .map_err(|err| classify_sqlite_error(&err))?;
@@ -117,7 +120,6 @@ fn read_gecko_bookmarks(tx: &Transaction<'_>, now_ms: i64) -> Result<Vec<Entry>,
             if title.is_empty() {
                 title = sanitize_text(valid_url.as_str(), MAX_TITLE_CHARS);
             }
-            let last_visited_ms = row_i64(row, 4).and_then(|us| prtime_to_unix_ms(us, now_ms));
 
             bookmarks.push(Entry {
                 source_id: format!("b:{id}"),
@@ -125,7 +127,7 @@ fn read_gecko_bookmarks(tx: &Transaction<'_>, now_ms: i64) -> Result<Vec<Entry>,
                 url: valid_url.to_string(),
                 title,
                 visited_count: 0,
-                last_visited_ms,
+                last_visited_ms: None,
                 folder_path,
             });
         }

@@ -4,13 +4,15 @@ use serde_json::Value;
 
 use super::sqlite::{
     HistoryQuerySpec, chromium_us_to_unix_ms, read_history_table, unix_ms_to_chromium_us,
-    with_readonly_sqlite,
+    with_readonly_sqlite_or_snapshot,
 };
 use super::{
     Entry, MAX_BOOKMARK_SCAN_NODES, MAX_BOOKMARKS, MAX_BOOKMARKS_BYTES, MAX_FOLDER_CHARS,
     MAX_FOLDER_DEPTH, MAX_TITLE_CHARS, NINETY_DAYS_MS, path_present, read_bounded_file,
     sanitize_text,
 };
+
+const MAX_HISTORY_DB_BYTES: u64 = 256 * 1024 * 1024;
 
 pub(super) fn read_chromium_profile(dir: &Path, now_ms: i64) -> Result<Vec<Entry>, &'static str> {
     let history_path = dir.join("History");
@@ -29,7 +31,7 @@ pub(super) fn read_chromium_profile(dir: &Path, now_ms: i64) -> Result<Vec<Entry
     };
 
     if has_bookmarks {
-        match read_chromium_bookmarks(&bookmarks_path, now_ms) {
+        match read_chromium_bookmarks(&bookmarks_path) {
             Ok(bookmarks) => entries.extend(bookmarks),
             Err(err) => {
                 // Bookmark parse failure must not discard valid History entries.
@@ -45,13 +47,14 @@ pub(super) fn read_chromium_profile(dir: &Path, now_ms: i64) -> Result<Vec<Entry
 
 fn read_chromium_history(path: &Path, now_ms: i64) -> Result<Vec<Entry>, &'static str> {
     let cutoff_ms = now_ms.saturating_sub(NINETY_DAYS_MS);
-    with_readonly_sqlite(path, |tx| {
+    with_readonly_sqlite_or_snapshot(path, MAX_HISTORY_DB_BYTES, |tx| {
         read_history_table(
             tx,
             HistoryQuerySpec {
                 table: "urls",
                 ts_col: "last_visit_time",
                 cutoff_raw: unix_ms_to_chromium_us(cutoff_ms),
+                now_raw: unix_ms_to_chromium_us(now_ms),
                 cutoff_ms,
                 convert_ts: chromium_us_to_unix_ms,
             },
@@ -60,7 +63,7 @@ fn read_chromium_history(path: &Path, now_ms: i64) -> Result<Vec<Entry>, &'stati
     })
 }
 
-fn read_chromium_bookmarks(path: &Path, now_ms: i64) -> Result<Vec<Entry>, &'static str> {
+fn read_chromium_bookmarks(path: &Path) -> Result<Vec<Entry>, &'static str> {
     let bytes = read_bounded_file(path, MAX_BOOKMARKS_BYTES)?;
     let root_doc: Value = serde_json::from_slice(&bytes).map_err(|_| "UNSUPPORTED_SCHEMA")?;
     let roots = root_doc
@@ -118,8 +121,6 @@ fn read_chromium_bookmarks(path: &Path, now_ms: i64) -> Result<Vec<Entry>, &'sta
             if title.is_empty() {
                 title = sanitize_text(valid_url.as_str(), MAX_TITLE_CHARS);
             }
-            let last_visited_ms = parse_chromium_json_timestamp(obj.get("date_added"))
-                .and_then(|us| chromium_us_to_unix_ms(us, now_ms));
 
             entries.push(Entry {
                 source_id,
@@ -127,7 +128,7 @@ fn read_chromium_bookmarks(path: &Path, now_ms: i64) -> Result<Vec<Entry>, &'sta
                 url: valid_url.to_string(),
                 title,
                 visited_count: 0,
-                last_visited_ms,
+                last_visited_ms: None,
                 folder_path,
             });
             continue;
@@ -154,12 +155,4 @@ fn read_chromium_bookmarks(path: &Path, now_ms: i64) -> Result<Vec<Entry>, &'sta
     }
 
     Ok(entries)
-}
-
-fn parse_chromium_json_timestamp(val: Option<&Value>) -> Option<i64> {
-    match val? {
-        Value::String(s) => s.trim().parse::<i64>().ok(),
-        Value::Number(n) => n.as_i64(),
-        _ => None,
-    }
 }

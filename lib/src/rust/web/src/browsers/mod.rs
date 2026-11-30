@@ -30,8 +30,7 @@ const NINETY_DAYS_MS: i64 = 90 * 24 * 60 * 60 * 1000;
 const WEBKIT_EPOCH_OFFSET_US: i128 = 11_644_473_600_000_000;
 
 const SQLITE_BUSY_TIMEOUT_MS: u64 = 250;
-const HISTORY_BATCH_SIZE: i64 = 500;
-const MAX_HISTORY_ENTRIES: usize = 10_000;
+const MAX_HISTORY_ENTRIES: usize = 30_000;
 const MAX_HISTORY_SCAN_ROWS: usize = 100_000;
 const MAX_BOOKMARKS: usize = 10_000;
 const MAX_BOOKMARK_SCAN_ROWS: usize = 100_000;
@@ -101,6 +100,37 @@ pub fn discover() -> Vec<Profile> {
         chrome_config.as_deref(),
         chrome_user_data.as_deref(),
     )
+}
+
+#[derive(PartialEq, Eq)]
+pub(crate) struct SourceStamp([Option<SourceFileStamp>; 2]);
+
+#[derive(PartialEq, Eq)]
+struct SourceFileStamp {
+    identity: (u64, u64),
+    len: u64,
+    modified: (i64, i64),
+}
+
+pub(crate) fn stamp(profile: &Profile) -> Option<SourceStamp> {
+    let dir = check_owned_dir(&profile.path).ok()?;
+    let names = match profile.family {
+        Family::Chromium => ["History", "Bookmarks"],
+        Family::Gecko => ["places.sqlite", "places.sqlite-wal"],
+    };
+    let mut stamps = [None, None];
+    for (slot, name) in stamps.iter_mut().zip(names) {
+        let path = dir.join(name);
+        if path_present(&path).ok()? {
+            let (_, meta) = check_owned_file_with_meta(&path).ok()?;
+            *slot = Some(SourceFileStamp {
+                identity: (meta.dev(), meta.ino()),
+                len: meta.len(),
+                modified: (meta.mtime(), meta.mtime_nsec()),
+            });
+        }
+    }
+    Some(SourceStamp(stamps))
 }
 
 /// Read bounded 90-day recent history and bookmarks from a discovered browser profile.

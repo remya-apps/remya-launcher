@@ -25,6 +25,7 @@ struct EventFingerprint {
     browser_id: Option<String>,
     profile_id: Option<String>,
     is_private: bool,
+    query: String,
 }
 
 #[derive(Debug, Clone)]
@@ -268,6 +269,12 @@ impl WebService {
             validate_entity_id(eid, MAX_REQ_ID_BYTES, "eventId")?;
         }
 
+        if params.query.as_deref().is_some_and(|query| {
+            query.len() > MAX_QUERY_BYTES || query.chars().any(char::is_control)
+        }) {
+            return Err(ApiError::invalid_query("Invalid search query."));
+        }
+
         match params.action.as_str() {
             "forget.browserPage" | "bookmark.browser" => {
                 if let Some(ref pid) = params.profile_id {
@@ -444,6 +451,12 @@ impl WebService {
             (parsed, None)
         };
 
+        let query = if is_private || action == "search" {
+            ""
+        } else {
+            params.query.as_deref().unwrap_or_default()
+        };
+
         // Check in-session idempotent replay for provided eventId.
         let fingerprint = EventFingerprint {
             action: action.to_owned(),
@@ -451,6 +464,7 @@ impl WebService {
             browser_id: params.browser_id.clone(),
             profile_id: params.profile_id.clone(),
             is_private,
+            query: query.to_owned(),
         };
         if let Some(ref eid) = params.event_id {
             let cache = self.dispatched_events.lock().unwrap();
@@ -534,7 +548,7 @@ impl WebService {
             });
             let record_profile_id = params.profile_id.as_deref().or(entry_profile_id.as_deref());
             let mut idx = self.index.lock().unwrap();
-            idx.record_open(&resolved_url, record_profile_id, &effective_event_id)
+            idx.record_open(&resolved_url, record_profile_id, &effective_event_id, query)
                 .is_ok()
         };
 

@@ -1,14 +1,16 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::Index;
-use super::dto::{CompletionDto, IndexedRow, MatchTier, OpenStats, RankedGroupEntry, ScoredRow};
+use super::dto::{CompletionDto, IndexedRow, OpenStats, RankedGroupEntry};
 use super::engines::host_matches_url_target;
-use super::ranking::{compute_frecency_score, dedup_and_rank_group};
+use super::ranking::compute_frecency_score;
 use super::sql::{
-    build_fts5_query, collect_rows_with_rowid, domains_sql_filter, escape_like_fragment,
-    extract_fts_trigram_tokens, query_indexed_rows, sql_placeholders, target_host_sql_filter,
+    build_fts5_query, candidate_order, collect_rows_with_rowid, domains_sql_filter,
+    escape_like_fragment, extract_fts_trigram_tokens, query_indexed_rows, sql_placeholders,
+    target_host_sql_filter,
 };
 use super::util::{max_opt_i64, title_case_first};
+use super::variants::fill_pages;
 
 const SQL_PREFIX_CANDIDATE_LIMIT: usize = 200;
 const SQL_FTS_CANDIDATE_LIMIT: usize = 1500;
@@ -24,13 +26,19 @@ impl Index {
         search_text: &str,
         domain_scopes: &[&str],
         allow_broad_sampling: bool,
+        now_ms: i64,
     ) -> rusqlite::Result<Vec<IndexedRow>> {
         let trimmed = search_text.trim();
         let mut by_rowid: BTreeMap<i64, IndexedRow> = BTreeMap::new();
 
         if trimmed.is_empty() {
             if !domain_scopes.is_empty() {
-                self.collect_domain_candidates(allowed_profiles, domain_scopes, &mut by_rowid)?;
+                self.collect_domain_candidates(
+                    allowed_profiles,
+                    domain_scopes,
+                    now_ms,
+                    &mut by_rowid,
+                )?;
             }
             return Ok(by_rowid.into_values().collect());
         }
@@ -41,6 +49,7 @@ impl Index {
                 allowed_profiles,
                 trimmed,
                 domain_scopes,
+                now_ms,
                 &mut by_rowid,
             )?;
             let fts_expr = build_fts5_query(&fts_tokens);
@@ -49,6 +58,7 @@ impl Index {
                 &fts_expr,
                 allow_broad_sampling.then_some(fts_tokens[0]),
                 domain_scopes,
+                now_ms,
                 &mut by_rowid,
             )?;
             return Ok(by_rowid.into_values().collect());
@@ -58,6 +68,7 @@ impl Index {
             allowed_profiles,
             trimmed,
             domain_scopes,
+            now_ms,
             &mut by_rowid,
         )?;
         Ok(by_rowid.into_values().collect())
@@ -67,29 +78,30 @@ impl Index {
         &self,
         allowed_profiles: &[String],
         domain_scopes: &[&str],
+        now_ms: i64,
         out: &mut BTreeMap<i64, IndexedRow>,
     ) -> rusqlite::Result<()> {
         let placeholders = sql_placeholders(allowed_profiles.len());
         let p_base = allowed_profiles.len();
         let (domain_clause, domain_params) = domains_sql_filter(domain_scopes, p_base + 1);
         let lim_idx = p_base + 1 + domain_params.len();
+        let order = candidate_order(lim_idx + 1);
         let sql = format!(
             "SELECT e.rowid, e.entry_id, e.profile_id, e.browser_id, e.browser_label,
                     e.kind, e.normalized_url, e.host, e.origin,
                     e.title, e.folder_path_json, e.visited_count, e.last_visited_ms
              FROM entries e
-             JOIN opt_ins o ON o.profile_id = e.profile_id AND o.enabled = 1
-             WHERE e.profile_id IN ({placeholders})
+             WHERE e.profile_id IN (
+               SELECT profile_id FROM opt_ins WHERE enabled = 1 AND profile_id IN ({placeholders})
+             )
                {domain_clause}
-               AND NOT EXISTS (
+               AND (NOT EXISTS (SELECT 1 FROM hidden) OR NOT EXISTS (
                  SELECT 1 FROM hidden h
                  WHERE h.profile_id = e.profile_id
                    AND ((h.scope = 'url' AND h.target = e.normalized_url)
                      OR (h.scope = 'host' AND h.target = e.host))
-               )
-             ORDER BY (CASE WHEN e.kind = 'bookmark' THEN 1 ELSE 0 END) DESC,
-                      COALESCE(e.last_visited_ms, 0) DESC,
-                      e.visited_count DESC
+               ))
+             ORDER BY {order}
              LIMIT ?{lim_idx}",
         );
         let mut stmt = self.conn.prepare(&sql)?;
@@ -103,6 +115,7 @@ impl Index {
         bound.push(rusqlite::types::Value::Integer(
             SQL_FTS_CANDIDATE_LIMIT as i64,
         ));
+        bound.push(rusqlite::types::Value::Integer(now_ms));
         collect_rows_with_rowid(&mut stmt, rusqlite::params_from_iter(bound), out)
     }
 
@@ -110,9 +123,9 @@ impl Index {
         &self,
         allowed_profiles: &[String],
         target_host: &str,
-        existing_urls: &HashSet<String>,
-        open_stats: &HashMap<String, OpenStats>,
+        existing_keys: &HashSet<&str>,
         need: usize,
+        now_ms: i64,
     ) -> rusqlite::Result<Vec<RankedGroupEntry>> {
         if need == 0 || allowed_profiles.is_empty() {
             return Ok(Vec::new());
@@ -121,24 +134,24 @@ impl Index {
         let p_base = allowed_profiles.len();
         let (host_clause, host_params) = target_host_sql_filter(target_host, p_base + 1);
         let lim_idx = p_base + 1 + host_params.len();
+        let order = candidate_order(lim_idx + 1);
         let sql = format!(
             "SELECT e.entry_id, e.profile_id, e.browser_id, e.browser_label,
                     e.kind, e.normalized_url, e.host, e.origin,
                     e.title, e.folder_path_json, e.visited_count, e.last_visited_ms
              FROM entries e
-             JOIN opt_ins o ON o.profile_id = e.profile_id AND o.enabled = 1
-             WHERE e.profile_id IN ({placeholders})
+             WHERE e.profile_id IN (
+               SELECT profile_id FROM opt_ins WHERE enabled = 1 AND profile_id IN ({placeholders})
+             )
                AND e.kind = 'history'
                {host_clause}
-               AND NOT EXISTS (
+               AND (NOT EXISTS (SELECT 1 FROM hidden) OR NOT EXISTS (
                  SELECT 1 FROM hidden h
                  WHERE h.profile_id = e.profile_id
                    AND ((h.scope = 'url' AND h.target = e.normalized_url)
                      OR (h.scope = 'host' AND h.target = e.host))
-               )
-             ORDER BY COALESCE(e.last_visited_ms, 0) DESC,
-                      e.visited_count DESC,
-                      e.entry_id ASC
+               ))
+             ORDER BY {order}
              LIMIT ?{lim_idx}",
         );
 
@@ -153,36 +166,13 @@ impl Index {
         bound.push(rusqlite::types::Value::Integer(
             SQL_FTS_CANDIDATE_LIMIT as i64,
         ));
+        bound.push(rusqlite::types::Value::Integer(now_ms));
         let rows = query_indexed_rows(&mut stmt, rusqlite::params_from_iter(bound))?;
 
-        let mut scored = Vec::new();
-        for row in rows {
-            if existing_urls.contains(&row.normalized_url)
-                || !host_matches_url_target(&row.host, target_host)
-            {
-                continue;
-            }
-            let stats = open_stats.get(&row.normalized_url);
-            let effective_last_ms =
-                max_opt_i64(row.last_visited_ms, stats.and_then(|s| s.last_opened_ms));
-            scored.push(ScoredRow {
-                row,
-                tier: MatchTier::Substring,
-                score: 0.0,
-                effective_last_ms,
-            });
-        }
-
-        let mut grouped = dedup_and_rank_group(scored);
-        grouped.sort_by(|a, b| {
-            b.effective_last_ms
-                .cmp(&a.effective_last_ms)
-                .then_with(|| b.row.visited_count.cmp(&a.row.visited_count))
-                .then_with(|| a.row.url.cmp(&b.row.url))
-                .then_with(|| a.row.entry_id.cmp(&b.row.entry_id))
-        });
-        grouped.truncate(need);
-        Ok(grouped)
+        let rows = rows
+            .into_iter()
+            .filter(|row| host_matches_url_target(&row.host, target_host));
+        Ok(fill_pages(rows, existing_keys, need))
     }
 
     fn collect_prefix_and_exact_candidates(
@@ -190,6 +180,7 @@ impl Index {
         allowed_profiles: &[String],
         trimmed: &str,
         domain_scopes: &[&str],
+        now_ms: i64,
         out: &mut BTreeMap<i64, IndexedRow>,
     ) -> rusqlite::Result<()> {
         let placeholders = sql_placeholders(allowed_profiles.len());
@@ -201,35 +192,38 @@ impl Index {
         let p_base = allowed_profiles.len();
         let (domain_clause, domain_params) = domains_sql_filter(domain_scopes, p_base + 4);
         let lim_idx = p_base + 4 + domain_params.len();
+        let order = candidate_order(lim_idx + 1);
 
         let sql = format!(
-            "WITH prefix(rowid) AS (
-               SELECT rowid FROM entries
-               WHERE normalized_url LIKE ?{lp} ESCAPE '\\'
-                  OR normalized_url LIKE ?{uhs} ESCAPE '\\'
-                  OR normalized_url LIKE ?{uh} ESCAPE '\\'
-                  OR host LIKE ?{lp} ESCAPE '\\'
-                  OR title LIKE ?{lp} ESCAPE '\\'
+            "WITH ranked(rowid) AS MATERIALIZED (
+               SELECT e.rowid
+               FROM entries e
+               WHERE e.rowid IN (
+                 SELECT rowid FROM entries
+                 WHERE normalized_url LIKE ?{lp} ESCAPE '\\'
+                    OR normalized_url LIKE ?{uhs} ESCAPE '\\'
+                    OR normalized_url LIKE ?{uh} ESCAPE '\\'
+                    OR host LIKE ?{lp} ESCAPE '\\'
+                    OR title LIKE ?{lp} ESCAPE '\\'
+               )
+                 AND e.profile_id IN (
+                   SELECT profile_id FROM opt_ins WHERE enabled = 1 AND profile_id IN ({placeholders})
+                 )
+                 {domain_clause}
+                 AND (NOT EXISTS (SELECT 1 FROM hidden) OR NOT EXISTS (
+                   SELECT 1 FROM hidden h
+                   WHERE h.profile_id = e.profile_id
+                     AND ((h.scope = 'url' AND h.target = e.normalized_url)
+                       OR (h.scope = 'host' AND h.target = e.host))
+                 ))
+               ORDER BY {order}
+               LIMIT ?{lim_idx}
              )
              SELECT e.rowid, e.entry_id, e.profile_id, e.browser_id, e.browser_label,
                     e.kind, e.normalized_url, e.host, e.origin,
                     e.title, e.folder_path_json, e.visited_count, e.last_visited_ms
-             FROM prefix
-             CROSS JOIN entries e ON e.rowid = prefix.rowid
-             JOIN opt_ins o ON o.profile_id = e.profile_id AND o.enabled = 1
-             WHERE e.profile_id IN ({placeholders})
-               {domain_clause}
-               AND NOT EXISTS (
-                 SELECT 1 FROM hidden h
-                 WHERE h.profile_id = e.profile_id
-                   AND ((h.scope = 'url' AND h.target = e.normalized_url)
-                     OR (h.scope = 'host' AND h.target = e.host))
-               )
-             ORDER BY e.kind ASC,
-                      COALESCE(e.last_visited_ms, 0) DESC,
-                      e.visited_count DESC,
-                      e.rowid ASC
-             LIMIT ?{lim_idx}",
+             FROM ranked
+             CROSS JOIN entries e ON e.rowid = ranked.rowid",
             lp = p_base + 1,
             uhs = p_base + 2,
             uh = p_base + 3,
@@ -249,6 +243,7 @@ impl Index {
         bound.push(rusqlite::types::Value::Integer(
             SQL_PREFIX_CANDIDATE_LIMIT as i64,
         ));
+        bound.push(rusqlite::types::Value::Integer(now_ms));
         collect_rows_with_rowid(&mut stmt, rusqlite::params_from_iter(bound), out)
     }
 
@@ -258,6 +253,7 @@ impl Index {
         fts_expr: &str,
         sampling_token: Option<&str>,
         domain_scopes: &[&str],
+        now_ms: i64,
         out: &mut BTreeMap<i64, IndexedRow>,
     ) -> rusqlite::Result<()> {
         if allowed_profiles.is_empty() {
@@ -269,25 +265,24 @@ impl Index {
         let Some(first_tok) = sampling_token.filter(|_| domain_scopes.is_empty()) else {
             let (domain_clause, domain_params) = domains_sql_filter(domain_scopes, p_base + 2);
             let lim_idx = p_base + 2 + domain_params.len();
+            let order = candidate_order(lim_idx + 1);
             let sql = format!(
                 "WITH ranked(rowid) AS MATERIALIZED (
                    SELECT e.rowid
                    FROM entries_fts
                    JOIN entries e ON e.rowid = entries_fts.rowid
-                   JOIN opt_ins o ON o.profile_id = e.profile_id AND o.enabled = 1
                    WHERE entries_fts MATCH ?{fts}
-                     AND e.profile_id IN ({placeholders})
+                     AND e.profile_id IN (
+                       SELECT profile_id FROM opt_ins WHERE enabled = 1 AND profile_id IN ({placeholders})
+                     )
                      {domain_clause}
-                     AND NOT EXISTS (
+                     AND (NOT EXISTS (SELECT 1 FROM hidden) OR NOT EXISTS (
                        SELECT 1 FROM hidden h
                        WHERE h.profile_id = e.profile_id
                          AND ((h.scope = 'url' AND h.target = e.normalized_url)
                            OR (h.scope = 'host' AND h.target = e.host))
-                     )
-                   ORDER BY e.kind ASC,
-                            COALESCE(e.last_visited_ms, 0) DESC,
-                            e.visited_count DESC,
-                            e.rowid ASC
+                     ))
+                   ORDER BY {order}
                    LIMIT ?{lim_idx}
                  )
                  SELECT e.rowid, e.entry_id, e.profile_id, e.browser_id, e.browser_label,
@@ -309,6 +304,7 @@ impl Index {
             bound.push(rusqlite::types::Value::Integer(
                 SQL_FTS_CANDIDATE_LIMIT as i64,
             ));
+            bound.push(rusqlite::types::Value::Integer(now_ms));
             return collect_rows_with_rowid(&mut stmt, rusqlite::params_from_iter(bound), out);
         };
 
@@ -323,6 +319,8 @@ impl Index {
         let tail_lim_idx = p_base + 4;
         let recent_lim_idx = p_base + 5;
         let bkm_lim_idx = p_base + 6;
+        let now_idx = p_base + 7;
+        let order = candidate_order(now_idx);
 
         let per_prof_recent_sql = (1..=prof_count)
             .map(|i| {
@@ -330,7 +328,7 @@ impl Index {
                     "SELECT rowid FROM (
                        SELECT e.rowid FROM entries e
                        WHERE (SELECT flag FROM is_broad) = 1 AND e.profile_id = ?{i}
-                       ORDER BY e.last_visited_ms DESC
+                       ORDER BY {order}
                        LIMIT ?{recent_lim_idx}
                      )"
                 )
@@ -346,6 +344,7 @@ impl Index {
                        WHERE (SELECT flag FROM is_broad) = 1
                          AND e.profile_id = ?{i}
                          AND e.kind = 'bookmark'
+                       ORDER BY {order}
                        LIMIT ?{bkm_lim_idx}
                      )"
                 )
@@ -366,8 +365,10 @@ impl Index {
         bound.push(rusqlite::types::Value::Integer(per_prof_recent));
         bound.push(rusqlite::types::Value::Integer(per_prof_bkm));
 
+        bound.push(rusqlite::types::Value::Integer(now_ms));
+
         let (tok_filter, lim_idx) = if first_tok.is_ascii() {
-            let pat_idx = p_base + 7;
+            let pat_idx = p_base + 8;
             bound.push(rusqlite::types::Value::Text(format!(
                 "%{}%",
                 escape_like_fragment(&first_tok.to_ascii_lowercase())
@@ -379,13 +380,13 @@ impl Index {
                      OR e.host LIKE ?{pat_idx} ESCAPE '\\'
                      OR e.folder_path_text LIKE ?{pat_idx} ESCAPE '\\'"
                 ),
-                p_base + 8,
+                p_base + 9,
             )
         } else {
-            let p1 = p_base + 7;
-            let p2 = p_base + 8;
-            let p3 = p_base + 9;
-            let p4 = p_base + 10;
+            let p1 = p_base + 8;
+            let p2 = p_base + 9;
+            let p3 = p_base + 10;
+            let p4 = p_base + 11;
             bound.push(rusqlite::types::Value::Text(first_tok.to_owned()));
             bound.push(rusqlite::types::Value::Text(first_tok.to_lowercase()));
             bound.push(rusqlite::types::Value::Text(first_tok.to_uppercase()));
@@ -397,7 +398,7 @@ impl Index {
                      OR INSTR(e.normalized_url, ?{p1}) > 0 OR INSTR(e.normalized_url, ?{p2}) > 0
                      OR INSTR(e.folder_path_text, ?{p1}) > 0 OR INSTR(e.folder_path_text, ?{p2}) > 0"
                 ),
-                p_base + 11,
+                p_base + 12,
             )
         };
         bound.push(rusqlite::types::Value::Integer(
@@ -438,18 +439,16 @@ impl Index {
                SELECT e.rowid
                FROM cand
                CROSS JOIN entries e ON e.rowid = cand.rowid
-               JOIN opt_ins o ON o.profile_id = e.profile_id AND o.enabled = 1
-               WHERE e.profile_id IN ({placeholders})
-                 AND NOT EXISTS (
+               WHERE e.profile_id IN (
+                 SELECT profile_id FROM opt_ins WHERE enabled = 1 AND profile_id IN ({placeholders})
+               )
+                 AND (NOT EXISTS (SELECT 1 FROM hidden) OR NOT EXISTS (
                    SELECT 1 FROM hidden h
                    WHERE h.profile_id = e.profile_id
                      AND ((h.scope = 'url' AND h.target = e.normalized_url)
                        OR (h.scope = 'host' AND h.target = e.host))
-                 )
-               ORDER BY e.kind ASC,
-                        COALESCE(e.last_visited_ms, 0) DESC,
-                        e.visited_count DESC,
-                        e.rowid ASC
+                 ))
+               ORDER BY {order}
                LIMIT ?{lim_idx}
              )
              SELECT e.rowid, e.entry_id, e.profile_id, e.browser_id, e.browser_label,
@@ -468,6 +467,7 @@ impl Index {
         allowed_profiles: &[String],
         trimmed: &str,
         domain_scopes: &[&str],
+        now_ms: i64,
         out: &mut BTreeMap<i64, IndexedRow>,
     ) -> rusqlite::Result<()> {
         let placeholders = sql_placeholders(allowed_profiles.len());
@@ -483,13 +483,15 @@ impl Index {
             );
             let (domain_clause, domain_params) = domains_sql_filter(domain_scopes, p_base + 2);
             let lim_idx = p_base + 2 + domain_params.len();
+            let order = candidate_order(lim_idx + 1);
             let sql = format!(
                 "SELECT e.rowid, e.entry_id, e.profile_id, e.browser_id, e.browser_label,
                         e.kind, e.normalized_url, e.host, e.origin,
                         e.title, e.folder_path_json, e.visited_count, e.last_visited_ms
                  FROM entries e
-                 JOIN opt_ins o ON o.profile_id = e.profile_id AND o.enabled = 1
-                 WHERE e.profile_id IN ({placeholders})
+                 WHERE e.profile_id IN (
+                   SELECT profile_id FROM opt_ins WHERE enabled = 1 AND profile_id IN ({placeholders})
+                 )
                    AND (
                      e.title LIKE ?{pat} ESCAPE '\\'
                      OR e.normalized_url LIKE ?{pat} ESCAPE '\\'
@@ -497,15 +499,13 @@ impl Index {
                      OR e.folder_path_text LIKE ?{pat} ESCAPE '\\'
                    )
                    {domain_clause}
-                   AND NOT EXISTS (
+                   AND (NOT EXISTS (SELECT 1 FROM hidden) OR NOT EXISTS (
                      SELECT 1 FROM hidden h
                      WHERE h.profile_id = e.profile_id
                        AND ((h.scope = 'url' AND h.target = e.normalized_url)
                          OR (h.scope = 'host' AND h.target = e.host))
-                   )
-                 ORDER BY (CASE WHEN e.kind = 'bookmark' THEN 1 ELSE 0 END) DESC,
-                          COALESCE(e.last_visited_ms, 0) DESC,
-                          e.visited_count DESC
+                   ))
+                 ORDER BY {order}
                  LIMIT ?{lim_idx}",
                 pat = p_base + 1,
             );
@@ -521,6 +521,7 @@ impl Index {
             bound.push(rusqlite::types::Value::Integer(
                 SQL_SMALL_QUERY_LIMIT as i64,
             ));
+            bound.push(rusqlite::types::Value::Integer(now_ms));
             return collect_rows_with_rowid(&mut stmt, rusqlite::params_from_iter(bound), out);
         }
 
@@ -533,13 +534,15 @@ impl Index {
 
         let (domain_clause, domain_params) = domains_sql_filter(domain_scopes, p_base + 5);
         let lim_idx = p_base + 5 + domain_params.len();
+        let order = candidate_order(lim_idx + 1);
         let sql_exact = format!(
             "SELECT e.rowid, e.entry_id, e.profile_id, e.browser_id, e.browser_label,
                     e.kind, e.normalized_url, e.host, e.origin,
                     e.title, e.folder_path_json, e.visited_count, e.last_visited_ms
              FROM entries e
-             JOIN opt_ins o ON o.profile_id = e.profile_id AND o.enabled = 1
-             WHERE e.profile_id IN ({placeholders})
+             WHERE e.profile_id IN (
+               SELECT profile_id FROM opt_ins WHERE enabled = 1 AND profile_id IN ({placeholders})
+             )
                AND (
                  INSTR(e.title, ?{p1}) > 0 OR INSTR(e.title, ?{p2}) > 0
                  OR INSTR(e.title, ?{p3}) > 0 OR INSTR(e.title, ?{p4}) > 0
@@ -547,15 +550,13 @@ impl Index {
                  OR INSTR(e.folder_path_text, ?{p1}) > 0 OR INSTR(e.folder_path_text, ?{p2}) > 0
                )
                {domain_clause}
-               AND NOT EXISTS (
+               AND (NOT EXISTS (SELECT 1 FROM hidden) OR NOT EXISTS (
                  SELECT 1 FROM hidden h
                  WHERE h.profile_id = e.profile_id
                    AND ((h.scope = 'url' AND h.target = e.normalized_url)
                      OR (h.scope = 'host' AND h.target = e.host))
-               )
-             ORDER BY (CASE WHEN e.kind = 'bookmark' THEN 1 ELSE 0 END) DESC,
-                      COALESCE(e.last_visited_ms, 0) DESC,
-                      e.visited_count DESC
+               ))
+             ORDER BY {order}
              LIMIT ?{lim_idx}",
             p1 = p_base + 1,
             p2 = p_base + 2,
@@ -577,28 +578,29 @@ impl Index {
         bound.push(rusqlite::types::Value::Integer(
             SQL_SMALL_QUERY_LIMIT as i64,
         ));
+        bound.push(rusqlite::types::Value::Integer(now_ms));
         collect_rows_with_rowid(&mut stmt, rusqlite::params_from_iter(bound), out)?;
 
         // Bounded recent/bookmark fallback scan for mixed-case non-ASCII words.
         let (domain_clause2, domain_params2) = domains_sql_filter(domain_scopes, p_base + 1);
         let lim_idx2 = p_base + 1 + domain_params2.len();
+        let order2 = candidate_order(lim_idx2 + 1);
         let sql_recent = format!(
             "SELECT e.rowid, e.entry_id, e.profile_id, e.browser_id, e.browser_label,
                     e.kind, e.normalized_url, e.host, e.origin,
                     e.title, e.folder_path_json, e.visited_count, e.last_visited_ms
              FROM entries e
-             JOIN opt_ins o ON o.profile_id = e.profile_id AND o.enabled = 1
-             WHERE e.profile_id IN ({placeholders})
+             WHERE e.profile_id IN (
+               SELECT profile_id FROM opt_ins WHERE enabled = 1 AND profile_id IN ({placeholders})
+             )
                {domain_clause2}
-               AND NOT EXISTS (
+               AND (NOT EXISTS (SELECT 1 FROM hidden) OR NOT EXISTS (
                  SELECT 1 FROM hidden h
                  WHERE h.profile_id = e.profile_id
                    AND ((h.scope = 'url' AND h.target = e.normalized_url)
                      OR (h.scope = 'host' AND h.target = e.host))
-               )
-             ORDER BY (CASE WHEN e.kind = 'bookmark' THEN 1 ELSE 0 END) DESC,
-                      COALESCE(e.last_visited_ms, 0) DESC,
-                      e.visited_count DESC
+               ))
+             ORDER BY {order2}
              LIMIT ?{lim_idx2}"
         );
         let mut stmt2 = self.conn.prepare(&sql_recent)?;
@@ -612,6 +614,7 @@ impl Index {
         bound2.push(rusqlite::types::Value::Integer(
             SQL_SMALL_QUERY_LIMIT as i64,
         ));
+        bound2.push(rusqlite::types::Value::Integer(now_ms));
         collect_rows_with_rowid(&mut stmt2, rusqlite::params_from_iter(bound2), out)
     }
 
@@ -634,6 +637,7 @@ impl Index {
         let p_base = allowed_profiles.len();
         let (host_clause, host_params) = target_host_sql_filter(target_host, p_base + 4);
         let lim_idx = p_base + 4 + host_params.len();
+        let order = candidate_order(lim_idx + 1);
         let sql = format!(
             "WITH url_prefix(rowid) AS (
                SELECT rowid FROM entries
@@ -645,16 +649,18 @@ impl Index {
                     e.title, e.folder_path_json, e.visited_count, e.last_visited_ms
              FROM url_prefix
              CROSS JOIN entries e ON e.rowid = url_prefix.rowid
-             JOIN opt_ins o ON o.profile_id = e.profile_id AND o.enabled = 1
-             WHERE e.profile_id IN ({placeholders})
+             WHERE e.profile_id IN (
+               SELECT profile_id FROM opt_ins WHERE enabled = 1 AND profile_id IN ({placeholders})
+             )
                AND e.normalized_url <> ?{p3}
                {host_clause}
-               AND NOT EXISTS (
+               AND (NOT EXISTS (SELECT 1 FROM hidden) OR NOT EXISTS (
                  SELECT 1 FROM hidden h
                  WHERE h.profile_id = e.profile_id
                    AND ((h.scope = 'url' AND h.target = e.normalized_url)
                      OR (h.scope = 'host' AND h.target = e.host))
-               )
+               ))
+             ORDER BY {order}
              LIMIT ?{lim_idx}",
             p1 = p_base + 1,
             p2 = p_base + 2,
@@ -673,6 +679,7 @@ impl Index {
             bound.push(rusqlite::types::Value::Text(p));
         }
         bound.push(rusqlite::types::Value::Integer(SQL_COMPLETION_LIMIT as i64));
+        bound.push(rusqlite::types::Value::Integer(now_ms));
 
         let rows = query_indexed_rows(&mut stmt, rusqlite::params_from_iter(bound))?;
         let mut best: Option<(f64, i64, String, String)> = None;

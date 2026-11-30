@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use serde_json::Value;
 use url::Url;
 
@@ -125,6 +127,30 @@ pub fn engine_url(id: &str, query: &str) -> Option<Url> {
     let mut url = Url::parse(engine.base_url).ok()?;
     url.query_pairs_mut().append_pair(engine.query_param, query);
     Some(url)
+}
+
+pub(super) fn is_results_page(url: &Url) -> Option<(&'static str, Cow<'_, str>)> {
+    let host = url.host_str()?;
+    for engine in ENGINES {
+        if host != engine.hostname
+            && !(engine.id == "google"
+                && host
+                    .strip_prefix("www.")
+                    .unwrap_or(host)
+                    .starts_with("google."))
+        {
+            continue;
+        }
+        let path = &engine.base_url["https://".len() + engine.hostname.len()..];
+        if url.path() == path
+            && let Some((_, query)) = url
+                .query_pairs()
+                .find(|(name, _)| name == engine.query_param)
+        {
+            return Some((engine.id, query));
+        }
+    }
+    None
 }
 
 /// Validates and losslessly normalizes an `http`/`https` URL without credentials or controls.
@@ -349,7 +375,7 @@ fn parse_engine_keyword(trimmed_start: &str) -> Option<(&'static EngineDef, &str
     Some((engine, remainder))
 }
 
-fn classify_url_input(trimmed: &str) -> Option<String> {
+pub(super) fn classify_url_input(trimmed: &str) -> Option<String> {
     if trimmed.is_empty() || trimmed.len() > MAX_URL_BYTES {
         return None;
     }

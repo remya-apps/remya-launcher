@@ -181,7 +181,7 @@ fn provider_encoding_and_domain_boundary_filtering() {
     assert_eq!(scoped["input"]["query"], "rust&a=b #1");
     assert_eq!(scoped["input"]["directNavigationTarget"], Value::Null);
 
-    let suggestions = scoped["groups"][2]["items"].as_array().unwrap();
+    let suggestions = scoped["groups"][1]["items"].as_array().unwrap();
     assert_eq!(suggestions.len(), 4);
     assert_eq!(suggestions[0]["engineId"], "github");
     assert_eq!(
@@ -205,7 +205,7 @@ fn provider_encoding_and_domain_boundary_filtering() {
             12_000,
         )
         .unwrap();
-    let hist = scoped_rust["groups"][1]["items"].as_array().unwrap();
+    let hist = scoped_rust["groups"][0]["items"].as_array().unwrap();
     assert_eq!(hist.len(), 2);
     assert!(
         hist.iter()
@@ -264,7 +264,7 @@ fn figma_engines_url_alternatives_and_ordinary_defaults() {
         .unwrap();
     assert_eq!(aw["input"]["engineId"], "archwiki");
     assert_eq!(aw["input"]["query"], "hyprland");
-    let aw_ids: Vec<&str> = aw["groups"][2]["items"]
+    let aw_ids: Vec<&str> = aw["groups"][1]["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -285,7 +285,7 @@ fn figma_engines_url_alternatives_and_ordinary_defaults() {
             10_000,
         )
         .unwrap();
-    let aur_ids: Vec<&str> = aur["groups"][2]["items"]
+    let aur_ids: Vec<&str> = aur["groups"][1]["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -306,7 +306,7 @@ fn figma_engines_url_alternatives_and_ordinary_defaults() {
             10_000,
         )
         .unwrap();
-    let pkg_ids: Vec<&str> = pkg["groups"][2]["items"]
+    let pkg_ids: Vec<&str> = pkg["groups"][1]["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -326,7 +326,7 @@ fn figma_engines_url_alternatives_and_ordinary_defaults() {
             10_000,
         )
         .unwrap();
-    let yt_ids: Vec<&str> = yt["groups"][2]["items"]
+    let yt_ids: Vec<&str> = yt["groups"][1]["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -347,7 +347,7 @@ fn figma_engines_url_alternatives_and_ordinary_defaults() {
             10_000,
         )
         .unwrap();
-    let ord_ids: Vec<&str> = ordinary["groups"][2]["items"]
+    let ord_ids: Vec<&str> = ordinary["groups"][1]["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -420,7 +420,7 @@ fn site_scope_parsing_domain_boundary_and_provider_query() {
     assert_eq!(res["input"]["kind"], "search");
     assert_eq!(res["input"]["query"], "tokio");
     assert_eq!(res["matchedCount"], 2);
-    let hist_urls: Vec<&str> = res["groups"][1]["items"]
+    let hist_urls: Vec<&str> = res["groups"][0]["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -433,7 +433,7 @@ fn site_scope_parsing_domain_boundary_and_provider_query() {
             "https://sub.docs.rs/tokio",
         ]
     );
-    let suggestions = res["groups"][2]["items"].as_array().unwrap();
+    let suggestions = res["groups"][1]["items"].as_array().unwrap();
     assert_eq!(suggestions.len(), 2);
     assert_eq!(
         suggestions[0]["url"],
@@ -460,7 +460,7 @@ fn site_scope_parsing_domain_boundary_and_provider_query() {
     assert_eq!(empty_rem["input"]["kind"], "search");
     assert_eq!(empty_rem["input"]["query"], "");
     assert_eq!(empty_rem["matchedCount"], 2);
-    let empty_sugg = empty_rem["groups"][2]["items"].as_array().unwrap();
+    let empty_sugg = empty_rem["groups"][1]["items"].as_array().unwrap();
     assert_eq!(
         empty_sugg[0]["url"],
         "https://duckduckgo.com/?q=site%3Adocs.rs"
@@ -481,7 +481,7 @@ fn site_scope_parsing_domain_boundary_and_provider_query() {
         .unwrap();
     assert_eq!(bad_site["input"]["query"], Value::Null);
     assert_eq!(
-        bad_site["groups"][2]["items"][0]["url"],
+        bad_site["groups"][1]["items"][0]["url"],
         "https://duckduckgo.com/?q=site%3Adocs.rs%2Ftokio"
     );
 }

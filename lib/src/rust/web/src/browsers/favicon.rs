@@ -7,7 +7,7 @@ use rusqlite::params;
 use rusqlite::types::ValueRef;
 
 use super::sqlite::{
-    classify_sqlite_error, require_columns, with_chromium_favicons, with_readonly_sqlite,
+    classify_sqlite_error, require_columns, with_readonly_sqlite, with_readonly_sqlite_or_snapshot,
 };
 use super::{
     MAX_FAVICON_BYTES, MAX_FAVICON_DECODE_ALLOC, MAX_FAVICON_PIXELS, MAX_FAVICON_SOURCE_DIM,
@@ -50,8 +50,10 @@ pub(super) fn read_gecko_favicon(dir: &Path, candidate_urls: &[String]) -> Optio
     .flatten()
 }
 
+const MAX_CHROMIUM_FAVICONS_DB_BYTES: u64 = 64 * 1024 * 1024;
+
 pub(super) fn read_chromium_favicon(dir: &Path, candidate_urls: &[String]) -> Option<Vec<u8>> {
-    with_chromium_favicons(&dir.join("Favicons"), |tx| {
+    with_readonly_sqlite_or_snapshot(&dir.join("Favicons"), MAX_CHROMIUM_FAVICONS_DB_BYTES, |tx| {
         require_columns(tx, "icon_mapping", &["page_url", "icon_id"])?;
         require_columns(tx, "favicons", &["id"])?;
         let bitmap_cols = require_columns(

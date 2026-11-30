@@ -53,7 +53,7 @@ fn broad_search_retains_bookmarks_and_supports_explicit_profile_scope() {
         all["groups"][0]["items"][0]["url"],
         "https://saved.example.org/"
     );
-    assert!(!all["groups"][1]["items"].as_array().unwrap().is_empty());
+    assert_eq!(all["groups"][0]["items"].as_array().unwrap().len(), 10);
     let selected_profiles = [bookmarks.id];
     let scoped = idx
         .search(
@@ -151,24 +151,22 @@ fn cross_profile_grouped_dedup_and_prelimit_counts() {
         )
         .unwrap();
 
-    // 1 deduped bookmark + 3 distinct normalized history URLs = 4 before limit=2
-    assert_eq!(res["matchedCount"], 4);
+    assert_eq!(res["matchedCount"], 2);
     assert_eq!(res["sync"]["stale"], true);
 
     let groups = res["groups"].as_array().unwrap();
-    assert_eq!(groups[0]["kind"], "bookmarks");
-    assert_eq!(groups[1]["kind"], "history");
-    assert_eq!(groups[2]["kind"], "search");
+    assert_eq!(groups[0]["kind"], "pages");
+    assert_eq!(groups[1]["kind"], "search");
 
-    let bkm_items = groups[0]["items"].as_array().unwrap();
-    assert_eq!(bkm_items.len(), 1);
-    assert_eq!(bkm_items[0]["url"], "https://wiki.hypr.land/");
-    let bkm_sources = bkm_items[0]["sources"].as_array().unwrap();
-    assert_eq!(bkm_sources.len(), 2);
-
-    // Tracking query variant was NOT collapsed into https://wiki.hypr.land/
-    let hist_items = groups[1]["items"].as_array().unwrap();
-    assert_eq!(hist_items.len(), 1); // limited to 2 total (1 bookmark + 1 history)
+    let pages = groups[0]["items"].as_array().unwrap();
+    assert_eq!(pages.len(), 2);
+    let page = &pages[0];
+    assert_eq!(page["url"], "https://wiki.hypr.land/");
+    assert_eq!(page["bookmarked"], true);
+    assert_eq!(page["visitedCount"], 17);
+    assert_eq!(page["lastVisitedMs"], 1_700_000_010_000i64);
+    assert!(!page["folderPath"].as_array().unwrap().is_empty());
+    assert_eq!(page["sources"].as_array().unwrap().len(), 2);
 
     let summary = res["sourceSummary"].as_array().unwrap();
     let cr_count = summary
@@ -183,8 +181,8 @@ fn cross_profile_grouped_dedup_and_prelimit_counts() {
         .unwrap()["count"]
         .as_u64()
         .unwrap();
-    assert_eq!(cr_count, 3);
-    assert_eq!(fx_count, 2);
+    assert_eq!(cr_count, 2);
+    assert_eq!(fx_count, 1);
 }
 
 #[test]
@@ -266,9 +264,9 @@ fn fts5_trigram_unicode_small_query_ranking_and_empty_frequent_six() {
 
     // Event dedup + ranking boost from non-private opens
     let docs_url = Url::parse("https://docs.example.org/hypr").unwrap();
-    idx.record_open_at(&docs_url, Some(&fx.id), "same-evt", 15_000)
+    idx.record_open_at(&docs_url, Some(&fx.id), "same-evt", "", 15_000)
         .unwrap();
-    idx.record_open_at(&docs_url, Some(&fx.id), "same-evt", 15_500)
+    idx.record_open_at(&docs_url, Some(&fx.id), "same-evt", "", 15_500)
         .unwrap();
     let open_rows: i64 = idx
         .conn
@@ -276,7 +274,6 @@ fn fts5_trigram_unicode_small_query_ranking_and_empty_frequent_six() {
         .unwrap();
     assert_eq!(open_rows, 1);
 
-    // Tier ordering: ExactUrl > HostPrefix > TitlePrefix > Substring
     let ranked = idx
         .search_at(
             Search {
@@ -289,9 +286,10 @@ fn fts5_trigram_unicode_small_query_ranking_and_empty_frequent_six() {
             16_000,
         )
         .unwrap();
-    let hist = ranked["groups"][1]["items"].as_array().unwrap();
-    assert_eq!(hist[0]["hostname"], "hypr.land"); // host prefix beats title prefix
-    assert_eq!(hist[1]["title"], "Hypr Docs"); // title prefix beats substring
+    let pages = ranked["groups"][0]["items"].as_array().unwrap();
+    assert_eq!(pages[0]["title"], "Hypr Docs");
+    assert_eq!(pages[1]["hostname"], "hypr.land");
+    assert!(pages[0]["score"].as_f64() > pages[2]["score"].as_f64());
 
     // FTS5 special characters escaped safely
     let escaped = idx
@@ -439,7 +437,7 @@ fn url_mode_same_host_history_fill_and_lookalike_exclusion() {
         partial["input"]["completion"]["suggestedUrl"],
         "https://docs.rs/tokio"
     );
-    let urls: Vec<&str> = partial["groups"][1]["items"]
+    let urls: Vec<&str> = partial["groups"][0]["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -453,6 +451,9 @@ fn url_mode_same_host_history_fill_and_lookalike_exclusion() {
             "https://api.docs.rs/hyper",
         ]
     );
+
+    assert_eq!(partial["matchedCount"], 1);
+    assert_eq!(partial["groups"][0]["items"][1]["score"], 0.0);
 
     // Domain-only prefix must not complete or match lookalike docs.rs.evil.org
     let host_only = idx
@@ -472,7 +473,7 @@ fn url_mode_same_host_history_fill_and_lookalike_exclusion() {
         "https://docs.rs/serde"
     );
     assert!(
-        host_only["groups"][1]["items"]
+        host_only["groups"][0]["items"]
             .as_array()
             .unwrap()
             .iter()
@@ -497,7 +498,7 @@ fn url_mode_same_host_history_fill_and_lookalike_exclusion() {
         "https://docs.rs/nonexistent"
     );
     assert_eq!(no_text_match["input"]["completion"], Value::Null);
-    let filled_urls: Vec<&str> = no_text_match["groups"][1]["items"]
+    let filled_urls: Vec<&str> = no_text_match["groups"][0]["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -506,5 +507,252 @@ fn url_mode_same_host_history_fill_and_lookalike_exclusion() {
     assert_eq!(
         filled_urls,
         vec!["https://docs.rs/serde", "https://api.docs.rs/hyper"]
+    );
+}
+
+#[test]
+fn scores_path_host_title_query_fields_and_penalizes_engine_results() {
+    let (_dir, mut idx) = open_test_index();
+    let profile = make_profile("profile", "chromium", "Chromium", "Default");
+    let now = 1_700_000_000_000;
+    idx.set_enabled(&profile.id, true).unwrap();
+    idx.replace(
+        &profile,
+        [
+            (
+                "https://www.google.com/search?q=widgets",
+                "widgets - Google Search",
+                12,
+            ),
+            (
+                "https://google.example/search?q=WIDGETS",
+                "widgets - Google Search",
+                2,
+            ),
+            ("https://guide.example/manual/widgets", "User Guide", 5),
+            ("https://prefix.example/", "Widgets Handbook", 0),
+            ("https://www.widgets.example/", "Tools", 4),
+            ("https://query.example/?keyword=widgets", "Reference", 40),
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (url, title, visits))| {
+            make_entry(
+                &i.to_string(),
+                false,
+                url,
+                title,
+                visits,
+                (visits > 0).then_some(now),
+                &[],
+            )
+        })
+        .collect(),
+    )
+    .unwrap();
+
+    let result = idx
+        .search_at(
+            Search {
+                query: "widgets",
+                engine_id: None,
+                profile_ids: None,
+                limit: 10,
+            },
+            false,
+            now,
+        )
+        .unwrap();
+    let pages = result["groups"][0]["items"].as_array().unwrap();
+    assert_eq!(result["matchedCount"], 5);
+    assert_eq!(pages[0]["hostname"], "www.widgets.example");
+    assert_eq!(pages[1]["url"], "https://guide.example/manual/widgets");
+    assert_eq!(pages[2]["url"], "https://prefix.example/");
+    assert_eq!(pages[3]["visitedCount"], 14);
+    assert_eq!(pages[4]["hostname"], "query.example");
+    assert!(
+        pages
+            .windows(2)
+            .all(|pair| pair[0]["score"].as_f64() > pair[1]["score"].as_f64())
+    );
+}
+
+#[test]
+fn variants_merge_tracking_and_fragments_but_preserve_routes_and_count_distinct_history() {
+    let (_dir, mut idx) = open_test_index();
+    let profile = make_profile("profile", "chromium", "Chromium", "Default");
+    let now = 1_700_000_000_000;
+    idx.set_enabled(&profile.id, true).unwrap();
+    idx.replace(&profile, vec![
+        make_entry("a", false, "https://site.example/manual", "Manual", 4, Some(now), &[]),
+        make_entry("duplicate", false, "https://site.example/manual", "Manual", 3, Some(now), &[]),
+        make_entry("b", false, "http://www.site.example/manual/?utm_source=sample&gclid=1&fbclid=2&msclkid=3#intro", "Manual", 4, Some(now), &[]),
+        make_entry("c", false, "https://site.example/manual#/route", "Manual", 1, Some(now), &[]),
+        make_entry("d", false, "https://site.example/manual#!route", "Manual", 1, Some(now), &[]),
+        make_entry("e", false, "https://site.example/manual?edition=2", "Manual", 1, Some(now), &[]),
+    ]).unwrap();
+
+    let result = idx
+        .search_at(
+            Search {
+                query: "manual",
+                engine_id: None,
+                profile_ids: None,
+                limit: 10,
+            },
+            false,
+            now,
+        )
+        .unwrap();
+    let pages = result["groups"][0]["items"].as_array().unwrap();
+    assert_eq!(result["matchedCount"], 3);
+    assert_eq!(pages[0]["url"], "https://site.example/manual");
+    assert_eq!(pages[0]["visitedCount"], 8);
+    assert!(
+        pages
+            .iter()
+            .any(|page| page["url"] == "https://site.example/manual#/route")
+    );
+    assert!(
+        pages
+            .iter()
+            .any(|page| page["url"] == "https://site.example/manual#!route")
+    );
+}
+
+#[test]
+fn text_search_collapses_query_variants_with_the_same_page_identity() {
+    let (_dir, mut idx) = open_test_index();
+    let profile = make_profile("profile", "chromium", "Chromium", "Default");
+    let now = 1_700_000_000_000;
+    let best = "https://docs.example/guide?tab=2";
+    let duplicate = "https://docs.example/guide/?tab=1";
+    let other_title = "https://docs.example/guide?tab=3";
+    let bookmark = "https://docs.example/guide?tab=4";
+    let other_path = "https://docs.example/guide/chapter";
+    let route = "https://docs.example/guide?tab=1#/chapter";
+
+    idx.set_enabled(&profile.id, true).unwrap();
+    idx.replace(
+        &profile,
+        [
+            (duplicate, "USER GUIDE", 1, false),
+            (best, "User Guide", 20, false),
+            (other_title, "Reference Guide", 1, false),
+            (bookmark, "User Guide", 0, true),
+            (other_path, "User Guide", 1, false),
+            (route, "User Guide", 1, false),
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (url, title, visits, bookmarked))| {
+            make_entry(
+                &i.to_string(),
+                bookmarked,
+                url,
+                title,
+                visits,
+                (visits > 0).then_some(now),
+                &[],
+            )
+        })
+        .collect(),
+    )
+    .unwrap();
+
+    let search = |query| {
+        idx.search_at(
+            Search {
+                query,
+                engine_id: None,
+                profile_ids: None,
+                limit: 10,
+            },
+            false,
+            now,
+        )
+        .unwrap()
+    };
+    let result = search("guide");
+    let pages = result["groups"][0]["items"].as_array().unwrap();
+    assert_eq!(result["matchedCount"], 5);
+    assert_eq!(pages[0]["url"], best);
+    assert_eq!(pages[0]["visitedCount"], 20);
+    for url in [other_title, bookmark, other_path, route] {
+        assert!(pages.iter().any(|page| page["url"] == url), "{url}");
+    }
+
+    let typed = search("https://docs.example/guide");
+    assert_eq!(typed["matchedCount"], 6);
+    let pages = typed["groups"][0]["items"].as_array().unwrap();
+    for url in [best, duplicate] {
+        assert!(pages.iter().any(|page| page["url"] == url), "{url}");
+    }
+}
+
+#[test]
+fn repeated_opens_for_same_query_lift_variant_after_one_open_stays_below_path_match() {
+    let (_dir, mut idx) = open_test_index();
+    let profile = make_profile("profile", "chromium", "Chromium", "Default");
+    let now = 1_700_000_000_000;
+    idx.set_enabled(&profile.id, true).unwrap();
+    idx.replace(
+        &profile,
+        vec![
+            make_entry(
+                "a",
+                false,
+                "https://reference.example/widgets",
+                "Reference",
+                4,
+                Some(now),
+                &[],
+            ),
+            make_entry(
+                "b",
+                false,
+                "https://tools.example/",
+                "interwidgeting",
+                0,
+                None,
+                &[],
+            ),
+        ],
+    )
+    .unwrap();
+
+    let search = |idx: &super::Index| {
+        idx.search_at(
+            Search {
+                query: "widget",
+                engine_id: None,
+                profile_ids: None,
+                limit: 10,
+            },
+            false,
+            now,
+        )
+        .unwrap()
+    };
+    let picked = Url::parse("http://www.tools.example/?utm_source=launcher").unwrap();
+    idx.record_open_at(&picked, Some(&profile.id), "first", " WIDGET ", now)
+        .unwrap();
+    assert_eq!(
+        search(&idx)["groups"][0]["items"][0]["hostname"],
+        "reference.example"
+    );
+    for i in 0..5 {
+        idx.record_open_at(
+            &picked,
+            Some(&profile.id),
+            &format!("pick-{i}"),
+            "widget",
+            now,
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        search(&idx)["groups"][0]["items"][0]["hostname"],
+        "tools.example"
     );
 }

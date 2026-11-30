@@ -104,6 +104,8 @@ impl TestEnv {
             .env("XDG_STATE_HOME", &self.state_home)
             .env("XDG_CACHE_HOME", &self.cache_home)
             .env("XDG_RUNTIME_DIR", &self.runtime_dir)
+            .env_remove("CHROME_CONFIG_HOME")
+            .env_remove("CHROME_USER_DATA_DIR")
             .env("PATH", path);
     }
 

@@ -65,12 +65,12 @@ fn synthetic_profiles_opt_in_sync_search_snapshot_preservation_and_clear() {
     let synced_profile = wait_for_profile_status(&mut sidecar, &profile_id, &["ready"]);
     assert!(synced_profile["lastGoodSyncMs"].as_i64().is_some());
 
-    // Search finds bookmarks & history in order bookmarks -> history -> search, plus engine fallback.
+    // Search merges bookmarks and history into pages and includes engine suggestions.
     let search = sidecar.request(json!({"id": 5, "op": "web.search", "query": "hypr"}));
     assert!(search["data"]["matchedCount"].as_u64().unwrap() >= 2);
     let groups = search["data"]["groups"].as_array().unwrap();
     let kinds: Vec<&str> = groups.iter().map(|g| g["kind"].as_str().unwrap()).collect();
-    assert_eq!(kinds, vec!["bookmarks", "history", "search"]);
+    assert_eq!(kinds, vec!["pages", "search"]);
 
     // Engine keyword split + URL-like completion.
     let gh = sidecar.request(json!({"id": 6, "op": "web.search", "query": "gh hypr"}));
@@ -135,7 +135,12 @@ fn chromium_opt_in_sync_reports_enabled_profile_count_and_hyphenated_history() {
     env.create_chromium_profile(
         "Default",
         "Default",
-        &[("https://example.org/remya-bar", "remya-bar", 5, webkit)],
+        &[(
+            "https://example.org/sample-library",
+            "sample-library",
+            5,
+            webkit,
+        )],
     );
 
     let mut sidecar = env.spawn(&["--standalone"]);
@@ -149,7 +154,8 @@ fn chromium_opt_in_sync_reports_enabled_profile_count_and_hyphenated_history() {
     assert_eq!(profiles[0]["status"], "disabled");
 
     // Before opt-in: zero matches and enabledProfileCount is 0.
-    let pre_search = sidecar.request(json!({"id": 2, "op": "web.search", "query": "remya-bar"}));
+    let pre_search =
+        sidecar.request(json!({"id": 2, "op": "web.search", "query": "sample-library"}));
     assert_eq!(pre_search["data"]["matchedCount"], 0);
     assert_eq!(pre_search["data"]["sync"]["enabledProfileCount"], 0);
 
@@ -165,21 +171,18 @@ fn chromium_opt_in_sync_reports_enabled_profile_count_and_hyphenated_history() {
     let synced_profile = wait_for_profile_status(&mut sidecar, &profile_id, &["ready"]);
     assert!(synced_profile["lastGoodSyncMs"].as_i64().is_some());
 
-    // After opt-in and ready: enabledProfileCount is 1 and history matches remya-bar.
-    let post_search = sidecar.request(json!({"id": 4, "op": "web.search", "query": "remya-bar"}));
+    // After opt-in and ready: enabledProfileCount is 1 and history matches sample-library.
+    let post_search =
+        sidecar.request(json!({"id": 4, "op": "web.search", "query": "sample-library"}));
     assert_eq!(post_search["data"]["sync"]["enabledProfileCount"], 1);
     assert!(post_search["data"]["matchedCount"].as_u64().unwrap() >= 1);
 
     let groups = post_search["data"]["groups"].as_array().unwrap();
-    let history_group = groups
+    let pages_group = groups
         .iter()
-        .find(|g| g["kind"] == "history")
-        .expect("expected history group");
-    let items = history_group["items"].as_array().unwrap();
-    assert!(
-        items
-            .iter()
-            .any(|item| item["title"] == "remya-bar"
-                && item["url"] == "https://example.org/remya-bar")
-    );
+        .find(|g| g["kind"] == "pages")
+        .expect("expected pages group");
+    let items = pages_group["items"].as_array().unwrap();
+    assert!(items.iter().any(|item| item["title"] == "sample-library"
+        && item["url"] == "https://example.org/sample-library"));
 }

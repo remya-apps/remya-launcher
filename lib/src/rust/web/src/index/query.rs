@@ -1,21 +1,24 @@
 use std::collections::{HashMap, HashSet};
 
+use remya_launcher_core::text::Query;
 use serde_json::Value;
 use url::Url;
 
 use crate::MAX_QUERY_BYTES;
 
-use super::dto::{EntryKind, IndexedRow, InputDto, OpenStats, RowDto, SearchResponseDto, SyncDto};
+use super::dto::{IndexedRow, InputDto, OpenEvent, OpenStats, SearchResponseDto, SyncDto};
 use super::engines::{
-    build_suggestions, host_matches_domain, host_matches_url_target, parse_input,
+    build_suggestions, classify_url_input, host_matches_domain, host_matches_url_target,
+    parse_input,
 };
 use super::ranking::{
     build_groups, compute_frequent_sites, compute_recent_items, compute_source_summary,
-    dedup_and_rank_group, score_candidate,
 };
 use super::sql::{query_indexed_rows, sql_placeholders};
+use super::store::OPEN_RETENTION_MS;
 use super::util::{current_time_ms, truncate_utf8};
-use super::{Index, OPEN_RANK_WINDOW_MS, Search};
+use super::variants::rank_pages;
+use super::{Index, Search};
 
 const SQL_EMPTY_QUERY_CANDIDATE_LIMIT: usize = 2000;
 const DEFAULT_SEARCH_LIMIT: usize = 20;
@@ -77,7 +80,7 @@ impl Index {
             let dto = SearchResponseDto {
                 matched_count: 0,
                 source_summary: Vec::new(),
-                groups: build_groups(Vec::new(), Vec::new(), suggestions),
+                groups: build_groups(Vec::new(), suggestions),
                 frequent_sites: Vec::new(),
                 recent: Vec::new(),
                 input: parsed_input.to_dto(None),
@@ -100,59 +103,42 @@ impl Index {
             search_text,
             &domain_scopes,
             request.profile_ids.is_none() && target_host.is_none(),
+            now_ms,
         )?;
         let open_stats = self.load_open_stats(&allowed_profiles, now_ms)?;
-
-        let mut scored_bookmarks = Vec::new();
-        let mut scored_history = Vec::new();
-
-        for row in candidates {
-            if !domain_scopes
+        let pinned_rows = self.load_pinned_rows(&allowed_profiles)?;
+        let pins = pinned_rows
+            .iter()
+            .map(|row| row.entry_id.as_str())
+            .collect();
+        let candidates = candidates.into_iter().filter(|row| {
+            domain_scopes
                 .iter()
                 .all(|domain| host_matches_domain(&row.host, domain))
-            {
-                continue;
-            }
-            if let Some(ref thost) = target_host
-                && !host_matches_url_target(&row.host, thost)
-            {
-                continue;
-            }
-            let stats = open_stats.get(&row.normalized_url);
-            let Some(scored) = score_candidate(row, search_text, stats, now_ms) else {
-                continue;
-            };
-            match scored.row.kind {
-                EntryKind::Bookmark => scored_bookmarks.push(scored),
-                EntryKind::History => scored_history.push(scored),
-            }
+                && target_host
+                    .as_ref()
+                    .is_none_or(|host| host_matches_url_target(&row.host, host))
+        });
+        let query = Query::new(search_text);
+        let full_url =
+            parsed_input.direct_target.is_some() || classify_url_input(search_text).is_some();
+        let mut pages = rank_pages(candidates, &query, full_url, &open_stats, &pins, now_ms);
+
+        let matched_count = pages.len();
+        if let Some(host) = &target_host
+            && pages.len() < effective_limit
+        {
+            let existing_keys: HashSet<_> = pages.iter().map(|item| item.key.as_str()).collect();
+            let extra = self.fill_same_host_history(
+                &allowed_profiles,
+                host,
+                &existing_keys,
+                effective_limit - pages.len(),
+                now_ms,
+            )?;
+            pages.extend(extra);
         }
-
-        let all_bookmarks = dedup_and_rank_group(scored_bookmarks);
-        let mut all_history = dedup_and_rank_group(scored_history);
-
-        if let Some(ref thost) = target_host {
-            let bookmark_take = all_bookmarks.len().min(effective_limit);
-            let used = bookmark_take + all_history.len();
-            if used < effective_limit {
-                let need = effective_limit - used;
-                let existing_urls: HashSet<String> = all_history
-                    .iter()
-                    .map(|item| item.row.url.clone())
-                    .collect();
-                let extra = self.fill_same_host_history(
-                    &allowed_profiles,
-                    thost,
-                    &existing_urls,
-                    &open_stats,
-                    need,
-                )?;
-                all_history.extend(extra);
-            }
-        }
-
-        let matched_count = all_bookmarks.len() + all_history.len();
-        let source_summary = compute_source_summary(&all_bookmarks, &all_history);
+        let source_summary = compute_source_summary(&pages);
 
         let completion = match (
             parsed_input.direct_target.as_deref(),
@@ -164,21 +150,11 @@ impl Index {
             _ => None,
         };
 
-        let bookmark_take = all_bookmarks.len().min(effective_limit);
-        let remaining = effective_limit.saturating_sub(bookmark_take);
-        let history_take = all_history.len().min(remaining);
-
-        let bookmarks_limited: Vec<RowDto> = all_bookmarks
+        let pages = pages
             .into_iter()
-            .take(bookmark_take)
+            .take(effective_limit)
             .map(|item| item.row)
             .collect();
-        let history_limited: Vec<RowDto> = all_history
-            .into_iter()
-            .take(history_take)
-            .map(|item| item.row)
-            .collect();
-
         let suggestions = build_suggestions(
             parsed_input.active_engine,
             site_domain,
@@ -188,7 +164,7 @@ impl Index {
         let dto = SearchResponseDto {
             matched_count,
             source_summary,
-            groups: build_groups(bookmarks_limited, history_limited, suggestions),
+            groups: build_groups(pages, suggestions),
             frequent_sites: Vec::new(),
             recent: Vec::new(),
             input: parsed_input.to_dto(completion),
@@ -212,7 +188,7 @@ impl Index {
             let dto = SearchResponseDto {
                 matched_count: 0,
                 source_summary: Vec::new(),
-                groups: build_groups(Vec::new(), Vec::new(), Vec::new()),
+                groups: build_groups(Vec::new(), Vec::new()),
                 frequent_sites: Vec::new(),
                 recent: Vec::new(),
                 input,
@@ -234,7 +210,7 @@ impl Index {
         let dto = SearchResponseDto {
             matched_count: 0,
             source_summary: Vec::new(),
-            groups: build_groups(Vec::new(), Vec::new(), Vec::new()),
+            groups: build_groups(Vec::new(), Vec::new()),
             frequent_sites,
             recent,
             input,
@@ -316,10 +292,10 @@ impl Index {
         now_ms: i64,
     ) -> rusqlite::Result<HashMap<String, OpenStats>> {
         let placeholders = sql_placeholders(allowed_profiles.len());
-        let window_start = now_ms.saturating_sub(OPEN_RANK_WINDOW_MS);
+        let window_start = now_ms.saturating_sub(OPEN_RETENTION_MS);
         let p_base = allowed_profiles.len();
         let sql = format!(
-            "SELECT l.normalized_url, COUNT(*), MAX(l.opened_ms)
+            "SELECT l.normalized_url, l.opened_ms, l.query
              FROM launcher_opens l
              WHERE (l.profile_id IS NULL OR l.profile_id IN ({placeholders}))
                AND l.opened_ms >= ?{win}
@@ -330,7 +306,7 @@ impl Index {
                    AND ((h.scope = 'url' AND h.target = l.normalized_url)
                      OR (h.scope = 'host' AND h.target = l.host))
                )
-             GROUP BY l.normalized_url",
+             ORDER BY l.opened_ms, l.rowid",
             win = p_base + 1,
         );
         let mut stmt = self.conn.prepare(&sql)?;
@@ -343,19 +319,15 @@ impl Index {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, i64>(1)?,
-                row.get::<_, Option<i64>>(2)?,
+                row.get::<_, String>(2)?,
             ))
         })?;
-        let mut map = HashMap::new();
+        let mut map: HashMap<String, OpenStats> = HashMap::new();
         for item in rows {
-            let (url, count, last_ms) = item?;
-            map.insert(
-                url,
-                OpenStats {
-                    recent_count: count,
-                    last_opened_ms: last_ms,
-                },
-            );
+            let (url, opened_ms, query) = item?;
+            let stats = map.entry(url).or_default();
+            stats.last_opened_ms = stats.last_opened_ms.max(Some(opened_ms));
+            stats.events.push(OpenEvent { opened_ms, query });
         }
         Ok(map)
     }
