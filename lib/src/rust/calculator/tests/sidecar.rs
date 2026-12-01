@@ -91,6 +91,26 @@ fn preview(revision: u64, query: &str) -> Value {
     json!({"op":"preview","scope":"calc","query":query,"revision":revision})
 }
 
+fn preview_commit(sidecar: &mut Sidecar, revision: u64, query: &str, token: &str) -> Value {
+    let data = sidecar.ok(preview(revision, query));
+    json!({
+        "op":"commit","revision":revision,"candidateId":data["primaryCandidateId"],"idempotencyKey":token,
+    })
+}
+
+fn assert_database_excludes(path: &Path, results: &[&[u8]]) {
+    for path in [path.to_owned(), path.with_extension("sqlite3-wal")] {
+        let data = match fs::read(path) {
+            Ok(data) => data,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => panic!("{error}"),
+        };
+        for result in results {
+            assert!(!data.windows(result.len()).any(|bytes| bytes == *result));
+        }
+    }
+}
+
 #[test]
 fn protocol_bounds_stale_frames_and_shutdown() {
     let state = State::new();
@@ -348,7 +368,7 @@ fn durable_idempotency_variable_isolation_and_history() {
 
     let mut reopened = Sidecar::spawn(&state.0);
     reopened.ok(json!({"op":"hello"}));
-    assert_eq!(reopened.ok(request), committed);
+    assert_eq!(reopened.ok(request.clone()), committed);
     let conflict = reopened.call(
         json!({"op":"commit","candidateId":candidate,"revision":1003,"idempotencyKey":"commit1"}),
     );
@@ -362,11 +382,162 @@ fn durable_idempotency_variable_isolation_and_history() {
         reopened.ok(json!({"op":"historyList"}))["entries"],
         history["entries"]
     );
-    reopened.ok(json!({"op":"historyDelete","historyId":hist_id,"idempotencyKey":"delete1"}));
+    let db = rusqlite::Connection::open(state.0.join("remya/launcher/calculator.sqlite3")).unwrap();
+    let reader = db.unchecked_transaction().unwrap();
+    assert_eq!(
+        reader
+            .query_row("SELECT count(*) FROM history", [], |row| row
+                .get::<_, u32>(0))
+            .unwrap(),
+        1
+    );
+    let delete = json!({"op":"historyDelete","historyId":hist_id,"idempotencyKey":"delete1"});
+    assert_eq!(reopened.ok(delete.clone())["deleted"], 1);
+    drop(reader);
+    assert_eq!(reopened.ok(delete)["deleted"], 1);
     assert_eq!(
         reopened.ok(json!({"op":"historyList"}))["entries"],
         json!([])
     );
+    assert_eq!(
+        reopened.call(request)["error"]["code"],
+        "commit_result_unavailable"
+    );
+}
+
+#[test]
+fn history_disabled_and_retention_keep_only_bounded_commit_metadata() {
+    let state = State::new();
+    let mut sidecar = Sidecar::spawn(&state.0);
+    sidecar.ok(json!({"op":"hello"}));
+    sidecar.ok(
+        json!({"op":"preferencesSet","key":"historyEnabled","value":false,"idempotencyKey":"off"}),
+    );
+    let private = preview_commit(&mut sidecar, 1, "864275391+1", "private");
+    let saved = sidecar.ok(private.clone());
+    assert_eq!(saved["copyText"], "864275392");
+    assert!(saved.get("historyId").is_none());
+    sidecar.ok(preview(2, "2+3"));
+    assert_eq!(sidecar.ok(private.clone()), saved);
+    assert_eq!(
+        sidecar.ok(json!({"op":"historyList"}))["entries"],
+        json!([])
+    );
+    sidecar.ok(json!({"op":"shutdown"}));
+    assert!(sidecar.child.wait().unwrap().success());
+
+    let path = state.0.join("remya/launcher/calculator.sqlite3");
+    let db = rusqlite::Connection::open(&path).unwrap();
+    let receipt: (String, Option<i64>) = db
+        .query_row(
+            "SELECT result,history_id FROM receipts WHERE token='private'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(receipt, (String::new(), None));
+    assert_database_excludes(&path, &[b"864275392"]);
+
+    let mut reopened = Sidecar::spawn(&state.0);
+    reopened.ok(json!({"op":"hello"}));
+    reopened.ok(
+        json!({"op":"preferencesSet","key":"historyEnabled","value":true,"idempotencyKey":"on"}),
+    );
+    reopened.ok(preview(1, "864275391+1"));
+    assert_eq!(
+        reopened.call(private)["error"]["code"],
+        "commit_result_unavailable"
+    );
+    assert_eq!(
+        reopened.ok(json!({"op":"historyList"}))["entries"],
+        json!([])
+    );
+
+    let retained = preview_commit(&mut reopened, 2, "743829651+1", "retained");
+    assert_eq!(reopened.ok(retained.clone())["copyText"], "743829652");
+    db.execute("UPDATE history SET committed_at='2000-01-01T00:00:00Z'", [])
+        .unwrap();
+    let cleared = preview_commit(&mut reopened, 3, "362548931+1", "cleared");
+    assert_eq!(reopened.ok(cleared.clone())["copyText"], "362548932");
+    assert_eq!(
+        reopened.call(retained)["error"]["code"],
+        "commit_result_unavailable"
+    );
+    reopened.ok(json!({"op":"historyClear","includePinned":true,"idempotencyKey":"clear"}));
+    assert_eq!(
+        reopened.call(cleared)["error"]["code"],
+        "commit_result_unavailable"
+    );
+    assert_database_excludes(&path, &[b"743829652", b"362548932"]);
+}
+
+#[test]
+fn legacy_calculator_receipts_migrate_without_replay_copies() {
+    let state = State::new();
+    let mut sidecar = Sidecar::spawn(&state.0);
+    sidecar.ok(json!({"op":"hello"}));
+    let preference = json!({
+        "op":"preferencesSet","key":"retentionDays","value":10,"idempotencyKey":"preference",
+    });
+    let preference_result = sidecar.ok(preference.clone());
+    let retained = preview_commit(&mut sidecar, 1, "738417289+1", "retained");
+    let retained_result = sidecar.ok(retained.clone());
+    let deleted = preview_commit(&mut sidecar, 2, "754837281+1", "deleted");
+    let deleted_result = sidecar.ok(deleted.clone());
+    let private = preview_commit(&mut sidecar, 3, "584321786+1", "private");
+    let mut private_result = sidecar.ok(private.clone());
+    let private_id = private_result
+        .as_object_mut()
+        .unwrap()
+        .remove("historyId")
+        .unwrap();
+    sidecar.ok(json!({"op":"shutdown"}));
+    assert!(sidecar.child.wait().unwrap().success());
+
+    let path = state.0.join("remya/launcher/calculator.sqlite3");
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch(
+        "ALTER TABLE receipts DROP COLUMN history_id;
+        PRAGMA user_version=1; PRAGMA journal_mode=WAL; PRAGMA secure_delete=OFF;",
+    )
+    .unwrap();
+    for (token, result) in [
+        ("retained", &retained_result),
+        ("deleted", &deleted_result),
+        ("private", &private_result),
+    ] {
+        db.execute(
+            "UPDATE receipts SET result=?1 WHERE token=?2",
+            [result.to_string(), token.to_owned()],
+        )
+        .unwrap();
+    }
+    for id in [&deleted_result["historyId"], &private_id] {
+        db.execute("DELETE FROM history WHERE id=?1", [id.as_str().unwrap()])
+            .unwrap();
+    }
+    drop(db);
+
+    let mut reopened = Sidecar::spawn(&state.0);
+    reopened.ok(json!({"op":"hello"}));
+    assert_eq!(reopened.ok(retained), retained_result);
+    assert_eq!(reopened.ok(preference), preference_result);
+    for request in [deleted, private] {
+        assert_eq!(
+            reopened.call(request)["error"]["code"],
+            "commit_result_unavailable"
+        );
+    }
+    let db = rusqlite::Connection::open(&path).unwrap();
+    let copies: u32 = db
+        .query_row(
+        "SELECT count(*) FROM receipts WHERE token IN ('retained','deleted','private') AND result != ''",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(copies, 0);
+    assert_database_excludes(&path, &[b"754837282", b"584321787"]);
 }
 
 #[test]
@@ -378,7 +549,7 @@ fn future_or_corrupt_storage_preserves_data_and_math() {
         let path = directory.join("calculator.sqlite3");
         if future_version {
             let db = rusqlite::Connection::open(&path).unwrap();
-            db.execute_batch("CREATE TABLE future_data(value TEXT); INSERT INTO future_data VALUES ('keep'); PRAGMA user_version=2;").unwrap();
+            db.execute_batch("CREATE TABLE future_data(value TEXT); INSERT INTO future_data VALUES ('keep'); PRAGMA user_version=3;").unwrap();
         } else {
             fs::write(&path, b"invalid SQLite file").unwrap();
         }
