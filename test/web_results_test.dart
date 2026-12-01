@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_launcher/features/launcher/markdown_link.dart';
 import 'package:remya_launcher/features/web/web_client.dart';
 import 'package:remya_launcher/features/web/web_results.dart';
 
@@ -31,6 +32,16 @@ const _history = WebResult(
 );
 
 void main() {
+  test('Markdown exports keep the page title literal and the URL intact', () {
+    expect(
+      markdownLink(
+        'Docs [v2]\n<tag> & *a* `b`',
+        'https://example.org/?x=1&copy;',
+      ),
+      r'[Docs \[v2\] \<tag\> \& \*a\* \`b\`](<https://example.org/?x=1&amp;copy;>)',
+    );
+  });
+
   testWidgets(
     'a typed query explains disabled history and keeps engine search',
     (tester) async {

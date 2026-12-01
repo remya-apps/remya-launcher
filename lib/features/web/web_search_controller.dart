@@ -8,6 +8,7 @@ import 'package:remya_ui/remya_ui.dart';
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
 import '../launcher/launcher_panel.dart';
+import '../launcher/markdown_link.dart';
 import 'web_client.dart';
 import 'web_results.dart';
 
@@ -319,14 +320,9 @@ class WebSearchController extends ChangeNotifier {
     notifyListeners();
     try {
       if (action == 'copy.url' || action == 'copy.markdown') {
-        final title = choice.title
-            .replaceAll(RegExp(r'[\r\n]'), ' ')
-            .replaceAll('\\', '\\\\')
-            .replaceAll('[', r'\[')
-            .replaceAll(']', r'\]');
         final text = action == 'copy.url'
             ? choice.url
-            : '[$title](<${choice.url.replaceAll('<', '%3C').replaceAll('>', '%3E')}>)';
+            : markdownLink(choice.title, choice.url);
         await Clipboard.setData(ClipboardData(text: text));
         status = action == 'copy.url' ? 'Copied URL.' : 'Copied Markdown link.';
         return;

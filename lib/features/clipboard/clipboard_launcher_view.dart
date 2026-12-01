@@ -429,21 +429,26 @@ extension _LauncherView on _ClipboardLauncherState {
         key: ValueKey(selected.id),
         child: FutureBuilder<ClipboardDetail>(
           future: _detail,
-          builder: (context, snapshot) => snapshot.hasError
-              ? const _Message('Preview unavailable.')
-              : ClipboardLivePreview(
-                  entry: selected,
-                  compact: compact,
-                  detail: snapshot.connectionState == .done
-                      ? snapshot.data
-                      : null,
-                  hints: hints,
-                  revealed: _revealed,
-                  onColor: _busy
-                      ? null
-                      : (value) =>
-                            _perform(() => _clipboardActions.pasteText(value)),
-                ),
+          builder: (context, snapshot) {
+            final detail = snapshot.connectionState == .done
+                ? snapshot.data
+                : null;
+            if (selected.kind == .command) _shownCommandPreview = detail?.text;
+            if (snapshot.hasError) {
+              return const _Message('Preview unavailable.');
+            }
+            return ClipboardLivePreview(
+              entry: selected,
+              compact: compact,
+              detail: detail,
+              hints: hints,
+              revealed: _revealed,
+              onColor: _busy
+                  ? null
+                  : (value) =>
+                        _perform(() => _clipboardActions.pasteText(value)),
+            );
+          },
         ),
       ),
     );

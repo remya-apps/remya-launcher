@@ -128,6 +128,8 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
       _scrollToSelection();
     },
     editText: _editText,
+    commandPreview: _shownCommandPreviewFor,
+    confirmCommand: _confirmCommand,
   );
   late final _calculator = CalculatorController(
     client: widget.calculatorClient,
@@ -216,6 +218,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
   List<ClipboardEntry> _entries = const [];
   Set<String>? _queryIds;
   Future<ClipboardDetail>? _detail;
+  String? _shownCommandPreview;
   _ClipboardFilter _filter = .all;
   LauncherScope _scope = .all;
   int _tileColumns = 6;
@@ -662,6 +665,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     if (_selectedId == entry?.id) return;
     _maskSecret(rebuild: false);
     _selectedId = entry?.id;
+    _shownCommandPreview = null;
     _detail = entry == null || entry.kind == .hidden
         ? null
         : widget.client.detail(entry.id);

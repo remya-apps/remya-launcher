@@ -1,8 +1,12 @@
 #include "launcher_window.h"
 
+#include <cerrno>
+#include <fcntl.h>
 #include <gtk-layer-shell.h>
 #include <initializer_list>
 #include <memory>
+#include <stdio.h>
+#include <unistd.h>
 
 namespace {
 
@@ -330,6 +334,14 @@ void save_file(GtkWindow *window, FlMethodCall *call, const gchar *filename) {
   fl_method_call_respond_success(call, value, nullptr);
 }
 
+bool publish_new_image(const char *staged, const char *destination) {
+  if (renameat2(AT_FDCWD, staged, AT_FDCWD, destination, RENAME_NOREPLACE) == 0)
+    return true;
+  if (errno != ENOSYS && errno != EINVAL && errno != EOPNOTSUPP)
+    return false;
+  return link(staged, destination) == 0;
+}
+
 void open_with(GtkWindow *window, FlMethodCall *call, const gchar *path) {
   g_autoptr(GFile) file = g_file_new_for_path(path);
   GtkWidget *dialog =
@@ -547,6 +559,22 @@ void window_method(FlMethodChannel *, FlMethodCall *call, gpointer data) {
   } else if (g_str_equal(method, "resolveAppIcon")) {
     resolve_app_icon(widget, call, args);
     return;
+  } else if (g_str_equal(method, "publishNewImage")) {
+    if (fl_value_get_type(args) != FL_VALUE_TYPE_LIST ||
+        fl_value_get_length(args) != 2 ||
+        fl_value_get_type(fl_value_get_list_value(args, 0)) != FL_VALUE_TYPE_STRING ||
+        fl_value_get_type(fl_value_get_list_value(args, 1)) != FL_VALUE_TYPE_STRING) {
+      fl_method_call_respond_error(call, "invalid-arguments",
+                                   "Expected staging and destination paths",
+                                   nullptr, nullptr);
+      return;
+    }
+    if (!publish_new_image(fl_value_get_string(fl_value_get_list_value(args, 0)),
+                           fl_value_get_string(fl_value_get_list_value(args, 1)))) {
+      fl_method_call_respond_error(call, "save-failed", g_strerror(errno),
+                                   nullptr, nullptr);
+      return;
+    }
   } else if (g_str_equal(method, "saveFile") ||
              g_str_equal(method, "openWith")) {
     if (fl_value_get_type(args) != FL_VALUE_TYPE_STRING) {

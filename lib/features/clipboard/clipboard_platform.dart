@@ -113,14 +113,86 @@ class ClipboardPlatform {
       'clipboard.${_imageExtension(mime)}',
     );
     if (path == null) return;
+    final destination = await FileSystemEntity.type(path, followLinks: false);
+    if (destination != .notFound &&
+        destination != .file &&
+        destination != .link) {
+      throw FileSystemException(
+        'Choose a regular file for the clipboard image.',
+        path,
+      );
+    }
     final parent = File(path).parent;
     final staging = await parent.createTemp('.remya-clipboard-');
     try {
       final output = await File('${staging.path}/image')
-          .writeAsBytes(bytes, flush: true);
-      await output.rename(path);
+          .create(exclusive: true);
+      // Keep the descriptor writable if the existing image is read-only.
+      final writer = await output.open(mode: .writeOnly);
+      try {
+        if (destination == .file) {
+          await _preserveImagePermissions(path, output);
+        } else if (destination == .link) {
+          await _makeImagePrivate(output);
+        }
+        await writer.writeFrom(bytes);
+        await writer.flush();
+      } finally {
+        await writer.close();
+      }
+      if (destination == .notFound) {
+        await _window.invokeMethod<void>('publishNewImage', [
+          output.path,
+          path,
+        ]);
+      } else {
+        await output.rename(path);
+      }
     } finally {
       await staging.delete(recursive: true);
+    }
+  }
+
+  static Future<void> _makeImagePrivate(File output) async {
+    const message = 'Could not make the clipboard image private.';
+    await _checked('chmod', ['--', '0600', output.path], message);
+    if ((await output.stat()).modeString() != 'rw-------') {
+      throw FileSystemException(message, output.path);
+    }
+  }
+
+  static Future<void> _preserveImagePermissions(
+    String path,
+    File output,
+  ) async {
+    const message = 'Could not preserve the saved clipboard image permissions.';
+    await _checked('cp', [
+      '--attributes-only',
+      '--preserve=mode,ownership',
+      '-PT',
+      '--',
+      path,
+      output.path,
+    ], message);
+    final result = await _run('stat', [
+      '--format=%u:%g:%a:%f',
+      '--',
+      path,
+      output.path,
+    ]);
+    final metadata = const LineSplitter().convert(result.stdout as String);
+    if (result.exitCode != 0 ||
+        metadata.length != 2 ||
+        metadata.first != metadata.last ||
+        await FileSystemEntity.type(output.path, followLinks: false) != .file) {
+      throw FileSystemException(message, path);
+    }
+    final mode = (await output.stat()).mode;
+    if (mode & 0xc00 != 0) {
+      await _checked('chmod', ['--', 'a-s', output.path], message);
+      if ((await output.stat()).mode & 0xc00 != 0) {
+        throw FileSystemException(message, path);
+      }
     }
   }
 
