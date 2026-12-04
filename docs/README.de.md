@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="../assets/icons/app_icon-full.svg" width="128" alt="Remya Launcher">
+  <img src="../assets/icons/app_icon-full.svg" width="128" alt="Symbol von Remy'a Launcher">
 </p>
 
-<h1 align="center">Remya Launcher</h1>
+<h1 align="center">Remy'a Launcher</h1>
 
 <h3 align="center">Ein Launcher und Zwischenablage-Manager im Material Design 3 Expressive für Hyprland</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.50.0">
-  <img src="https://img.shields.io/badge/Rust-2024-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
-  <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-4C1?style=flat-square" alt="License: PolyForm Noncommercial 1.0.0">
+  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
+  <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
 
 <p align="center">
@@ -23,120 +23,218 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
-> [!NOTE]
-> **0.1.0 Beta** für Hyprland unter Linux.
+Ein tastaturorientierter Desktop-Launcher und Zwischenablage-Manager für **Linux Hyprland**, gebaut mit **Flutter** und **Material Design 3 Expressive** und getragen von modularen **Rust**-Diensten. Er vereint Anwendungs- und Fensterwechsel, lokale Dateisuche, Browserverlauf und Lesezeichen, Zwischenablageverlauf, Berechnungen sowie die Suche nach Emoji und Symbolen in einem schnellen Overlay.
 
-Remy'a Launcher vereint das Starten von Apps, den Fensterwechsel, die lokale Suche, den Zwischenablageverlauf und Berechnungen in einem tastaturorientierten Panel mit Material Design 3 Expressive.
+<!-- Insert showcase hero video here (using GitHub assets, local video will not show in GitHub README). -->
 
-<p align="center">
-  <img src="../showcase/search.png" width="820" alt="App-, Datei- und Browserverlaufstreffer für dieselbe Suche">
-</p>
-
-## ✨ Funktionen
-
-- **Apps und Fenster** — Installierte Apps starten, zwischen geöffneten Hyprland-Fenstern wechseln, häufig genutzte Apps anheften und Desktop-Aktionen aus den Treffern aufrufen.
-- **Dateien** — Dateien nach Name, Pfad oder Inhalt suchen, direkt im Panel ansehen und öffnen, kopieren oder anheften.
-- **Web** — Lesezeichen und Verlauf der ausgewählten Firefox- und Chromium-basierten Profile durchsuchen. Auch Webadressen und direkte Websuchen sind möglich.
-- **Zwischenablageverlauf** — Kürzlich kopierte Texte, Bilder, Links, Dateien und Farben wiederverwenden und nützliche Einträge anheften. Als sensibel markierte Einträge bleiben vorübergehend im Arbeitsspeicher.
-- **Rechner** — Ausdrücke lokal auswerten und Einheiten, Zahlensysteme, Zeitzonen und chemische Größen umrechnen. Ergebnisse lassen sich kopieren und frühere Berechnungen erneut aufrufen.
-- **Zeichen** — Emojis in sieben Sprachen und mathematische, typografische und Währungssymbole suchen. Emoji-Varianten auswählen und Zeichen kopieren.
-
-<p align="center">
-  <img src="../showcase/files.png" width="820" alt="Dateiergebnisse mit einer Vorschau des ausgewählten Ordners">
-</p>
-
-Die Beispiele sind mit den Flutter-Vorschauen von Launcher gerendert. [Vorschaubilder neu erzeugen](../showcase/README.md).
+> [!WARNING]
+> Diese Software befindet sich derzeit in der **Beta** und kann Fehler oder Instabilität enthalten. Funktionen, Verhalten, CLI-Optionen und Konfigurationsschnittstellen werden noch verfeinert und können sich ändern.
 
 ## 🚀 Installation
 
-### Arch Linux (AUR)
+### 1a. Arch Linux über das AUR
 
-Das vorkompilierte Paket installiert automatisch eine kompatible Version von Remya Core. Das Quellpaket heißt `remya-launcher`.
+Das vorgefertigte Paket `remya-launcher-bin` mit dem bevorzugten AUR-Helfer installieren (oder mit `remya-launcher` aus dem Quelltext bauen). Dabei wird ein passendes Remya Core automatisch mitgezogen:
 
 ```bash
+# paru
 paru -S remya-launcher-bin
+
+# oder yay
+yay -S remya-launcher-bin
 ```
 
-### NixOS
+### 1b. NixOS x86_64 über ein Flake
 
-Launcher als Flake-Eingabe hinzufügen, `inputs.remya-launcher.nixosModules.default` in die Modulliste des Hosts aufnehmen und die Konfiguration neu bauen. Das Modul installiert Launcher und die passende Version von Remya Core `0.3.0`.
+Das Release-Flake zu den NixOS-Flake-Inputs hinzufügen.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.0/remya-launcher-0.1.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.1/remya-launcher-0.1.1-nix-x86_64.tar.gz";
 ```
 
-### Manuelle Archivinstallation (Arch Linux x86_64)
+`inputs.remya-launcher.nixosModules.default` zur `modules`-Liste des Systems hinzufügen und neu bauen. Das Modul installiert Launcher zusammen mit dem passenden Remya Core `0.3.0`.
 
-Zuerst [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) und die Laufzeitpakete installieren. Das Launcher-Archiv und `SHA256SUMS` aus dem [Release 0.1.0](https://github.com/remyhuang03/remya-launcher/releases/tag/v0.1.0) herunterladen und im Download-Verzeichnis die folgenden Befehle ausführen.
+### 1c. Manuelle Installation aus dem Release-Archiv (Arch Linux x86_64)
+
+Zuerst [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) und die Laufzeitabhängigkeiten installieren. Das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remyhuang03/remya-launcher/releases) herunterladen. Das Archiv prüfen und das mitgelieferte `tool/install.py` ausführen.
 
 ```bash
-sudo pacman -S --needed gtk3 gtk-layer-shell inter-font fontconfig ripgrep wl-clipboard
-sha256sum -c SHA256SUMS
-tar --zstd -xf remya_launcher-0.1.0-linux-x86_64.tar.zst
-cd remya_launcher-0.1.0-linux-x86_64
+# Laufzeitabhängigkeiten
+sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
+
+# Prüfsumme der Datei prüfen
+sha256sum -c SHA256SUMS --ignore-missing
+
+# Entpacken und installieren
+tar --zstd -xf remya_launcher-0.1.1-linux-x86_64.tar.zst
+cd remya_launcher-0.1.1-linux-x86_64
 python tool/install.py
 ```
 
+### 2. Hyprland-Konfiguration
+
+Die folgenden Tastenkürzel in die Hyprland-Lua-Konfiguration eintragen (zum Beispiel `~/.config/hypr/hyprland.lua`) und den Pfad der ausführbaren Datei an die Installation anpassen. Drücken und Loslassen der linken oder rechten Super-Taste schaltet Launcher um, und `Super+V` öffnet den Zwischenablageverlauf:
+
+```lua
+local launcher = '"$HOME/.local/bin/remya_launcher"'
+local toggle = hl.dsp.exec_cmd(launcher .. " --toggle")
+
+for _, key in ipairs({ "SUPER_L", "SUPER_R" }) do
+    hl.unbind("SUPER + " .. key)
+    hl.bind(key, toggle, { release = true, description = "Remya: Toggle launcher" })
+end
+
+hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
+    { description = "Remya: Open clipboard history" })
+```
+
+## ✨ Funktionen
+
+<p align="center">
+  <img src="../showcase/images/launcher-all.svg" alt="Einheitliche Suche von Remy'a Launcher" width="100%">
+</p>
+
+- **Einheitliche Relevanzsuche**: Ordnet installierte Anwendungen, offene Hyprland-Fenster, lokale Dateien sowie Browserverlauf und Lesezeichen in einer Liste. Die Form der Glyphe kennzeichnet die Art jedes Treffers.
+- **Apps und Fenster**: Startet Desktop-Anwendungen samt Desktop-Aktionen, wechselt zwischen offenen Hyprland-Fenstern, hält häufig genutzte Apps angeheftet und lernt aus Nutzungsgewohnheiten und Suchnähe.
+- **Material Design 3 Expressive**: Formen, Typografie, Tastaturhinweise und helle/dunkle Farbschemata, die über Remya Core in der gesamten Remya-Suite geteilt werden.
+- **Modulare Rust-Backends**: Dauerhafte Dienste halten die App-Indizierung und die Wayland-Zwischenablage sofort verfügbar, während die Sidecars für Dateien, Web und Rechner bei Bedarf starten.
+
+### Suchbereiche und Aktionen
+
+<table>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <img src="../showcase/images/launcher-files.svg" alt="Dateibereich mit eingebetteter Vorschau" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>Dateien</b>: Suche nach Name, Pfad oder Inhalt mit parallelen Verzeichnisdurchläufen, Symbolen aus dem Material Icon Theme und eingebetteten Vorschauen von Dateien und Ordnern</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-calculator.svg" alt="Rechnerbereich mit Einheitenumrechnung und Verlauf" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-web.svg" alt="Webbereich mit Browserverlauf und Suche" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Rechner</b>: Lokale Ausdrucksauswertung, Umrechnung von Einheiten und Zahlensystemen, Zeitzonen, chemische Größen und ein erneut abspielbarer Verlauf</sub></td>
+    <td align="center"><sub><b>Web</b>: Zusammengeführte, nach Häufigkeit und Aktualität sortierte Lesezeichen und Verläufe verbundener Firefox- und Chromium-basierter Profile, plus direkte Adressen und Websuche</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-characters.svg" alt="Zeichenbereich mit Emoji und Unicode-Symbolen" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-actions.svg" alt="Kontextaktionsmenü eines Treffers" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Zeichen</b>: Mehrsprachige Emoji-Suche in sieben Sprachen neben Unicode-Symbolen für Mathematik, Pfeile, Währungen und Typografie, mit Emoji-Varianten</sub></td>
+    <td align="center"><sub><b>Kontextaktionen</b>: Filterbare Aktionsmenüs zum Öffnen, Anzeigen, Kopieren von Pfaden, Ausführen im Terminal, Anheften oder in den Papierkorb Verschieben</sub></td>
+  </tr>
+</table>
+
+### Zwischenablageverlauf
+
+<p align="center">
+  <img src="../showcase/images/launcher-clipboard.svg" alt="Zwischenablageverlauf mit Kategorienfiltern und Vorschau" width="100%">
+</p>
+
+- **Viele Typen und Vorschauen**: Erfasst und zeigt Text, Code, Shell-Befehle, Bilder, Links, Dateilisten und Farben, mit Kategorienfiltern und angehefteten Einträgen.
+- **Speicherung mit Blick auf die Privatsphäre**: Lokale SQLite-Persistenz; Einträge, die Passwortmanager als sensibel markieren, bleiben nur vorübergehend im Arbeitsspeicher und werden nie auf die Platte geschrieben.
+
+### Einstellungen
+
+<p align="center">
+  <img src="../showcase/images/settings-clipboard.svg" alt="Einstellungen von Remy'a Launcher, Seite Zwischenablage" width="100%">
+</p>
+
+Ein eigenes Einstellungsfenster umfasst den Startmodus (bei Bedarf oder schneller vorgewärmter Start), die Aufbewahrung der Zwischenablage, die Sichtbarkeit von Anwendungen, verbundene Browserprofile, Einstellungen für Dateisuche und Vorschau, Emoji-Optionen und das gemeinsame Material-Design. Änderungen werden über Remya Core gespeichert und sofort angewendet.
+
 ## ⌨️ Entwicklung
 
-### Tech-Stack & Architektur
+### Technologiestapel und Architektur
 
-- **Frontend**: Flutter & Dart (über `.fvmrc` auf `3.50.0` fixiert) mit `material_ui` (Material Design 3 Expressive) und `flutter_svg`.
-  - `lib/app.dart` & `lib/main.dart`: Anwendungsaufbau, CLI-Flag-Verarbeitung (`--clipboard`, `--settings`, `--preview=...`) und Lizenzregistrierung.
-  - `lib/features/launcher/`: Launcher-Panel, Suchfeld, Bereichs-Chips, Ergebnis-/Pin-Zeilen, Tastenhinweise, Rechnerkarte, Dateivorschau und Aktionsmenü.
-  - `lib/features/clipboard/`: Live-Zwischenablage-Seite, Unix-Socket-Client, Typvorschauen und Zwischenablage-Aktionen.
-  - `lib/features/files/`: Dateinamen-, Pfad- und Inhaltssuche, Dateiaktionen, Vorschauen und Einstellungen.
-  - `lib/features/web/`: Web-Ergebnisse, Tastaturaktionen, Profileinstellungen und der Web-Sidecar-Client.
-  - `lib/features/preview/`: Interaktive Design-Beispiele aus wiederverwendbaren Steuerelementen.
-- **Backend**: Rust-Workspace (`edition = "2024"`, `resolver = "3"`) im Repository-Stammverzeichnis:
-  - `lib/src/rust/clipboard/`: Wayland-Zwischenablage-Daemon (`remya-launcher-clipboard`), SQLite-Persistenz und IPC-Server.
-  - `lib/src/rust/apps/`: Residenter Anwendungsindex, Paketabfragen und Hyprland-Fensteraktionen.
-  - `lib/src/rust/calculator/`: Lokale Auswertung, Vervollständigungen und Rechnerverlauf.
-  - `lib/src/rust/files/`: On-Demand-Files-Sidecar für Suche, Vorschauen, Aktionen und optionalen Verlauf.
-  - `lib/src/rust/web/`: On-Demand-Web-Sidecar mit Browser-Readern, privatem SQLite-Index und Browser-Dispatch.
-  - `lib/src/rust/core/`: Kern-Rust-Crate (reserviert für gemeinsame Launcher-Backend-Logik).
+- **Flutter**: Über FVM auf `3.50.0` festgelegt, zusammen mit Material Design 3 Expressive (`material_ui`) und den gemeinsamen Steuerelementen und der Typografie von `remya_ui`.
+- **Rust**: Edition `2024`, als Cargo-Workspace im Wurzelverzeichnis des Repositories verwaltet, mit `rust-toolchain.toml`.
+- **Sidecars und Dienste**: Native Rust-Binärdateien sprechen mit Flutter über lokale Unix-Sockets und strukturiertes stdio-IPC; `remya-launcher-clipboard` und `remya-launcher-apps` laufen als dauerhafte systemd-Benutzerdienste, während `calculator`, `files` und `web` bei Bedarf starten.
+- **Wayland**: Nativer GTK-Runner, dynamisch gegen `gtk-layer-shell` gelinkt, für das schwebende Overlay, die IME-Behandlung und das undekorierte Fenster `--settings`.
+- **Core-Anbindung**: Verbindet sich über Sitzungs-D-Bus (`top.remya.Core1`) mit `remya-core`, über die Pakete `remya_client` und `remya_ui`, für gemeinsame Designs, Schriften und atomares Speichern der App-Einstellungen.
 
-### Voraussetzungen & Einrichtung
+```
+┌────────────────────────────────────────────────────────┐
+│                   Flutter UI Layer                     │
+│  - MD3 Expressive launcher overlay & scope views       │
+│  - Inline previews, action menus & --settings window   │
+└───────────────────────────▲────────────────────────────┘
+                            │ Unix sockets / stdio IPC
+┌───────────────────────────▼────────────────────────────┐
+│                    Rust Workspace                      │
+│  - core: Shared search relevance ranking model         │
+│  - apps & clipboard: Resident index & Wayland watcher  │
+│  - files, web & calculator: On-demand sidecars         │
+└───────────────────────────▲────────────────────────────┘
+                            │ D-Bus (top.remya.Core1)
+┌───────────────────────────▼────────────────────────────┐
+│                   Remya Core (remyad)                  │
+│  - Shared theme tokens, fonts & app preferences        │
+└────────────────────────────────────────────────────────┘
+```
 
-Platzieren Sie den Remya-Core-Checkout neben diesem Repository als `../remya-core`, damit Flutter `remya_client` und `remya_ui` auflösen kann. Installieren Sie GTK 3, `gtk-layer-shell`, CMake, Ninja, Clang, Python 3, `inter-font`, FVM und die in `rust-toolchain.toml` definierte Rust-Toolchain. Die Inhaltssuche in Files nutzt `ripgrep`, und „Datei kopieren“ verwendet unter Wayland `wl-copy` aus `wl-clipboard`.
+- **Verzeichnisstruktur**:
+  - `lib/main.dart` und `lib/app.dart`: Start der Anwendung, Auswerten der CLI-Flags und Zusammensetzung des Wurzel-Widgets.
+  - `lib/features/`: Nach Funktionen gegliederte Flutter-Oberfläche, Zustand und Controller (`launcher`, `apps`, `windows`, `files`, `web`, `clipboard`, `calculator`, `emoji`, `preview`).
+  - `lib/src/rust/`: Modulare Rust-Crates (`core`, `apps`, `clipboard`, `calculator`, `files`, `web`).
+  - `linux/`: Nativer GTK- / `gtk-layer-shell`-Runner und Metadaten für die Desktop-Paketierung.
+  - `packaging/aur/`: AUR-Paketrezepte für Arch Linux.
+  - `showcase/`: Generator für die adaptiven SVG-Bilder der README; siehe [showcase/README.md](../showcase/README.md).
+  - `tool/install.py`: Hilfsskript für die XDG-Installation und den systemd-Benutzerdienst.
+
+### Voraussetzungen und Einrichtung
+
+- FVM mit dem in [`.fvmrc`](../.fvmrc) festgelegten Flutter-SDK
+- Rust-Werkzeugkette (Edition `2024`), verwaltet über `rustup`
+- Während der Entwicklung ein benachbarter Checkout `../remya-core`, der `packages/remya_client` und `packages/remya_ui` bereitstellt (kompilierte Release-Pakete brauchen keinen benachbarten Quelltext-Checkout)
+- **Remya Core** zur Laufzeit installiert und aktiviert (stellt `dbus-1/services/top.remya.Core1.service` und `top.remya.core.service` bereit)
+- Laufzeit- und native Bauabhängigkeiten unter Arch Linux:
+
+| Abhängigkeit                                                                          | Zweck                                                                    |
+|:------------------------------------------------------------------------------------- |:------------------------------------------------------------------------ |
+| `gtk3`, `gtk-layer-shell`, `wayland`, `libxkbcommon`, `fontconfig`                    | Wayland-Layer-Shell-Overlay, GTK-Runner, Eingabe und Schriftauflösung    |
+| `ripgrep`                                                                             | Inhaltssuche im Dateibereich                                             |
+| `wl-clipboard`                                                                        | Kopieren in die Wayland-Zwischenablage für Datei- und Textaktionen       |
+| `clang`, `cmake`, `ninja`, `python`                                                   | Bau des nativen Linux-Runners und Installationswerkzeuge                 |
+| `inter-font`, `ttf-jetbrains-mono`, `noto-fonts-emoji`, `noto-fonts-cjk` *(optional)* | Standardschriften für Oberfläche, Monospace, Emoji und CJK               |
 
 ```bash
 fvm install
 fvm flutter pub get --enforce-lockfile
-fvm flutter run -d linux
 ```
 
-Um eine Design-Vorschau aus einem Debug-Build zu prüfen:
+### Prüfung und lokale Installation
 
 ```bash
-build/linux/x64/debug/bundle/remya_launcher --preview=files
-```
-
-### Validierung & lokale Installation
-
-Formatierung, statische Analyse, Tests sowie sequenzielle Debug- und Release-Builds ausführen:
-
-```bash
+# Dart-Formatierung, statische Analyse und Tests
 fvm dart format --output=none --set-exit-if-changed lib test
 fvm flutter analyze
 fvm flutter test
 python -m unittest tool.test_install
+
+# Rust-Formatierung, Lints und Tests
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
+
+# Linux-Debug-Build (Debug- und Release-Builds nacheinander ausführen)
 fvm flutter build linux --debug
+
+# Release-Build und Installation in die lokalen XDG-Verzeichnisse
 fvm flutter build linux --release
-```
-
-Installieren Sie das Release-Bundle, den Desktop-Eintrag sowie die systemd-Benutzereinheiten `top.remya.launcher.clipboard.service` und `top.remya.launcher.apps.service` unter `$XDG_DATA_HOME`. Rechner, Files und Web laufen bei Bedarf (On-Demand).
-
-```bash
 python tool/install.py
-~/.local/bin/remya_launcher --clipboard
 ```
-
-Siehe [Tastenkürzel für Hyprland](../README.md#hyprland-shortcuts).
 
 ## 📜 Lizenz
 
-Remya Launcher steht unter der [PolyForm Noncommercial License 1.0.0](../LICENSE). Material Symbols und Hinweise zu Drittanbietern befinden sich in `assets/licenses/`.
+Dieses Projekt steht unter der [PolyForm Noncommercial License 1.0.0](../LICENSE). Hinweise zu Drittanbietern liegen in `assets/licenses/`.

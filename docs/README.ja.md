@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="../assets/icons/app_icon-full.svg" width="128" alt="Remya Launcher">
+  <img src="../assets/icons/app_icon-full.svg" width="128" alt="Remy'a Launcher のアイコン">
 </p>
 
-<h1 align="center">Remya Launcher</h1>
+<h1 align="center">Remy'a Launcher</h1>
 
 <h3 align="center">Hyprland 向けの Material Design 3 Expressive ランチャー＆クリップボードマネージャー</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.50.0">
-  <img src="https://img.shields.io/badge/Rust-2024-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
-  <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-4C1?style=flat-square" alt="License: PolyForm Noncommercial 1.0.0">
+  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
+  <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
 
 <p align="center">
@@ -23,120 +23,218 @@
   <strong>日本語</strong>
 </p>
 
-> [!NOTE]
-> Linux の Hyprland 向け **0.1.0 ベータ版**。
+**Linux Hyprland** 向けの、キーボード操作を第一とするデスクトップランチャー兼クリップボードマネージャーです。**Flutter** と **Material Design 3 Expressive** で作られ、モジュール化された **Rust** サービスが支えます。アプリケーションとウィンドウの切り替え、ローカルファイル検索、ブラウザーの履歴とブックマーク、クリップボード履歴、計算、絵文字と記号の検索を、1 つの速いオーバーレイパネルにまとめます。
 
-Remy'a Launcher は、アプリの起動、ウィンドウの切り替え、ローカル検索、クリップボード履歴、計算を、キーボード操作に適した 1 つのパネルにまとめたランチャーです。UI には Material Design 3 Expressive を採用しています。
+<!-- Insert showcase hero video here (using GitHub assets, local video will not show in GitHub README). -->
 
-<p align="center">
-  <img src="../showcase/search.png" width="820" alt="アプリ、ファイル、ブラウザー履歴をまとめて検索した結果">
-</p>
-
-## ✨ 機能
-
-- **アプリとウィンドウ** — インストール済みのアプリを起動し、Hyprland で開いているウィンドウを切り替えます。よく使うアプリをピン留めし、検索結果からデスクトップアクションを実行できます。
-- **ファイル** — ファイル名、パス、内容で検索できます。パネル内でファイルをプレビューし、開く、コピーする、ピン留めするなどの操作ができます。
-- **Web** — 選択した Firefox または Chromium 系ブラウザーのプロファイルから、ブックマークや閲覧履歴を検索できます。入力した URL を開いたり、直接 Web 検索したりすることもできます。
-- **クリップボード履歴** — 最近コピーしたテキスト、画像、リンク、ファイル、色を検索して再利用し、よく使う項目をピン留めできます。機密としてマークされた項目は一時的にメモリに保持されます。
-- **計算機** — 式をローカルで評価し、単位、基数、タイムゾーン、化学量を変換できます。結果のコピーや過去の計算の呼び出しにも対応します。
-- **文字** — 7 言語で絵文字を検索できるほか、数学、通貨、組版の記号も探せます。絵文字のバリエーションを選択し、文字をコピーできます。
-
-<p align="center">
-  <img src="../showcase/files.png" width="820" alt="選択したフォルダーのプレビューを表示するファイル検索結果">
-</p>
-
-展示画像は Launcher の Flutter プレビューから生成しています。[画像の再生成](../showcase/README.md)。
+> [!WARNING]
+> このソフトウェアは現在 **ベータ** であり、不具合や不安定さがある場合があります。機能、挙動、CLI オプション、設定インターフェースはなお調整中で、変更されることがあります。
 
 ## 🚀 インストール
 
-### Arch Linux (AUR)
+### 1a. AUR から Arch Linux へインストール
 
-ビルド済みパッケージをインストールすると、互換性のある Remya Core が自動的に導入されます。ソースパッケージ名は `remya-launcher` です。
+お好みの AUR ヘルパーでビルド済みパッケージ `remya-launcher-bin` をインストールします（ソースからビルドする場合は `remya-launcher`）。互換性のある Remya Core は自動的に取り込まれます。
 
 ```bash
+# paru
 paru -S remya-launcher-bin
+
+# または yay
+yay -S remya-launcher-bin
 ```
 
-### NixOS
+### 1b. flake から NixOS x86_64 へインストール
 
-Launcher を flake の入力に追加し、ホストのモジュール一覧に `inputs.remya-launcher.nixosModules.default` を含めて再ビルドします。モジュールは Launcher と対応する Remya Core `0.3.0` を導入します。
+リリース用 flake を NixOS flake の inputs に追加します。
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.0/remya-launcher-0.1.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.1/remya-launcher-0.1.1-nix-x86_64.tar.gz";
 ```
 
-### アーカイブから手動でインストール（Arch Linux x86_64）
+`inputs.remya-launcher.nixosModules.default` をシステムの `modules` リストに追加して再ビルドします。このモジュールは、対応する Remya Core `0.3.0` と一緒に Launcher をインストールします。
 
-先に [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) と実行時の依存パッケージをインストールします。[0.1.0 のリリース](https://github.com/remyhuang03/remya-launcher/releases/tag/v0.1.0)から Launcher のアーカイブと `SHA256SUMS` をダウンロードし、そのディレクトリで次のコマンドを実行します。
+### 1c. リリースアーカイブからの手動インストール（Arch Linux x86_64）
+
+先に [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) と実行時依存関係をインストールします。[Releases](https://github.com/remyhuang03/remya-launcher/releases) から Linux x86_64 のリリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証してから、同梱の `tool/install.py` を実行します。
 
 ```bash
-sudo pacman -S --needed gtk3 gtk-layer-shell inter-font fontconfig ripgrep wl-clipboard
-sha256sum -c SHA256SUMS
-tar --zstd -xf remya_launcher-0.1.0-linux-x86_64.tar.zst
-cd remya_launcher-0.1.0-linux-x86_64
+# 実行時依存関係
+sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
+
+# ファイルのチェックサムを検証
+sha256sum -c SHA256SUMS --ignore-missing
+
+# 展開してインストール
+tar --zstd -xf remya_launcher-0.1.1-linux-x86_64.tar.zst
+cd remya_launcher-0.1.1-linux-x86_64
 python tool/install.py
 ```
+
+### 2. Hyprland の設定
+
+次のキーバインドを Hyprland の Lua 設定（例: `~/.config/hypr/hyprland.lua`）に追加し、実行ファイルのパスをインストール先に合わせて調整します。左右どちらかの Super キーを押して離すと Launcher が切り替わり、`Super+V` でクリップボード履歴が開きます。
+
+```lua
+local launcher = '"$HOME/.local/bin/remya_launcher"'
+local toggle = hl.dsp.exec_cmd(launcher .. " --toggle")
+
+for _, key in ipairs({ "SUPER_L", "SUPER_R" }) do
+    hl.unbind("SUPER + " .. key)
+    hl.bind(key, toggle, { release = true, description = "Remya: Toggle launcher" })
+end
+
+hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
+    { description = "Remya: Open clipboard history" })
+```
+
+## ✨ 機能
+
+<p align="center">
+  <img src="../showcase/images/launcher-all.svg" alt="Remy'a Launcher の統合検索" width="100%">
+</p>
+
+- **統合関連度検索**: インストール済みアプリケーション、開いている Hyprland ウィンドウ、ローカルファイル、ブラウザーの履歴とブックマークを 1 つのリストに並べ、結果の種類ごとに形の違うグリフで区別します。
+- **アプリとウィンドウ**: デスクトップアクション付きでデスクトップアプリケーションを起動し、開いている Hyprland ウィンドウを切り替え、よく使うアプリをピン留めし、使用習慣とクエリとの親和から学習します。
+- **Material Design 3 Expressive**: 形状、タイポグラフィ、キーボードヒント、ライト/ダークの配色を、Remya Core を通じて Remya スイート全体で共有します。
+- **モジュール化された Rust バックエンド**: 常駐サービスがアプリの索引と Wayland クリップボードの取得を即座に保ち、ファイル、ウェブ、計算機のサイドカーは必要時に起動します。
+
+### 検索スコープとアクション
+
+<table>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <img src="../showcase/images/launcher-files.svg" alt="インラインプレビュー付きのファイルスコープ" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>ファイル</b>: 名前、パス、内容で検索し、ディレクトリを並列に走査し、Material Icon Theme のアイコンと、ファイルおよびフォルダーのインラインプレビューを表示します</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-calculator.svg" alt="単位変換と履歴付きの計算機スコープ" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-web.svg" alt="ブラウザー履歴と検索付きのウェブスコープ" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>計算機</b>: ローカルでの式の評価、単位と基数の変換、タイムゾーン、化学量、再生できる履歴</sub></td>
+    <td align="center"><sub><b>ウェブ</b>: 接続した Firefox と Chromium ベースのプロファイルのブックマークと履歴を、使用頻度と新しさでまとめて並べ、URL を直接開く操作とウェブ検索にも対応します</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-characters.svg" alt="絵文字と Unicode 記号付きの文字スコープ" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-actions.svg" alt="結果のコンテキストアクションメニュー" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>文字</b>: 7 言語の多言語絵文字検索に加え、数学、矢印、通貨、組版向けの Unicode 記号と、絵文字のバリエーション</sub></td>
+    <td align="center"><sub><b>コンテキストアクション</b>: 開く、表示する、パスをコピーする、ターミナルで実行する、ピン留めする、ゴミ箱へ移すための、絞り込みできるアクションメニュー</sub></td>
+  </tr>
+</table>
+
+### クリップボード履歴
+
+<p align="center">
+  <img src="../showcase/images/launcher-clipboard.svg" alt="カテゴリフィルターとプレビュー付きのクリップボード履歴" width="100%">
+</p>
+
+- **豊富な種類とプレビュー**: テキスト、コード、シェルコマンド、画像、リンク、ファイル一覧、色を取得してプレビューし、カテゴリフィルターとピン留めした項目を備えます。
+- **プライバシーに配慮した保存**: ローカルの SQLite に永続化します。パスワードマネージャーが機密と印を付けた項目はメモリに一時的に保持するだけで、ディスクには書き込みません。
+
+### 設定
+
+<p align="center">
+  <img src="../showcase/images/settings-clipboard.svg" alt="Remy'a Launcher の設定、クリップボードのページ" width="100%">
+</p>
+
+専用の設定ウィンドウでは、起動モード（必要時の起動、または高速な事前起動）、クリップボードの保持方針、アプリケーションの表示、接続したブラウザープロファイル、ファイル検索とプレビューの設定、絵文字のオプション、共有の Material テーマを扱います。変更は Remya Core を通じて保存され、すぐに適用されます。
 
 ## ⌨️ 開発
 
 ### 技術スタックとアーキテクチャ
 
-- **フロントエンド**：Flutter & Dart（`.fvmrc` で `3.50.0` に固定）、`material_ui`（Material Design 3 Expressive）、`flutter_svg`。
-  - `lib/app.dart` ＆ `lib/main.dart`：アプリケーション構成、CLI フラグ処理（`--clipboard`、`--settings`、`--preview=...`）、ライセンス登録。
-  - `lib/features/launcher/`：ランチャーパネル、検索フィールド、スコープチップ、結果／ピン留め行、キーキャップヒント、計算カード、ファイルプレビュー、アクションメニュー。
-  - `lib/features/clipboard/`：ライブクリップボードページ、Unix ソケットクライアント、種別プレビュー、クリップボードアクション。
-  - `lib/features/files/`：ファイル名・パス・内容検索、ファイルアクション、プレビュー、設定。
-  - `lib/features/web/`：Web 検索結果、キーボードアクション、プロファイル設定、Web サイドカークライアント。
-  - `lib/features/preview/`：再利用可能なコントロールから組み立てられたインタラクティブデザイン例。
-- **バックエンド**：リポジトリルートの Rust（`edition = "2024"`、`resolver = "3"`）ワークスペース：
-  - `lib/src/rust/clipboard/`：Wayland クリップボードウォッチャーデーモン（`remya-launcher-clipboard`）、SQLite 永続化、IPC サーバー。
-  - `lib/src/rust/apps/`：常駐アプリケーションインデックス、パッケージ検索、Hyprland ウィンドウアクション。
-  - `lib/src/rust/calculator/`：ローカル評価、補完、電卓履歴。
-  - `lib/src/rust/files/`：検索、プレビュー、アクション、オプトイン履歴を担うオンデマンドの Files サイドカー。
-  - `lib/src/rust/web/`：ブラウザリーダー、プライベート SQLite インデックス、ブラウザ起動ディスパッチを備えたオンデマンド Web サイドカー。
-  - `lib/src/rust/core/`：コア Rust クレート（共有ランチャーバックエンドロジック用に予約）。
+- **Flutter**: FVM で `3.50.0` に固定し、Material Design 3 Expressive（`material_ui`）と、共有の `remya_ui` コントロールおよびタイポグラフィを組み合わせます。
+- **Rust**: `2024` edition。リポジトリルートの Cargo ワークスペースとして管理し、`rust-toolchain.toml` を使います。
+- **サイドカーとサービス**: ネイティブの Rust バイナリは、ローカルの Unix ソケットと構造化された stdio IPC で Flutter と通信します。`remya-launcher-clipboard` と `remya-launcher-apps` は常駐の systemd ユーザーサービスとして動き、`calculator`、`files`、`web` は必要時に起動します。
+- **Wayland**: ネイティブの GTK ランナーを `gtk-layer-shell` に動的リンクし、浮遊オーバーレイ、IME 処理、装飾のない `--settings` ウィンドウを担います。
+- **Core との統合**: `remya_client` と `remya_ui` パッケージを通じ、セッション D-Bus（`top.remya.Core1`）で `remya-core` に接続し、共有テーマ、フォント、アプリ設定のアトミックな永続化を使います。
+
+```
+┌────────────────────────────────────────────────────────┐
+│                   Flutter UI Layer                     │
+│  - MD3 Expressive launcher overlay & scope views       │
+│  - Inline previews, action menus & --settings window   │
+└───────────────────────────▲────────────────────────────┘
+                            │ Unix sockets / stdio IPC
+┌───────────────────────────▼────────────────────────────┐
+│                    Rust Workspace                      │
+│  - core: Shared search relevance ranking model         │
+│  - apps & clipboard: Resident index & Wayland watcher  │
+│  - files, web & calculator: On-demand sidecars         │
+└───────────────────────────▲────────────────────────────┘
+                            │ D-Bus (top.remya.Core1)
+┌───────────────────────────▼────────────────────────────┐
+│                   Remya Core (remyad)                  │
+│  - Shared theme tokens, fonts & app preferences        │
+└────────────────────────────────────────────────────────┘
+```
+
+- **ディレクトリ構成**:
+  - `lib/main.dart` と `lib/app.dart`: アプリケーションの起動、CLI フラグの解析、ルートウィジェットの組み立て。
+  - `lib/features/`: 機能ごとの Flutter UI、状態、コントローラー（`launcher`、`apps`、`windows`、`files`、`web`、`clipboard`、`calculator`、`emoji`、`preview`）。
+  - `lib/src/rust/`: モジュール化された Rust クレート（`core`、`apps`、`clipboard`、`calculator`、`files`、`web`）。
+  - `linux/`: ネイティブの GTK / `gtk-layer-shell` ランナーとデスクトップ向けパッケージのメタデータ。
+  - `packaging/aur/`: Arch Linux の AUR パッケージレシピ。
+  - `showcase/`: README 用の適応 SVG 画像ジェネレーター。詳しくは [showcase/README.md](../showcase/README.md)。
+  - `tool/install.py`: XDG インストールと systemd ユーザーサービスのための補助スクリプト。
 
 ### 前提条件とセットアップ
 
-Flutter が `remya_client` と `remya_ui` を解決できるよう、このリポジトリと並べて `../remya-core` として Remya Core のチェックアウトを配置してください。GTK 3、`gtk-layer-shell`、CMake、Ninja、Clang、Python 3、`inter-font`、FVM、および `rust-toolchain.toml` で指定された Rust ツールチェーンをインストールしてください。Files の内容検索には `ripgrep`、Wayland でのファイルコピーには `wl-clipboard` の `wl-copy` を使用します。
+- [`.fvmrc`](../.fvmrc) で Flutter SDK を固定した FVM
+- `rustup` で管理する Rust ツールチェーン（`2024` edition）
+- 開発中は、`packages/remya_client` と `packages/remya_ui` を提供する兄弟チェックアウト `../remya-core`（コンパイル済みのリリースバンドルに兄弟のソースチェックアウトは不要）
+- 実行時にインストールされ有効化された **Remya Core**（`dbus-1/services/top.remya.Core1.service` と `top.remya.core.service` を提供）
+- Arch Linux の実行時依存関係とネイティブビルド依存関係:
+
+| 依存関係                                                                              | 用途                                                                 |
+|:------------------------------------------------------------------------------------- |:-------------------------------------------------------------------- |
+| `gtk3`, `gtk-layer-shell`, `wayland`, `libxkbcommon`, `fontconfig`                    | Wayland layer-shell のオーバーレイ、GTK ランナー、入力、フォント解決 |
+| `ripgrep`                                                                             | ファイルスコープでのファイル内容検索                                 |
+| `wl-clipboard`                                                                        | ファイルとテキストの操作で使う Wayland クリップボードへのコピー      |
+| `clang`, `cmake`, `ninja`, `python`                                                   | ネイティブ Linux ランナーのビルドとインストール用ツール              |
+| `inter-font`, `ttf-jetbrains-mono`, `noto-fonts-emoji`, `noto-fonts-cjk` *(任意)*     | 既定の表示、等幅、絵文字、CJK フォント                               |
 
 ```bash
 fvm install
 fvm flutter pub get --enforce-lockfile
-fvm flutter run -d linux
-```
-
-デバッグビルドからデザインプレビューを確認するには：
-
-```bash
-build/linux/x64/debug/bundle/remya_launcher --preview=files
 ```
 
 ### 検証とローカルインストール
 
-フォーマット、静的解析、テスト、および Debug/Release ビルドを順次実行します：
-
 ```bash
+# Dart の整形、静的解析、テスト
 fvm dart format --output=none --set-exit-if-changed lib test
 fvm flutter analyze
 fvm flutter test
 python -m unittest tool.test_install
+
+# Rust の整形、リント、テスト
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
+
+# Linux の debug ビルド（debug と release のビルドは順番に行う）
 fvm flutter build linux --debug
+
+# Release ビルドとローカルの XDG ディレクトリへのインストール
 fvm flutter build linux --release
-```
-
-リリースバンドル、デスクトップエントリ、および `top.remya.launcher.clipboard.service` と `top.remya.launcher.apps.service` systemd ユーザーユニットを `$XDG_DATA_HOME` 配下にインストールします。Calculator、Files、Web はオンデマンドで実行されます。
-
-```bash
 python tool/install.py
-~/.local/bin/remya_launcher --clipboard
 ```
-
-[Hyprland のキーバインド設定](../README.md#hyprland-shortcuts)を参照してください。
 
 ## 📜 ライセンス
 
-Remya Launcher は [PolyForm Noncommercial License 1.0.0](../LICENSE) の下でライセンスされています。Material Symbols およびサードパーティのライセンス表記は `assets/licenses/` に含まれています。
+このプロジェクトは [PolyForm Noncommercial License 1.0.0](../LICENSE) の下で公開しています。サードパーティの表記は `assets/licenses/` にあります。

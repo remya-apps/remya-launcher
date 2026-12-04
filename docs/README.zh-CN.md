@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="../assets/icons/app_icon-full.svg" width="128" alt="Remya Launcher">
+  <img src="../assets/icons/app_icon-full.svg" width="128" alt="Remy'a Launcher 图标">
 </p>
 
-<h1 align="center">Remya Launcher</h1>
+<h1 align="center">Remy'a Launcher</h1>
 
 <h3 align="center">适用于 Hyprland 的 Material Design 3 Expressive 启动器与剪贴板管理器</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.50.0">
-  <img src="https://img.shields.io/badge/Rust-2024-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
-  <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-4C1?style=flat-square" alt="License: PolyForm Noncommercial 1.0.0">
+  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
+  <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
 
 <p align="center">
@@ -23,120 +23,218 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
-> [!NOTE]
-> 适用于 Linux 上 Hyprland 的 **0.1.0 beta** 版。
+面向 **Linux Hyprland** 的键盘优先桌面启动器与剪贴板管理器，使用 **Flutter** 和 **Material Design 3 Expressive** 构建，并由模块化的 **Rust** 服务支撑。它把应用与窗口切换、本地文件搜索、浏览器历史和书签、剪贴板历史、计算，以及表情符号和符号查找，收进一个快速的悬浮面板。
 
-Remy'a Launcher 将应用启动、窗口切换、本地搜索、剪贴板历史和计算整合在一个采用 Material Design 3 Expressive 的键盘优先面板中。
+<!-- Insert showcase hero video here (using GitHub assets, local video will not show in GitHub README). -->
 
-<p align="center">
-  <img src="../showcase/search.png" width="820" alt="一次搜索同时显示应用、文件和浏览历史结果">
-</p>
-
-## ✨ 功能特性
-
-- **应用与窗口** — 启动已安装的应用并在打开的 Hyprland 窗口之间切换。固定常用应用，直接从搜索结果访问桌面操作。
-- **文件** — 按名称、路径或内容查找文件。在面板内预览文件，并执行打开、复制、固定等操作。
-- **网页** — 搜索你选择连接的 Firefox 和 Chromium 系浏览器配置文件中的书签和历史记录。直接打开输入的网址或搜索网页。
-- **剪贴板历史** — 查找和复用最近复制的文本、图片、链接、文件和颜色。支持固定常用条目。标记为敏感的内容仅暂存于内存中。
-- **计算器** — 在本地计算表达式，转换单位、进制、时区和化学量。支持复制结果与查看计算历史。
-- **字符** — 以七种语言搜索表情符号，并查找数学、货币和排版符号。可选择表情变体并复制字符。
-
-<p align="center">
-  <img src="../showcase/files.png" width="820" alt="文件搜索结果和所选文件夹的预览">
-</p>
-
-展示图由 Launcher 的 Flutter 预览渲染。[重新生成展示图](../showcase/README.md)。
+> [!WARNING]
+> 本软件目前处于 **Beta**，可能存在缺陷或不稳定。功能、行为、CLI 选项和配置接口仍在打磨，并可能发生变化。
 
 ## 🚀 安装
 
-### Arch Linux（AUR）
+### 1a. 通过 AUR 在 Arch Linux 上安装
 
-安装预编译包时会自动安装兼容的 Remya Core。源码包名为 `remya-launcher`。
+使用你惯用的 AUR 助手安装预编译包 `remya-launcher-bin`（或用 `remya-launcher` 从源码构建）。安装时会自动拉取兼容的 Remya Core：
 
 ```bash
+# paru
 paru -S remya-launcher-bin
+
+# 或 yay
+yay -S remya-launcher-bin
 ```
 
-### NixOS
+### 1b. 通过 flake 在 NixOS x86_64 上安装
 
-将 Launcher 添加为 flake 输入，把 `inputs.remya-launcher.nixosModules.default` 加入主机的模块列表并重新构建。模块会同时安装 Launcher 和配套的 Remya Core `0.3.0`。
+把发布用的 flake 加入 NixOS flake 输入。
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.0/remya-launcher-0.1.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.1/remya-launcher-0.1.1-nix-x86_64.tar.gz";
 ```
 
-### 手动安装归档包（Arch Linux x86_64）
+把 `inputs.remya-launcher.nixosModules.default` 加入系统的 `modules` 列表并重新构建。该模块会连同配套的 Remya Core `0.3.0` 一起安装 Launcher。
 
-先安装 [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) 和运行依赖。从 [0.1.0 发布页](https://github.com/remyhuang03/remya-launcher/releases/tag/v0.1.0) 下载 Launcher 归档包和 `SHA256SUMS`，在下载目录运行以下命令。
+### 1c. 从发布归档手动安装（Arch Linux x86_64）
+
+请先安装 [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) 和运行时依赖。从 [Releases](https://github.com/remyhuang03/remya-launcher/releases) 下载 Linux x86_64 发布归档和 `SHA256SUMS`。校验归档后运行随包提供的 `tool/install.py`。
 
 ```bash
-sudo pacman -S --needed gtk3 gtk-layer-shell inter-font fontconfig ripgrep wl-clipboard
-sha256sum -c SHA256SUMS
-tar --zstd -xf remya_launcher-0.1.0-linux-x86_64.tar.zst
-cd remya_launcher-0.1.0-linux-x86_64
+# 运行时依赖
+sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
+
+# 校验文件校验和
+sha256sum -c SHA256SUMS --ignore-missing
+
+# 解压并安装
+tar --zstd -xf remya_launcher-0.1.1-linux-x86_64.tar.zst
+cd remya_launcher-0.1.1-linux-x86_64
 python tool/install.py
 ```
+
+### 2. Hyprland 配置
+
+把下列快捷键加入 Hyprland 的 Lua 配置（例如 `~/.config/hypr/hyprland.lua`），并按实际安装位置调整可执行文件路径。按下并松开左或右 Super 键即可开关 Launcher，`Super+V` 打开剪贴板历史：
+
+```lua
+local launcher = '"$HOME/.local/bin/remya_launcher"'
+local toggle = hl.dsp.exec_cmd(launcher .. " --toggle")
+
+for _, key in ipairs({ "SUPER_L", "SUPER_R" }) do
+    hl.unbind("SUPER + " .. key)
+    hl.bind(key, toggle, { release = true, description = "Remya: Toggle launcher" })
+end
+
+hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
+    { description = "Remya: Open clipboard history" })
+```
+
+## ✨ 功能特性
+
+<p align="center">
+  <img src="../showcase/images/launcher-all.svg" alt="Remy'a Launcher 统一搜索" width="100%">
+</p>
+
+- **统一相关度搜索**：把已安装应用、打开的 Hyprland 窗口、本地文件，以及浏览器历史和书签排进同一个列表，并用不同形状的字形区分每类结果。
+- **应用与窗口**：启动带桌面操作的桌面应用，在打开的 Hyprland 窗口之间切换，固定常用应用，并从使用习惯和查询关联中学习。
+- **Material Design 3 Expressive**：形状、排版、键盘提示，以及浅色/深色方案，通过 Remya Core 在整个 Remya 套件中共用。
+- **模块化 Rust 后端**：常驻服务让应用索引和 Wayland 剪贴板捕获保持即时；文件、网页和计算器伴生进程按需运行。
+
+### 搜索范围与操作
+
+<table>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <img src="../showcase/images/launcher-files.svg" alt="带内联预览的文件范围" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>文件</b>：按名称、路径或内容搜索，并行遍历目录，使用 Material Icon Theme 图标，并内联预览文件和文件夹</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-calculator.svg" alt="带单位换算和历史的计算器范围" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-web.svg" alt="带浏览器历史和搜索的网页范围" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>计算器</b>：本地表达式求值，单位和进制换算，时区，化学量，以及可回放的历史</sub></td>
+    <td align="center"><sub><b>网页</b>：合并已连接的 Firefox 和基于 Chromium 的配置文件中的书签与历史，按使用频率和新近度排序，并支持直接打开网址和网页搜索</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-characters.svg" alt="带表情符号和 Unicode 符号的字符范围" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-actions.svg" alt="结果的上下文操作菜单" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>字符</b>：以七种语言搜索表情符号，并查找数学、箭头、货币和排版用的 Unicode 符号，支持表情变体</sub></td>
+    <td align="center"><sub><b>上下文操作</b>：可筛选的操作菜单，用于打开、在文件管理器中显示、复制路径、在终端中运行、固定或移到回收站</sub></td>
+  </tr>
+</table>
+
+### 剪贴板历史
+
+<p align="center">
+  <img src="../showcase/images/launcher-clipboard.svg" alt="带分类筛选和预览的剪贴板历史" width="100%">
+</p>
+
+- **丰富类型与预览**：捕获并预览文本、代码、shell 命令、图片、链接、文件列表和颜色，带分类筛选和固定条目。
+- **注重隐私的存储**：以本地 SQLite 持久化；密码管理器标记为敏感的条目只临时留在内存中，不会写入磁盘。
+
+### 设置
+
+<p align="center">
+  <img src="../showcase/images/settings-clipboard.svg" alt="Remy'a Launcher 设置中的剪贴板页面" width="100%">
+</p>
+
+独立的设置窗口涵盖启动方式（按需启动或快速预热启动）、剪贴板保留策略、应用可见性、已连接的浏览器配置文件、文件搜索和预览偏好、表情选项，以及共用的 Material 主题。更改通过 Remya Core 保存并立即生效。
 
 ## ⌨️ 开发
 
 ### 技术栈与架构
 
-- **前端**：Flutter & Dart（通过 `.fvmrc` 固定为 `3.50.0`），使用 `material_ui`（Material Design 3 Expressive）与 `flutter_svg`。
-  - `lib/app.dart` 与 `lib/main.dart`：应用装配、CLI 参数处理（`--clipboard`、`--settings`、`--preview=...`）及许可证注册。
-  - `lib/features/launcher/`：启动器面板、搜索框、范围 chip、结果/置顶行、键帽提示、计算卡片、文件预览与操作菜单。
-  - `lib/features/clipboard/`：实时剪贴板页面、Unix 套接字客户端、类型预览与剪贴板操作。
-  - `lib/features/files/`：文件名、路径与文件内容搜索、文件操作、预览与设置。
-  - `lib/features/web/`：Web 搜索结果、键盘操作、配置设置与 Web 伴生进程客户端。
-  - `lib/features/preview/`：基于可复用控件组装的交互式设计示例。
-- **后端**：位于仓库根目录的 Rust（`edition = "2024"`，`resolver = "3"`）工作区：
-  - `lib/src/rust/clipboard/`：Wayland 剪贴板监听守护进程（`remya-launcher-clipboard`）、SQLite 持久化与 IPC 服务。
-  - `lib/src/rust/apps/`：常驻应用索引、软件包查询与 Hyprland 窗口操作。
-  - `lib/src/rust/calculator/`：本地求值、补全与计算器历史记录。
-  - `lib/src/rust/files/`：按需启动的 Files 伴生进程，提供搜索、预览、操作与按需启用的历史记录。
-  - `lib/src/rust/web/`：按需启动的 Web 伴生进程，包含浏览器读取器、私有 SQLite 索引与浏览器分发。
-  - `lib/src/rust/core/`：核心 Rust crate（预留用于共享启动器后端逻辑）。
+- **Flutter**：通过 FVM 固定为 `3.50.0`，配合 Material Design 3 Expressive（`material_ui`），以及共用的 `remya_ui` 控件和排版。
+- **Rust**：`2024` edition，在仓库根目录以 Cargo 工作区管理，工具链由 `rust-toolchain.toml` 指定。
+- **伴生进程与服务**：原生 Rust 二进制通过本地 Unix 套接字和结构化 stdio IPC 与 Flutter 通信；`remya-launcher-clipboard` 和 `remya-launcher-apps` 作为常驻 systemd 用户服务运行，`calculator`、`files` 和 `web` 按需启动。
+- **Wayland**：原生 GTK 运行器动态链接 `gtk-layer-shell`，用于悬浮面板、输入法处理，以及无装饰的 `--settings` 窗口。
+- **Core 集成**：通过 `remya_client` 和 `remya_ui` 软件包，经会话 D-Bus（`top.remya.Core1`）连接 `remya-core`，共用主题、字体，并以原子方式持久化应用偏好。
+
+```
+┌────────────────────────────────────────────────────────┐
+│                   Flutter UI Layer                     │
+│  - MD3 Expressive launcher overlay & scope views       │
+│  - Inline previews, action menus & --settings window   │
+└───────────────────────────▲────────────────────────────┘
+                            │ Unix sockets / stdio IPC
+┌───────────────────────────▼────────────────────────────┐
+│                    Rust Workspace                      │
+│  - core: Shared search relevance ranking model         │
+│  - apps & clipboard: Resident index & Wayland watcher  │
+│  - files, web & calculator: On-demand sidecars         │
+└───────────────────────────▲────────────────────────────┘
+                            │ D-Bus (top.remya.Core1)
+┌───────────────────────────▼────────────────────────────┐
+│                   Remya Core (remyad)                  │
+│  - Shared theme tokens, fonts & app preferences        │
+└────────────────────────────────────────────────────────┘
+```
+
+- **目录结构**：
+  - `lib/main.dart` 与 `lib/app.dart`：应用启动、CLI 标志解析，以及根组件组装。
+  - `lib/features/`：按功能划分的 Flutter 界面、状态和控制器（`launcher`、`apps`、`windows`、`files`、`web`、`clipboard`、`calculator`、`emoji`、`preview`）。
+  - `lib/src/rust/`：模块化 Rust crate（`core`、`apps`、`clipboard`、`calculator`、`files`、`web`）。
+  - `linux/`：原生 GTK / `gtk-layer-shell` 运行器与桌面打包元数据。
+  - `packaging/aur/`：Arch Linux AUR 打包配方。
+  - `showcase/`：README 自适应 SVG 图片生成器；参见 [showcase/README.md](../showcase/README.md)。
+  - `tool/install.py`：XDG 安装与 systemd 用户服务辅助脚本。
 
 ### 前置依赖与环境配置
 
-请将 Remya Core 仓库检出并放置在本仓库同级目录 `../remya-core`，以便 Flutter 解析 `remya_client` 与 `remya_ui`。请确保系统已安装 GTK 3、`gtk-layer-shell`、CMake、Ninja、Clang、Python 3、`inter-font`、FVM 以及 `rust-toolchain.toml` 指定的 Rust 工具链。Files 内容搜索依赖 `ripgrep`，Wayland 下的复制文件功能依赖 `wl-clipboard` 中的 `wl-copy`。
+- 已安装 FVM，且 Flutter SDK 由 [`.fvmrc`](../.fvmrc) 固定
+- 通过 `rustup` 管理的 Rust 工具链（`2024` edition）
+- 开发时在同级目录检出 `../remya-core`，以提供 `packages/remya_client` 和 `packages/remya_ui`（已编译的发布包不需要同级源码检出）
+- 运行时已安装并启用 **Remya Core**（提供 `dbus-1/services/top.remya.Core1.service` 和 `top.remya.core.service`）
+- Arch Linux 运行时与原生构建依赖：
+
+| 依赖                                                                                  | 用途                                       |
+|:------------------------------------------------------------------------------------- |:------------------------------------------ |
+| `gtk3`, `gtk-layer-shell`, `wayland`, `libxkbcommon`, `fontconfig`                    | Wayland layer-shell 悬浮层、GTK 运行器、输入与字体解析 |
+| `ripgrep`                                                                             | 文件范围中的文件内容搜索                   |
+| `wl-clipboard`                                                                        | 文件和文本操作所用的 Wayland 剪贴板复制    |
+| `clang`, `cmake`, `ninja`, `python`                                                   | 原生 Linux 运行器的构建与安装工具          |
+| `inter-font`, `ttf-jetbrains-mono`, `noto-fonts-emoji`, `noto-fonts-cjk` *(可选)*     | 默认的界面、等宽、表情和 CJK 字体          |
 
 ```bash
 fvm install
 fvm flutter pub get --enforce-lockfile
-fvm flutter run -d linux
-```
-
-从 Debug 构建产物启动设计预览：
-
-```bash
-build/linux/x64/debug/bundle/remya_launcher --preview=files
 ```
 
 ### 验证与本地安装
 
-依次运行格式化检查、静态分析、测试以及 Debug/Release 构建：
-
 ```bash
+# Dart 格式化、静态分析和测试
 fvm dart format --output=none --set-exit-if-changed lib test
 fvm flutter analyze
 fvm flutter test
 python -m unittest tool.test_install
+
+# Rust 格式化、lint 和测试
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
+
+# Linux debug 构建（debug 与 release 构建需依次进行）
 fvm flutter build linux --debug
+
+# Release 构建并安装到本地 XDG 目录
 fvm flutter build linux --release
-```
-
-将 Release 包、桌面入口文件以及 `top.remya.launcher.clipboard.service` 和 `top.remya.launcher.apps.service` systemd 用户单元安装至 `$XDG_DATA_HOME`。Calculator、Files 与 Web 按需运行。
-
-```bash
 python tool/install.py
-~/.local/bin/remya_launcher --clipboard
 ```
-
-参阅 [Hyprland 快捷键配置](../README.md#hyprland-shortcuts)。
 
 ## 📜 许可证
 
-Remya Launcher 采用 [PolyForm Noncommercial License 1.0.0](../LICENSE) 许可协议。Material Symbols 与第三方声明位于 `assets/licenses/`。
+本项目以 [PolyForm Noncommercial License 1.0.0](../LICENSE) 发布。第三方声明位于 `assets/licenses/`。

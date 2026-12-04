@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="../assets/icons/app_icon-full.svg" width="128" alt="Remya Launcher">
+  <img src="../assets/icons/app_icon-full.svg" width="128" alt="Icono de Remy'a Launcher">
 </p>
 
-<h1 align="center">Remya Launcher</h1>
+<h1 align="center">Remy'a Launcher</h1>
 
 <h3 align="center">Un lanzador y gestor de portapapeles con Material Design 3 Expressive para Hyprland</h3>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.50.0">
-  <img src="https://img.shields.io/badge/Rust-2024-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024">
-  <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-4C1?style=flat-square" alt="License: PolyForm Noncommercial 1.0.0">
+  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
+  <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
 
 <p align="center">
@@ -23,120 +23,218 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
-> [!NOTE]
-> **0.1.0 beta** para Hyprland en Linux.
+Un lanzador de escritorio y gestor de portapapeles pensado para el teclado, para **Linux Hyprland**, creado con **Flutter** y **Material Design 3 Expressive**, y respaldado por servicios modulares en **Rust**. Reúne el cambio de aplicaciones y ventanas, la búsqueda local de archivos, el historial y los marcadores del navegador, el historial del portapapeles, el cálculo y la búsqueda de emoji y símbolos en un único panel flotante y rápido.
 
-Remy'a Launcher reúne el inicio de aplicaciones, el cambio de ventanas, la búsqueda local, el historial del portapapeles y los cálculos en un único panel pensado para el teclado y creado con Material Design 3 Expressive.
+<!-- Insert showcase hero video here (using GitHub assets, local video will not show in GitHub README). -->
 
-<p align="center">
-  <img src="../showcase/search.png" width="820" alt="Resultados de aplicaciones, archivos e historial de navegación en una misma búsqueda">
-</p>
-
-## ✨ Características
-
-- **Aplicaciones y ventanas** — Abre aplicaciones instaladas y cambia entre ventanas de Hyprland. Fija las aplicaciones que más usas y accede a las acciones de escritorio desde los resultados.
-- **Archivos** — Busca por nombre, ruta o contenido. Previsualiza archivos en el panel y ábrelos, cópialos o fíjalos.
-- **Web** — Busca marcadores e historial de los perfiles de Firefox y de navegadores basados en Chromium que elijas conectar. Abre una dirección o busca directamente en la web.
-- **Historial del portapapeles** — Recupera textos, imágenes, enlaces, archivos y colores que hayas copiado, y fija las entradas que quieras conservar. Las entradas marcadas como sensibles se guardan temporalmente en memoria.
-- **Calculadora** — Evalúa expresiones localmente y convierte unidades, bases numéricas, zonas horarias y cantidades químicas. Copia resultados y recupera cálculos anteriores.
-- **Caracteres** — Busca emoji en siete idiomas y encuentra símbolos matemáticos, monetarios y tipográficos. Elige variantes de emoji y copia caracteres.
-
-<p align="center">
-  <img src="../showcase/files.png" width="820" alt="Resultados de archivos con una vista previa de la carpeta seleccionada">
-</p>
-
-Los ejemplos se generan con las vistas previas de Flutter de Launcher. [Volver a generar las imágenes](../showcase/README.md).
+> [!WARNING]
+> Este software está actualmente en **Beta** y puede contener fallos o inestabilidad. Las funciones, el comportamiento, las opciones de la CLI y las interfaces de configuración siguen afinándose y pueden cambiar.
 
 ## 🚀 Instalación
 
-### Arch Linux (AUR)
+### 1a. Arch Linux mediante AUR
 
-El paquete precompilado instala automáticamente una versión compatible de Remya Core. El paquete de código fuente está disponible como `remya-launcher`.
+Instala el paquete precompilado `remya-launcher-bin` (o compílalo desde el código con `remya-launcher`) con el asistente de AUR que prefieras. Incorpora automáticamente un Remya Core compatible:
 
 ```bash
+# paru
 paru -S remya-launcher-bin
+
+# o yay
+yay -S remya-launcher-bin
 ```
 
-### NixOS
+### 1b. NixOS x86_64 mediante flake
 
-Añade Launcher como entrada del flake, incorpora `inputs.remya-launcher.nixosModules.default` a la lista de módulos del equipo y vuelve a compilar la configuración. El módulo instala Launcher y su versión correspondiente de Remya Core `0.3.0`.
+Añade el flake de la versión publicada a las entradas del flake de NixOS.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.0/remya-launcher-0.1.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.1/remya-launcher-0.1.1-nix-x86_64.tar.gz";
 ```
 
-### Instalación manual desde el archivo (Arch Linux x86_64)
+Añade `inputs.remya-launcher.nixosModules.default` a la lista `modules` del sistema y reconstruye. El módulo instala Launcher junto con su Remya Core correspondiente `0.3.0`.
 
-Instala primero [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) y los paquetes de ejecución. Descarga el archivo de Launcher y `SHA256SUMS` de la [versión 0.1.0](https://github.com/remyhuang03/remya-launcher/releases/tag/v0.1.0) y ejecuta estos comandos en el directorio de descargas.
+### 1c. Instalación manual desde el archivo de la versión (Arch Linux x86_64)
+
+Instala primero [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) y las dependencias de ejecución. Descarga el archivo de la versión para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remyhuang03/remya-launcher/releases). Verifica el archivo y ejecuta el `tool/install.py` incluido.
 
 ```bash
-sudo pacman -S --needed gtk3 gtk-layer-shell inter-font fontconfig ripgrep wl-clipboard
-sha256sum -c SHA256SUMS
-tar --zstd -xf remya_launcher-0.1.0-linux-x86_64.tar.zst
-cd remya_launcher-0.1.0-linux-x86_64
+# Dependencias de ejecución
+sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
+
+# Verificar la suma de comprobación
+sha256sum -c SHA256SUMS --ignore-missing
+
+# Extraer e instalar
+tar --zstd -xf remya_launcher-0.1.1-linux-x86_64.tar.zst
+cd remya_launcher-0.1.1-linux-x86_64
 python tool/install.py
 ```
 
+### 2. Configuración de Hyprland
+
+Añade los siguientes atajos a la configuración Lua de Hyprland (por ejemplo, `~/.config/hypr/hyprland.lua`) y ajusta la ruta del ejecutable según tu instalación. Pulsar y soltar la tecla Super izquierda o derecha alterna Launcher, y `Super+V` abre el historial del portapapeles:
+
+```lua
+local launcher = '"$HOME/.local/bin/remya_launcher"'
+local toggle = hl.dsp.exec_cmd(launcher .. " --toggle")
+
+for _, key in ipairs({ "SUPER_L", "SUPER_R" }) do
+    hl.unbind("SUPER + " .. key)
+    hl.bind(key, toggle, { release = true, description = "Remya: Toggle launcher" })
+end
+
+hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
+    { description = "Remya: Open clipboard history" })
+```
+
+## ✨ Características
+
+<p align="center">
+  <img src="../showcase/images/launcher-all.svg" alt="Búsqueda unificada de Remy'a Launcher" width="100%">
+</p>
+
+- **Búsqueda unificada por relevancia**: Ordena en una sola lista las aplicaciones instaladas, las ventanas abiertas de Hyprland, los archivos locales y el historial y los marcadores del navegador, con glifos de forma distinta para cada tipo de resultado.
+- **Aplicaciones y ventanas**: Lanza aplicaciones de escritorio con sus acciones, cambia entre ventanas abiertas de Hyprland, mantiene fijas las aplicaciones frecuentes y aprende de los hábitos de uso y de la afinidad con la consulta.
+- **Material Design 3 Expressive**: Formas, tipografía, indicaciones de teclado y esquemas de color claro/oscuro compartidos en toda la suite Remya a través de Remya Core.
+- **Backends modulares en Rust**: Los servicios residentes hacen inmediatas la indexación de aplicaciones y la captura del portapapeles de Wayland, mientras que los procesos auxiliares de archivos, web y calculadora arrancan bajo demanda.
+
+### Ámbitos de búsqueda y acciones
+
+<table>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <img src="../showcase/images/launcher-files.svg" alt="Ámbito de archivos con vista previa en línea" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>Archivos</b>: Búsqueda por nombre, ruta o contenido con recorridos de directorios en paralelo, iconos de Material Icon Theme y vistas previas en línea de archivos y carpetas</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-calculator.svg" alt="Ámbito de calculadora con conversiones de unidades e historial" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-web.svg" alt="Ámbito web con historial del navegador y búsqueda" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Calculadora</b>: Evaluación local de expresiones, conversiones de unidades y de base numérica, zonas horarias, cantidades químicas e historial que se puede reproducir</sub></td>
+    <td align="center"><sub><b>Web</b>: Marcadores e historial unidos de los perfiles conectados de Firefox y basados en Chromium, ordenados por frecuencia y recencia, además de direcciones directas y búsqueda web</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-characters.svg" alt="Ámbito de caracteres con emoji y símbolos Unicode" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/launcher-actions.svg" alt="Menú de acciones contextuales de un resultado" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Caracteres</b>: Búsqueda de emoji en siete idiomas junto a símbolos Unicode de matemáticas, flechas, monedas y tipografía, con variantes de emoji</sub></td>
+    <td align="center"><sub><b>Acciones contextuales</b>: Menús de acciones filtrables para abrir, mostrar, copiar rutas, ejecutar en una terminal, fijar o enviar a la papelera</sub></td>
+  </tr>
+</table>
+
+### Historial del portapapeles
+
+<p align="center">
+  <img src="../showcase/images/launcher-clipboard.svg" alt="Historial del portapapeles con filtros por categoría y vista previa" width="100%">
+</p>
+
+- **Tipos variados y vistas previas**: Captura y muestra texto, código, órdenes de shell, imágenes, enlaces, listas de archivos y colores, con filtros por categoría y entradas fijadas.
+- **Almacenamiento respetuoso con la privacidad**: Persistencia local en SQLite; los elementos que los gestores de contraseñas marcan como sensibles se conservan solo temporalmente en memoria y nunca se escriben en disco.
+
+### Ajustes
+
+<p align="center">
+  <img src="../showcase/images/settings-clipboard.svg" alt="Ajustes de Remy'a Launcher, página Portapapeles" width="100%">
+</p>
+
+Una ventana de ajustes propia cubre el modo de arranque (bajo demanda o arranque rápido precalentado), la política de retención del portapapeles, la visibilidad de las aplicaciones, los perfiles de navegador conectados, las preferencias de búsqueda y vista previa de archivos, las opciones de emoji y el tema Material compartido. Los cambios se guardan a través de Remya Core y se aplican de inmediato.
+
 ## ⌨️ Desarrollo
 
-### Stack tecnológico y arquitectura
+### Pila tecnológica y arquitectura
 
-- **Frontend**: Flutter y Dart (fijado mediante `.fvmrc` a `3.50.0`) con `material_ui` (Material Design 3 Expressive) y `flutter_svg`.
-  - `lib/app.dart` y `lib/main.dart`: composición de la aplicación, manejo de opciones CLI (`--clipboard`, `--settings`, `--preview=...`) y registro de licencias.
-  - `lib/features/launcher/`: panel del lanzador, campo de búsqueda, chips de ámbito, filas de resultados y fijados, indicaciones de teclas, tarjeta de calculadora, vista previa de archivos y menú de acciones.
-  - `lib/features/clipboard/`: página del portapapeles en vivo, cliente de socket Unix, vistas previas por tipo y acciones del portapapeles.
-  - `lib/features/files/`: búsqueda por nombre de archivo, ruta y contenido, acciones de archivo, vistas previas y ajustes.
-  - `lib/features/web/`: resultados web, acciones de teclado, configuración de perfiles y el cliente sidecar de Web.
-  - `lib/features/preview/`: ejemplos interactivos de diseño ensamblados con controles reutilizables.
-- **Backend**: espacio de trabajo Rust (`edition = "2024"`, `resolver = "3"`) en la raíz del repositorio:
-  - `lib/src/rust/clipboard/`: demonio observador de portapapeles Wayland (`remya-launcher-clipboard`), persistencia SQLite y servidor IPC.
-  - `lib/src/rust/apps/`: índice residente de aplicaciones, consultas de paquetes y acciones de ventanas en Hyprland.
-  - `lib/src/rust/calculator/`: evaluación local, autocompletado e historial de la calculadora.
-  - `lib/src/rust/files/`: sidecar de Files bajo demanda para búsqueda, vistas previas, acciones e historial opcional.
-  - `lib/src/rust/web/`: sidecar de Web bajo demanda con lectores de navegadores, índice SQLite privado y envío al navegador.
-  - `lib/src/rust/core/`: crate principal de Rust (reservado para lógica compartida del backend del lanzador).
+- **Flutter**: Fijado en `3.50.0` mediante FVM, junto con Material Design 3 Expressive (`material_ui`) y los controles y la tipografía compartidos de `remya_ui`.
+- **Rust**: Edición `2024`, gestionado como un espacio de trabajo de Cargo en la raíz del repositorio mediante `rust-toolchain.toml`.
+- **Procesos auxiliares y servicios**: Los binarios nativos de Rust se comunican con Flutter por sockets Unix locales e IPC estructurado por stdio; `remya-launcher-clipboard` y `remya-launcher-apps` se ejecutan como servicios de usuario de systemd residentes, mientras que `calculator`, `files` y `web` se lanzan bajo demanda.
+- **Wayland**: Ejecutor nativo de GTK enlazado dinámicamente con `gtk-layer-shell` para el panel flotante, el manejo del IME y la ventana sin decoración `--settings`.
+- **Integración con Core**: Se conecta a `remya-core` por el D-Bus de sesión (`top.remya.Core1`) mediante los paquetes `remya_client` y `remya_ui`, para temas, fuentes y la persistencia atómica de las preferencias de la aplicación.
 
-### Requisitos previos y configuración
+```
+┌────────────────────────────────────────────────────────┐
+│                   Flutter UI Layer                     │
+│  - MD3 Expressive launcher overlay & scope views       │
+│  - Inline previews, action menus & --settings window   │
+└───────────────────────────▲────────────────────────────┘
+                            │ Unix sockets / stdio IPC
+┌───────────────────────────▼────────────────────────────┐
+│                    Rust Workspace                      │
+│  - core: Shared search relevance ranking model         │
+│  - apps & clipboard: Resident index & Wayland watcher  │
+│  - files, web & calculator: On-demand sidecars         │
+└───────────────────────────▲────────────────────────────┘
+                            │ D-Bus (top.remya.Core1)
+┌───────────────────────────▼────────────────────────────┐
+│                   Remya Core (remyad)                  │
+│  - Shared theme tokens, fonts & app preferences        │
+└────────────────────────────────────────────────────────┘
+```
 
-Coloca el repositorio clonado de Remya Core junto a este repositorio como `../remya-core` para que Flutter pueda resolver `remya_client` y `remya_ui`. Instala GTK 3, `gtk-layer-shell`, CMake, Ninja, Clang, Python 3, `inter-font`, FVM y el toolchain de Rust indicado en `rust-toolchain.toml`. La búsqueda de contenido en Files usa `ripgrep`, y copiar archivos usa `wl-copy` de `wl-clipboard` en Wayland.
+- **Estructura de directorios**:
+  - `lib/main.dart` y `lib/app.dart`: Arranque de la aplicación, análisis de las opciones de la CLI y composición del widget raíz.
+  - `lib/features/`: Interfaz, estado y controladores de Flutter organizados por función (`launcher`, `apps`, `windows`, `files`, `web`, `clipboard`, `calculator`, `emoji`, `preview`).
+  - `lib/src/rust/`: Crates modulares de Rust (`core`, `apps`, `clipboard`, `calculator`, `files`, `web`).
+  - `linux/`: Ejecutor nativo de GTK / `gtk-layer-shell` y metadatos del empaquetado de escritorio.
+  - `packaging/aur/`: Recetas de empaquetado AUR para Arch Linux.
+  - `showcase/`: Generador de las imágenes SVG adaptativas de la README; consulta [showcase/README.md](../showcase/README.md).
+  - `tool/install.py`: Script de ayuda para la instalación XDG y el servicio de usuario de systemd.
+
+### Requisitos y preparación
+
+- FVM con el SDK de Flutter fijado en [`.fvmrc`](../.fvmrc)
+- Cadena de herramientas de Rust (edición `2024`) gestionada con `rustup`
+- Durante el desarrollo, un checkout hermano `../remya-core` que aporte `packages/remya_client` y `packages/remya_ui` (los paquetes de release ya compilados no necesitan un checkout hermano del código)
+- **Remya Core** instalado y activado en tiempo de ejecución (aporta `dbus-1/services/top.remya.Core1.service` y `top.remya.core.service`)
+- Dependencias de ejecución y de compilación nativa en Arch Linux:
+
+| Dependencia                                                                           | Finalidad                                                                      |
+|:------------------------------------------------------------------------------------- |:------------------------------------------------------------------------------ |
+| `gtk3`, `gtk-layer-shell`, `wayland`, `libxkbcommon`, `fontconfig`                    | Superposición layer-shell de Wayland, ejecutor GTK, entrada y resolución de fuentes |
+| `ripgrep`                                                                             | Búsqueda de contenido en el ámbito de archivos                                 |
+| `wl-clipboard`                                                                        | Copia al portapapeles de Wayland para acciones de archivos y texto             |
+| `clang`, `cmake`, `ninja`, `python`                                                   | Compilación del ejecutor nativo de Linux y herramientas de instalación         |
+| `inter-font`, `ttf-jetbrains-mono`, `noto-fonts-emoji`, `noto-fonts-cjk` *(opcional)* | Fuentes predeterminadas de interfaz, monoespaciada, emoji y CJK                |
 
 ```bash
 fvm install
 fvm flutter pub get --enforce-lockfile
-fvm flutter run -d linux
-```
-
-Para inspeccionar una vista previa de diseño desde una compilación debug:
-
-```bash
-build/linux/x64/debug/bundle/remya_launcher --preview=files
 ```
 
 ### Validación e instalación local
 
-Ejecuta formateo, análisis estático, pruebas y compilaciones debug y release secuenciales:
-
 ```bash
+# Formato de Dart, análisis estático y pruebas
 fvm dart format --output=none --set-exit-if-changed lib test
 fvm flutter analyze
 fvm flutter test
 python -m unittest tool.test_install
+
+# Formato de Rust, lints y pruebas
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
+
+# Compilación de depuración para Linux (mantén secuenciales las compilaciones debug y release)
 fvm flutter build linux --debug
+
+# Compilación de release e instalación en los directorios XDG locales
 fvm flutter build linux --release
-```
-
-Instala el paquete release, el acceso directo de escritorio y las unidades de usuario de systemd `top.remya.launcher.clipboard.service` y `top.remya.launcher.apps.service` bajo `$XDG_DATA_HOME`. Calculator, Files y Web se ejecutan bajo demanda.
-
-```bash
 python tool/install.py
-~/.local/bin/remya_launcher --clipboard
 ```
-
-Consulta los [atajos de Hyprland](../README.md#hyprland-shortcuts).
 
 ## 📜 Licencia
 
-Remya Launcher está licenciado bajo la [PolyForm Noncommercial License 1.0.0](../LICENSE). Los iconos Material Symbols y avisos de terceros se encuentran en `assets/licenses/`.
+Este proyecto se publica bajo la [PolyForm Noncommercial License 1.0.0](../LICENSE). Los avisos de terceros están en `assets/licenses/`.
