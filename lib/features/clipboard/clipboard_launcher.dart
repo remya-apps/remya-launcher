@@ -15,7 +15,6 @@ import '../emoji/emoji_recents.dart';
 import '../emoji/emoji_results.dart';
 import '../emoji/emoji_search.dart';
 import '../emoji/emoji_settings.dart';
-import '../emoji/symbol_catalog.dart';
 import '../files/files_actions_menu.dart';
 import '../files/files_client.dart';
 import '../files/files_controller.dart';
@@ -65,6 +64,7 @@ class ClipboardLauncher extends StatefulWidget {
     this.filesClient,
     this.filesPreferences,
     this.loadEmojiCatalog = EmojiCatalog.load,
+    this.loadSymbolCatalog = EmojiCatalog.loadSymbols,
     this.loadEmojiPreferences,
     this.emojiRecents,
     super.key,
@@ -81,6 +81,7 @@ class ClipboardLauncher extends StatefulWidget {
   final FilesClient? filesClient;
   final FilesPreferences? filesPreferences;
   final Future<EmojiCatalog> Function() loadEmojiCatalog;
+  final Future<EmojiCatalog> Function() loadSymbolCatalog;
   final Future<EmojiPreferences> Function()? loadEmojiPreferences;
   final EmojiRecents? emojiRecents;
 
@@ -190,6 +191,8 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
   int _emojiRevision = 0;
   Future<EmojiCatalog>? _emojiLoad;
   EmojiCatalog? _emojiCatalog;
+  Future<EmojiCatalog>? _symbolLoad;
+  EmojiCatalog? _symbolCatalog;
   List<EmojiResult> _emojiResults = const [];
   int _emojiSelection = 0;
   bool _emojiLoading = false;

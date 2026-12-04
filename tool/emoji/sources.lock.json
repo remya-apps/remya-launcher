@@ -6,6 +6,13 @@
     "sha256": "8f3735cda1f92a779d78af67cf86066bb1f07143dc22f2ac29394d9bc57ab21a",
     "license": "Unicode-3.0"
   },
+  "unicodeData": {
+    "version": "18.0.0",
+    "url": "https://www.unicode.org/Public/18.0.0/ucd/UnicodeData.txt",
+    "file": "UnicodeData.txt",
+    "sha256": "0736451de439ae7baf1425136617da495e09ee5afbe6e394374db7009ea08950",
+    "license": "Unicode-3.0"
+  },
   "unicodeLicense": {
     "url": "https://www.unicode.org/license.txt",
     "file": "unicode-license.txt",

@@ -49,12 +49,27 @@ the official data.
 
 ## Symbols
 
-The small, separate Symbols catalog in
-`lib/features/emoji/symbol_catalog.dart` uses character names and code
-points from [UnicodeData.txt, Unicode 18.0.0](https://www.unicode.org/Public/18.0.0/ucd/UnicodeData.txt).
-The exact source hash is pinned in
-[symbols-source.lock.json](symbols-source.lock.json). The data is covered by
-Unicode License v3, included in `assets/emoji/THIRD_PARTY_NOTICES.txt`.
-Categories and aliases are locally curated. Run
-`python tool/emoji/check_symbols.py` when editing this list to check the
-official names, duplicate code points, and separation from Emoji.
+`build.py` also generates `assets/emoji/symbols.json` in the same schema
+as the Emoji catalog. The launcher loads it through `EmojiCatalog.loadSymbols`,
+so Symbols use the same multilingual ranking, Latin folding, typo tolerance
+and code-point lookup as Emoji.
+
+- [symbols.json](symbols.json) lists ordered groups of inclusive code-point
+  ranges and curated aliases for each locale. A character joins the first
+  group whose range covers it. Browse order follows groups, then ranges, as
+  listed.
+- Every assigned character in those ranges is included, as is every
+  non-emoji character with a CLDR annotation (characters outside every
+  range join the fallback group). The generator excludes controls, marks,
+  spaces, `|`, fully qualified RGI Emoji, Emoji components, and text forms
+  of RGI Emoji unless a curated alias opts them in (for example `©`, `↔`).
+- Labels and keywords come from the pinned CLDR annotations in all seven
+  locales. For characters without them, the lowercased name from the pinned
+  [UnicodeData.txt](https://www.unicode.org/Public/18.0.0/ucd/UnicodeData.txt)
+  is the label. The English row always keeps the Unicode name as a keyword.
+- Multi-word queries also match words in any order, and match partial words
+  ("arrow right double" finds ⇒). These hits rank after direct matches,
+  tightest label first. The same applies to Emoji.
+
+The manifest records the hashes of both the config and the generated asset.
+`--check` and `--offline-check` cover them.

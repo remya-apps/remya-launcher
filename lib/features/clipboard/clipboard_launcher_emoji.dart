@@ -47,7 +47,7 @@ extension _LauncherEmoji on _ClipboardLauncherState {
       final selected = _emojiSelection == 0 ? null : _selectedEmoji?.emoji;
       _emojiResults = [
         ...catalog.browse(locale: _emojiLocale, recentIds: ids),
-        if (_inAllChars) ...SymbolCatalog.browse(),
+        if (_inAllChars) ...?_symbolCatalog?.browse(locale: _emojiLocale),
       ];
       final index = _emojiResults.indexWhere((item) => item.emoji == selected);
       _emojiSelection = index < 0 ? 0 : index;
@@ -83,39 +83,47 @@ extension _LauncherEmoji on _ClipboardLauncherState {
 
   Future<void> _searchEmoji(String query, int revision) async {
     if (!mounted || !_inEmoji || revision != _emojiRevision) return;
+    final wantEmoji = _charFilter != .symbols;
+    final wantSymbols = _charFilter != .emoji;
+    final (emoji, symbols) = await (
+      wantEmoji ? _loadCharCatalog(symbols: false) : Future.value(null),
+      wantSymbols ? _loadCharCatalog(symbols: true) : Future.value(null),
+    ).wait;
+    if (!mounted || !_inEmoji || revision != _emojiRevision) return;
     final empty = query.trim().isEmpty;
-    final symbols = _charFilter == .emoji
-        ? const <EmojiResult>[]
+    List<EmojiResult> find(EmojiCatalog? catalog, List<String> recents) =>
+        catalog == null
+        ? const []
         : empty
-        ? SymbolCatalog.browse()
-        : SymbolCatalog.search(query);
-    if (_inSymbols) {
-      _rebuild(() {
-        _emojiResults = symbols;
-        _emojiLoading = false;
-      });
-      return;
-    }
-    final load = _emojiLoad ??= widget.loadEmojiCatalog();
+        ? catalog.browse(locale: _emojiLocale, recentIds: recents)
+        : catalog.search(query, locale: _emojiLocale);
+    final results = [
+      ...find(emoji, _recentEmojiIds),
+      ...find(symbols, const []),
+    ];
+    // One failed catalog must not hide results from the other.
+    final failed =
+        (wantEmoji && emoji == null) || (wantSymbols && symbols == null);
+    _rebuild(() {
+      _emojiCatalog = emoji ?? _emojiCatalog;
+      _symbolCatalog = symbols ?? _symbolCatalog;
+      _emojiResults = results;
+      _emojiLoading = false;
+      _emojiUnavailable = failed && results.isEmpty;
+    });
+  }
+
+  Future<EmojiCatalog?> _loadCharCatalog({required bool symbols}) async {
+    final load = symbols
+        ? _symbolLoad ??= widget.loadSymbolCatalog()
+        : _emojiLoad ??= widget.loadEmojiCatalog();
     try {
-      final catalog = await load;
-      if (!mounted || !_inEmoji || revision != _emojiRevision) return;
-      final results = empty
-          ? catalog.browse(locale: _emojiLocale, recentIds: _recentEmojiIds)
-          : catalog.search(query, locale: _emojiLocale);
-      _rebuild(() {
-        _emojiCatalog = catalog;
-        _emojiResults = [...results, ...symbols];
-        _emojiLoading = false;
-      });
+      return await load;
     } on Object {
-      if (_emojiLoad == load) _emojiLoad = null;
-      if (!mounted || !_inEmoji || revision != _emojiRevision) return;
-      _rebuild(() {
-        _emojiLoading = false;
-        _emojiResults = symbols;
-        _emojiUnavailable = symbols.isEmpty;
-      });
+      // Forget the failed load so the next search retries it.
+      if (symbols && _symbolLoad == load) _symbolLoad = null;
+      if (!symbols && _emojiLoad == load) _emojiLoad = null;
+      return null;
     }
   }
 

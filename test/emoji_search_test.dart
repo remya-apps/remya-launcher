@@ -49,6 +49,7 @@ const queries = [
   ('woman technologist', 'en', '👩‍💻'),
   ('man health worker: medium skin tone', 'en', '👨🏽‍⚕️'),
   ('cafe', 'es', '☕'),
+  ('face grinning', 'en', '😀'),
   ('heissgetrank', 'de', '☕'),
 ];
 

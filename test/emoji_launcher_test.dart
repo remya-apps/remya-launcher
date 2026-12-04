@@ -15,6 +15,7 @@ import 'package:remya_launcher/features/emoji/emoji_settings.dart';
 import 'helpers/launcher_test_helpers.dart';
 
 final _field = find.byType(TextFormField);
+late EmojiCatalog _symbols;
 
 class _Recents extends EmojiRecents {
   var ids = ['U+1F469 U+200D U+1F4BB'];
@@ -34,6 +35,7 @@ Future<void> _render(
   ClipboardPlatform? platform,
   EmojiPreferences preferences = const EmojiPreferences(),
   EmojiRecents? recents,
+  Future<EmojiCatalog> Function()? symbols,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -42,6 +44,7 @@ Future<void> _render(
           client: client,
           platform: platform ?? FakeClipboardPlatform(),
           loadEmojiCatalog: load,
+          loadSymbolCatalog: symbols ?? () async => _symbols,
           loadEmojiPreferences: () async => preferences,
           emojiRecents: recents,
         ),
@@ -60,7 +63,10 @@ Future<void> _waitForEmoji(WidgetTester tester) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late EmojiCatalog catalog;
-  setUpAll(() async => catalog = await EmojiCatalog.load());
+  setUpAll(() async {
+    catalog = await EmojiCatalog.load();
+    _symbols = await EmojiCatalog.loadSymbols();
+  });
 
   testWidgets('Ctrl+8 opens Chars with All, Emoji, and Symbols filters', (
     tester,
@@ -285,5 +291,19 @@ void main() {
     expect(clipboard.publishedTexts, ['©']);
     expect(attempted, isEmpty);
     expect(recents.ids, ['U+1F469 U+200D U+1F4BB']);
+  });
+
+  testWidgets('Symbols still appear when the Emoji catalog fails to load', (
+    tester,
+  ) async {
+    await _render(tester, () async => throw const FormatException('broken'));
+    await tester.enterText(_field, ':arrow right double');
+    await _waitForEmoji(tester);
+    final results = tester.widget<EmojiResults>(find.byType(EmojiResults));
+    expect(results.results.first.emoji, '⇒');
+    expect(
+      results.results.every((result) => result.kind == EmojiResultKind.symbol),
+      isTrue,
+    );
   });
 }

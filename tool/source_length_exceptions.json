@@ -8,8 +8,8 @@
     "sha256": "b73a888f13f6d8a16d312d809e5bf65cef83f1b462fd1b3500cc3ecc2bad3640"
   },
   "lib/features/clipboard/clipboard_launcher.dart": {
-    "reason": "Launcher state binds shared clipboard writing and dismissal to the same window lifecycle.",
-    "sha256": "583be2431cdcb403e69d672bea379f27a75c207b23eef70e3efdc8b6085f0d71"
+    "reason": "Launcher state binds shared clipboard writing and dismissal to the same window lifecycle. The Chars catalogs (Emoji and Symbols) are cached on the same state.",
+    "sha256": "79075c3f41ea1b7bbd425dd8da789d7774389358231ef45551949a71802af60f"
   },
   "lib/features/files/files_results.dart": {
     "reason": "File result layout and its private row and content-hit renderers share sizing, selection, and interaction rules.",
