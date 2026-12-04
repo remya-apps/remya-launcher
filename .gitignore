@@ -5,6 +5,7 @@
 /coverage/
 /target/
 /node_modules/
+/showcase/out/
 .flutter-plugins-dependencies
 *.iml
 __pycache__/
