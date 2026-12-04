@@ -670,9 +670,8 @@ class FileChoiceRow extends StatelessWidget {
         subtitle = choice.detail.isNotEmpty
             ? choice.detail
             : (enabled ? '' : 'Read-only location');
-        leading = _CreateSymbolTile(
-          isDirectory: isDir,
-          selected: effectiveSelected,
+        leading = LauncherCommandTile.icon(
+          isDir ? Icons.create_new_folder_outlined : Icons.note_add_outlined,
           enabled: enabled,
         );
         actionLabel = 'Create';
@@ -682,10 +681,7 @@ class FileChoiceRow extends StatelessWidget {
       case .contents:
         title = TextSpan(text: choice.label);
         subtitle = choice.detail;
-        leading = _MaterialSymbolTile(
-          Icons.manage_search_rounded,
-          selected: effectiveSelected,
-        );
+        leading = const LauncherCommandTile.icon(Icons.manage_search_rounded);
         actionLabel = 'Search';
         meta = null;
         semanticLabel =
@@ -693,10 +689,7 @@ class FileChoiceRow extends StatelessWidget {
       case .filter:
         title = TextSpan(text: choice.label);
         subtitle = choice.detail;
-        leading = _MaterialSymbolTile(
-          Icons.tune_rounded,
-          selected: effectiveSelected,
-        );
+        leading = const LauncherCommandTile.icon(Icons.tune_rounded);
         actionLabel = 'Apply';
         meta = null;
         semanticLabel =
@@ -704,10 +697,7 @@ class FileChoiceRow extends StatelessWidget {
       case .more:
         title = TextSpan(text: choice.label);
         subtitle = choice.detail;
-        leading = _MaterialSymbolTile(
-          Icons.more_horiz_rounded,
-          selected: effectiveSelected,
-        );
+        leading = const LauncherCommandTile.icon(Icons.more_horiz_rounded);
         actionLabel = 'Show';
         meta = null;
         semanticLabel =
@@ -896,80 +886,6 @@ class _PlaceTileIcon extends StatelessWidget {
       _ => LauncherIcon(.folder, size: 24, color: color),
     };
     return Center(child: icon);
-  }
-}
-
-class _MaterialSymbolTile extends StatelessWidget {
-  const _MaterialSymbolTile(this.icon, {required this.selected});
-
-  final IconData icon;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: selected
-            ? colors.surfaceContainer
-            : colors.surfaceContainerHighest,
-        borderRadius: .circular(12),
-      ),
-      child: Center(
-        child: Icon(
-          icon,
-          size: 20,
-          color: selected
-              ? colors.onSecondaryContainer
-              : colors.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-}
-
-class _CreateSymbolTile extends StatelessWidget {
-  const _CreateSymbolTile({
-    required this.isDirectory,
-    required this.selected,
-    required this.enabled,
-  });
-
-  final bool isDirectory;
-  final bool selected;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final background = !enabled
-        ? colors.surfaceContainerHighest
-        : selected
-        ? colors.primary
-        : colors.primaryContainer;
-    final foreground = !enabled
-        ? colors.onSurfaceVariant
-        : selected
-        ? colors.onPrimary
-        : colors.onPrimaryContainer;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: .circular(12),
-        border: enabled
-            ? null
-            : Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
-      ),
-      child: Center(
-        child: Icon(
-          isDirectory
-              ? Icons.create_new_folder_outlined
-              : Icons.note_add_outlined,
-          size: 20,
-          color: foreground,
-        ),
-      ),
-    );
   }
 }
 

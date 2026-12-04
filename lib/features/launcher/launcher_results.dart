@@ -62,6 +62,49 @@ class LauncherSymbolTile extends StatelessWidget {
   }
 }
 
+/// Leading glyph for rows that perform an action rather than open a thing.
+///
+/// The cookie shape and tertiary hue set commands apart from files (square)
+/// and web pages (circle) in the mixed All list.
+class LauncherCommandTile extends StatelessWidget {
+  const LauncherCommandTile.symbol(
+    LauncherIconName this.symbol, {
+    this.enabled = true,
+    super.key,
+  }) : icon = null;
+
+  const LauncherCommandTile.icon(
+    IconData this.icon, {
+    this.enabled = true,
+    super.key,
+  }) : symbol = null;
+
+  final LauncherIconName? symbol;
+  final IconData? icon;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final foreground = enabled
+        ? colors.onTertiaryContainer
+        : colors.onSurfaceVariant;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: enabled
+            ? colors.tertiaryContainer
+            : colors.surfaceContainerHighest,
+        shape: MaterialShapeBorder(shape: MaterialShapes.cookie4Sided),
+      ),
+      child: Center(
+        child: symbol != null
+            ? LauncherIcon(symbol!, color: foreground)
+            : Icon(icon, size: 20, color: foreground),
+      ),
+    );
+  }
+}
+
 class LauncherResultRow extends StatelessWidget {
   const LauncherResultRow({
     required this.title,

@@ -609,7 +609,12 @@ Widget _row(
               children: _highlight(title, RegExp(match), colors.primary),
             ),
       subtitle: subtitle,
-      leading: leading ?? LauncherSymbolTile(symbol, selected: action != null),
+      leading:
+          leading ??
+          switch (symbol) {
+            .search || .openNew => LauncherCommandTile.symbol(symbol),
+            _ => LauncherSymbolTile(symbol, selected: action != null),
+          },
       selected: action != null,
       monospaced: monospace,
       trailing: Row(

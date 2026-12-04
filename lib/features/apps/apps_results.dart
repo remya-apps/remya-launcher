@@ -488,8 +488,8 @@ class AppResultRow extends StatelessWidget {
                 style: TextStyle(color: colors.error),
               ),
         leading: choice.isParent || app?.actionId != null
-            ? Align(alignment: .centerLeft, child: AppsIcon.app(app!))
-            : LauncherSymbolTile(icon, selected: selected),
+            ? Center(child: AppsIcon.app(app!))
+            : LauncherCommandTile.symbol(icon),
         trailing: trailing.isEmpty
             ? null
             : Row(mainAxisSize: .min, spacing: 8, children: trailing),

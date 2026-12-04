@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
-import '../apps/apps_icon.dart';
 import '../launcher/launcher_results.dart';
 import 'web_client.dart';
 
@@ -522,11 +521,9 @@ class WebResultRow extends StatelessWidget {
             ? launcherHighlight(subtitle, query, accent)
             : null,
         leading: switch (choice._kind) {
-          .direct => const LauncherSymbolTile(.openNew),
-          .search => const LauncherSymbolTile(.search),
-          _ => Center(
-            child: _WebFavicon(choice: choice, favicon: favicon),
-          ),
+          .direct => const LauncherCommandTile.symbol(.openNew),
+          .search => const LauncherCommandTile.symbol(.search),
+          _ => _WebFavicon(choice: choice, favicon: favicon),
         },
         trailing: selected
             ? Row(
@@ -551,11 +548,13 @@ class WebResultRow extends StatelessWidget {
   }
 }
 
+/// A favicon framed by a circle, the shape that marks web pages in result
+/// lists. Favicons are drawn at 16 or 24 px so low-res bitmaps stay crisp.
 class _WebFavicon extends StatefulWidget {
   const _WebFavicon({
     required this.choice,
     required this.favicon,
-    this.size = 32,
+    this.size = 40,
   });
 
   final WebChoice choice;
@@ -588,33 +587,66 @@ class _WebFaviconState extends State<_WebFavicon> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final choice = widget.choice;
     final fallbackText = choice.item?.favicon.fallbackText;
-    final fallback = AppsIcon(
-      id: choice.hostname,
-      name: fallbackText == null || fallbackText.isEmpty
-          ? choice.title
-          : fallbackText,
-      size: widget.size,
+    final name = fallbackText == null || fallbackText.isEmpty
+        ? choice.title
+        : fallbackText;
+    final fallback = Text(
+      (name.trim().characters.firstOrNull ?? '?').toUpperCase(),
+      style: theme.textTheme.labelLarge?.copyWith(
+        color: colors.onSurfaceVariant,
+        fontWeight: .w700,
+      ),
     );
-    return FutureBuilder<Uint8List?>(
-      future: _bytes,
-      builder: (_, snapshot) {
-        final bytes = snapshot.connectionState == .done ? snapshot.data : null;
-        return bytes == null
-            ? fallback
-            : Image.memory(
-                bytes,
-                width: widget.size,
-                height: widget.size,
-                fit: .contain,
-                excludeFromSemantics: true,
-                errorBuilder: (_, _, _) => fallback,
-              );
-      },
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return ExcludeSemantics(
+      child: Container(
+        width: widget.size,
+        height: widget.size,
+        alignment: .center,
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHighest,
+          shape: .circle,
+        ),
+        child: FutureBuilder<Uint8List?>(
+          future: _bytes,
+          builder: (_, snapshot) {
+            final bytes = snapshot.connectionState == .done
+                ? snapshot.data
+                : null;
+            if (bytes == null) return fallback;
+            final extent = webFaviconExtent(bytes, dpr);
+            return Image.memory(
+              bytes,
+              width: extent,
+              height: extent,
+              fit: .contain,
+              // Upscaling a tiny bitmap by an integer factor stays crisp only
+              // without interpolation.
+              filterQuality: _pngWidth(bytes) < extent * dpr ? .none : .medium,
+              errorBuilder: (_, _, _) => fallback,
+            );
+          },
+        ),
+      ),
     );
   }
 }
+
+/// The size to draw a favicon at: 24 when the bitmap has enough pixels for it
+/// at [devicePixelRatio], else 16. Never a fractional upscale of small icons.
+@visibleForTesting
+double webFaviconExtent(Uint8List png, double devicePixelRatio) =>
+    _pngWidth(png) >= 24 * devicePixelRatio ? 24 : 16;
+
+// The web service always returns PNG; its IHDR width sits at bytes 16..19.
+int _pngWidth(Uint8List bytes) =>
+    bytes.length >= 24 && bytes[0] == 0x89 && bytes[1] == 0x50
+    ? ByteData.sublistView(bytes, 16, 20).getUint32(0)
+    : 0;
 
 class _Meta extends StatelessWidget {
   const _Meta(this.text);
