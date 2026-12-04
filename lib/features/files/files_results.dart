@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_results.dart';
 import 'file_icon_tile.dart';
-import 'files_drag.dart';
 import 'files_models.dart';
 
 const _maxScrollHeight = 390.0;
@@ -67,6 +67,7 @@ class FilesResults extends StatefulWidget {
     this.preview,
     this.onRetry,
     this.onDrag,
+    this.onActions,
     super.key,
   });
 
@@ -84,6 +85,7 @@ class FilesResults extends StatefulWidget {
   final Widget? preview;
   final VoidCallback? onRetry;
   final void Function(FileEntry)? onDrag;
+  final ValueChanged<FileEntry>? onActions;
 
   @override
   State<FilesResults> createState() => _FilesResultsState();
@@ -152,6 +154,16 @@ class _FilesResultsState extends State<FilesResults> {
         _scroll.jumpTo(next.clamp(0.0, position.maxScrollExtent));
       }
     });
+  }
+
+  VoidCallback? _actionsFor(FileChoice choice) {
+    final onActions = widget.onActions;
+    final entry = choice.entry;
+    if (onActions == null || entry == null) return null;
+    return () {
+      widget.onSelect(choice);
+      onActions(entry);
+    };
   }
 
   void _activate(FileChoice choice) {
@@ -482,10 +494,10 @@ class _FilesResultsState extends State<FilesResults> {
         spacing: 4,
         children: [
           const _MetaText('Alt +', small: true),
-          const LauncherKeycap('1'),
+          const RemyaKeycap('1'),
           if (tileCount > 1) ...[
             const _MetaText('…', small: true),
-            LauncherKeycap('${tileCount.clamp(1, 9)}'),
+            RemyaKeycap('${tileCount.clamp(1, 9)}'),
           ],
         ],
       );
@@ -513,9 +525,10 @@ class _FilesResultsState extends State<FilesResults> {
       shortcut: shortcut,
       selected: selected,
       onPressed: () => _activate(choice),
+      onSecondaryTap: _actionsFor(choice),
     );
     if (drag != null) {
-      tile = FilesDragSource(onDrag: drag, child: tile);
+      tile = RemyaDragSource(onDrag: drag, child: tile);
     }
     return Semantics(
       container: true,
@@ -554,6 +567,7 @@ class _FilesResultsState extends State<FilesResults> {
             listWidth: listWidth,
             indexLabel: indexLabel,
             onPressed: () => _activate(choice),
+            onSecondaryTap: _actionsFor(choice),
           ),
         ),
       );
@@ -561,7 +575,7 @@ class _FilesResultsState extends State<FilesResults> {
 
     final enabled = _isInteractive(choice);
     final drag = _dragCallback(choice, enabled: enabled);
-    Widget row = _FileChoiceRow(
+    Widget row = FileChoiceRow(
       choice: choice,
       highlightQuery: highlightQuery,
       selected: selected,
@@ -570,9 +584,10 @@ class _FilesResultsState extends State<FilesResults> {
       veryNarrow: veryNarrow,
       indexLabel: indexLabel,
       onPressed: enabled ? () => _activate(choice) : null,
+      onSecondaryTap: _actionsFor(choice),
     );
     if (drag != null) {
-      row = FilesDragSource(onDrag: drag, child: row);
+      row = RemyaDragSource(onDrag: drag, child: row);
     }
     return Padding(
       key: key,
@@ -587,16 +602,18 @@ class _FilesResultsState extends State<FilesResults> {
   }
 }
 
-class _FileChoiceRow extends StatelessWidget {
-  const _FileChoiceRow({
+class FileChoiceRow extends StatelessWidget {
+  const FileChoiceRow({
     required this.choice,
     required this.highlightQuery,
     required this.selected,
-    required this.enabled,
-    required this.narrow,
-    required this.veryNarrow,
-    required this.indexLabel,
-    required this.onPressed,
+    this.enabled = true,
+    this.narrow = false,
+    this.veryNarrow = false,
+    this.indexLabel,
+    this.onPressed,
+    this.onSecondaryTap,
+    super.key,
   });
 
   final FileChoice choice;
@@ -607,6 +624,7 @@ class _FileChoiceRow extends StatelessWidget {
   final bool veryNarrow;
   final String? indexLabel;
   final VoidCallback? onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -652,9 +670,8 @@ class _FileChoiceRow extends StatelessWidget {
         subtitle = choice.detail.isNotEmpty
             ? choice.detail
             : (enabled ? '' : 'Read-only location');
-        leading = _CreateSymbolTile(
-          isDirectory: isDir,
-          selected: effectiveSelected,
+        leading = LauncherCommandTile.icon(
+          isDir ? Icons.create_new_folder_outlined : Icons.note_add_outlined,
           enabled: enabled,
         );
         actionLabel = 'Create';
@@ -664,10 +681,7 @@ class _FileChoiceRow extends StatelessWidget {
       case .contents:
         title = TextSpan(text: choice.label);
         subtitle = choice.detail;
-        leading = _MaterialSymbolTile(
-          Icons.manage_search_rounded,
-          selected: effectiveSelected,
-        );
+        leading = const LauncherCommandTile.icon(Icons.manage_search_rounded);
         actionLabel = 'Search';
         meta = null;
         semanticLabel =
@@ -675,10 +689,7 @@ class _FileChoiceRow extends StatelessWidget {
       case .filter:
         title = TextSpan(text: choice.label);
         subtitle = choice.detail;
-        leading = _MaterialSymbolTile(
-          Icons.tune_rounded,
-          selected: effectiveSelected,
-        );
+        leading = const LauncherCommandTile.icon(Icons.tune_rounded);
         actionLabel = 'Apply';
         meta = null;
         semanticLabel =
@@ -686,10 +697,7 @@ class _FileChoiceRow extends StatelessWidget {
       case .more:
         title = TextSpan(text: choice.label);
         subtitle = choice.detail;
-        leading = _MaterialSymbolTile(
-          Icons.more_horiz_rounded,
-          selected: effectiveSelected,
-        );
+        leading = const LauncherCommandTile.icon(Icons.more_horiz_rounded);
         actionLabel = 'Show';
         meta = null;
         semanticLabel =
@@ -697,10 +705,10 @@ class _FileChoiceRow extends StatelessWidget {
     }
 
     final trailingChildren = <Widget>[
-      if (indexLabel != null) LauncherKeycap(indexLabel!),
+      if (indexLabel != null) RemyaKeycap(indexLabel!),
       if (effectiveSelected) ...[
         if (!narrow) _MetaText(actionLabel, color: colors.onSecondaryContainer),
-        const LauncherKeycap('↵'),
+        const RemyaKeycap('↵'),
       ] else if (!veryNarrow && meta != null && meta.isNotEmpty)
         _MetaText(meta),
     ];
@@ -714,6 +722,7 @@ class _FileChoiceRow extends StatelessWidget {
           ? null
           : Row(mainAxisSize: .min, spacing: 8, children: trailingChildren),
       onPressed: onPressed,
+      onSecondaryTap: onSecondaryTap,
     );
 
     if (isCreate && !effectiveSelected) {
@@ -753,6 +762,7 @@ class _ContentHitRow extends StatelessWidget {
     required this.listWidth,
     required this.indexLabel,
     required this.onPressed,
+    required this.onSecondaryTap,
   });
 
   final FileEntry entry;
@@ -761,6 +771,7 @@ class _ContentHitRow extends StatelessWidget {
   final double listWidth;
   final String? indexLabel;
   final VoidCallback onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -775,12 +786,8 @@ class _ContentHitRow extends StatelessWidget {
           ? BorderSide(color: colors.onSecondaryContainer)
           : .none,
     );
-    const monoStyle = TextStyle(
-      fontFamily: 'JetBrains Mono',
-      fontFamilyFallback: ['JetBrainsMono Nerd Font Mono', 'monospace'],
-      fontSize: 12.5,
-      height: 1.3,
-    );
+    final monoStyle = RemyaFonts.of(context).monospace
+        .copyWith(fontSize: 12.5, height: 1.3);
 
     return Semantics(
       container: true,
@@ -796,6 +803,7 @@ class _ContentHitRow extends StatelessWidget {
           child: InkWell(
             customBorder: shape,
             onTap: onPressed,
+            onSecondaryTap: onSecondaryTap,
             child: ExcludeSemantics(
               child: SizedBox(
                 height: 30,
@@ -834,8 +842,8 @@ class _ContentHitRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (indexLabel != null) LauncherKeycap(indexLabel!),
-                      if (selected) const LauncherKeycap('↵'),
+                      if (indexLabel != null) RemyaKeycap(indexLabel!),
+                      if (selected) const RemyaKeycap('↵'),
                     ],
                   ),
                 ),
@@ -878,80 +886,6 @@ class _PlaceTileIcon extends StatelessWidget {
       _ => LauncherIcon(.folder, size: 24, color: color),
     };
     return Center(child: icon);
-  }
-}
-
-class _MaterialSymbolTile extends StatelessWidget {
-  const _MaterialSymbolTile(this.icon, {required this.selected});
-
-  final IconData icon;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: selected
-            ? colors.surfaceContainer
-            : colors.surfaceContainerHighest,
-        borderRadius: .circular(12),
-      ),
-      child: Center(
-        child: Icon(
-          icon,
-          size: 20,
-          color: selected
-              ? colors.onSecondaryContainer
-              : colors.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-}
-
-class _CreateSymbolTile extends StatelessWidget {
-  const _CreateSymbolTile({
-    required this.isDirectory,
-    required this.selected,
-    required this.enabled,
-  });
-
-  final bool isDirectory;
-  final bool selected;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final background = !enabled
-        ? colors.surfaceContainerHighest
-        : selected
-        ? colors.primary
-        : colors.primaryContainer;
-    final foreground = !enabled
-        ? colors.onSurfaceVariant
-        : selected
-        ? colors.onPrimary
-        : colors.onPrimaryContainer;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: .circular(12),
-        border: enabled
-            ? null
-            : Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
-      ),
-      child: Center(
-        child: Icon(
-          isDirectory
-              ? Icons.create_new_folder_outlined
-              : Icons.note_add_outlined,
-          size: 20,
-          color: foreground,
-        ),
-      ),
-    );
   }
 }
 

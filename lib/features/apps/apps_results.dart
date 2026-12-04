@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
@@ -17,12 +18,14 @@ class AppsResults extends StatefulWidget {
   const AppsResults(
     this.controller, {
     required this.tileColumns,
+    required this.onActions,
     this.selectionVisible = true,
     super.key,
   });
 
   final AppsSearchController controller;
   final int tileColumns;
+  final ValueChanged<AppChoice> onActions;
   final bool selectionVisible;
 
   @override
@@ -67,7 +70,7 @@ class _AppsResultsState extends State<AppsResults> {
         blocks.add((height, build, selected));
     void header(String name, {String? meta, bool child = false}) => add(
       28,
-      () => _Indented(
+      () => AppIndent(
         enabled: child,
         child: LauncherSectionHeader(
           name,
@@ -78,14 +81,29 @@ class _AppsResultsState extends State<AppsResults> {
     );
     void row(AppChoice choice, {bool child = false}) => add(
       58,
-      () => _Indented(
+      () => AppIndent(
         enabled: child,
         child: Padding(
           padding: const .only(bottom: 2),
-          child: _AppResultRow(
+          child: AppResultRow(
             c,
             choice,
-            selectionVisible: widget.selectionVisible,
+            selected: widget.selectionVisible && c.isSelected(choice),
+            indexLabel: switch (c.showIndices
+                ? c.quickChoices.indexWhere((r) => r.id == choice.id)
+                : -1) {
+              -1 => null,
+              final index => '${index + 1}',
+            },
+            onSecondaryTap: choice.isParent && !c.busy
+                ? () => widget.onActions(choice)
+                : null,
+            onPressed: c.busy
+                ? null
+                : () {
+                    c.select(choice);
+                    unawaited(c.run(choice));
+                  },
           ),
         ),
       ),
@@ -103,10 +121,10 @@ class _AppsResultsState extends State<AppsResults> {
             spacing: 4,
             children: [
               const _Meta('Alt +', small: true),
-              const LauncherKeycap('1'),
+              const RemyaKeycap('1'),
               if (tiles.length > 1) ...[
                 const _Meta('…', small: true),
-                LauncherKeycap('${tiles.length.clamp(1, 9)}'),
+                RemyaKeycap('${tiles.length.clamp(1, 9)}'),
               ],
             ],
           ),
@@ -126,7 +144,7 @@ class _AppsResultsState extends State<AppsResults> {
                 for (var i = offset; i < offset + columns; i++)
                   Expanded(
                     child: i < end
-                        ? _PinnedApp(c, tiles[i], i + 1)
+                        ? _PinnedApp(c, tiles[i], i + 1, widget.onActions)
                         : const SizedBox.shrink(),
                   ),
               ],
@@ -205,7 +223,7 @@ class _AppsResultsState extends State<AppsResults> {
         () => const LauncherSectionHeader(
           'ELSEWHERE',
           height: 28,
-          trailing: LauncherKeyHint(['Ctrl', '↵']),
+          trailing: RemyaKeyHint(['Ctrl', '↵']),
         ),
       );
       row(const AppChoice.web());
@@ -291,11 +309,12 @@ class _AppsResultsState extends State<AppsResults> {
 }
 
 class _PinnedApp extends StatelessWidget {
-  const _PinnedApp(this.controller, this.app, this.index);
+  const _PinnedApp(this.controller, this.app, this.index, this.onActions);
 
   final AppsSearchController controller;
   final LauncherAppEntry app;
   final int index;
+  final ValueChanged<AppChoice> onActions;
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +324,7 @@ class _PinnedApp extends StatelessWidget {
       icon: AppsIcon.app(app, size: 36),
       shortcut: index <= 9 ? '$index' : '',
       selected: controller.isSelected(choice),
+      onSecondaryTap: controller.busy ? null : () => onActions(choice),
       onPressed: () {
         controller.select(choice);
         unawaited(controller.run(choice));
@@ -313,8 +333,8 @@ class _PinnedApp extends StatelessWidget {
   }
 }
 
-class _Indented extends StatelessWidget {
-  const _Indented({required this.enabled, required this.child});
+class AppIndent extends StatelessWidget {
+  const AppIndent({required this.enabled, required this.child, super.key});
 
   final bool enabled;
   final Widget child;
@@ -338,22 +358,28 @@ class _Indented extends StatelessWidget {
         );
 }
 
-class _AppResultRow extends StatelessWidget {
-  const _AppResultRow(
+class AppResultRow extends StatelessWidget {
+  const AppResultRow(
     this.controller,
     this.choice, {
-    required this.selectionVisible,
+    required this.selected,
+    this.indexLabel,
+    this.onPressed,
+    this.onSecondaryTap,
+    super.key,
   });
 
   final AppsSearchController controller;
   final AppChoice choice;
-  final bool selectionVisible;
+  final bool selected;
+  final String? indexLabel;
+  final VoidCallback? onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
     final colors = Theme.of(context).colorScheme;
-    final selected = selectionVisible && c.isSelected(choice);
     final app = choice.app;
     final package = choice.package;
     final window = choice.window;
@@ -444,13 +470,10 @@ class _AppResultRow extends StatelessWidget {
       icon = .search;
     }
 
-    final index = c.showIndices
-        ? c.quickChoices.indexWhere((r) => r.id == choice.id)
-        : -1;
     final trailing = <Widget>[
-      if (index >= 0) LauncherKeycap('${index + 1}'),
+      if (indexLabel case final label?) RemyaKeycap(label),
       if (selected) _Meta(primary),
-      if (selected) const LauncherKeycap('↵'),
+      if (selected) const RemyaKeycap('↵'),
       if (!selected && meta.isNotEmpty) _Meta(meta),
     ];
     return Opacity(
@@ -465,18 +488,14 @@ class _AppResultRow extends StatelessWidget {
                 style: TextStyle(color: colors.error),
               ),
         leading: choice.isParent || app?.actionId != null
-            ? Align(alignment: .centerLeft, child: AppsIcon.app(app!))
-            : LauncherSymbolTile(icon, selected: selected),
+            ? Center(child: AppsIcon.app(app!))
+            : LauncherCommandTile.symbol(icon),
         trailing: trailing.isEmpty
             ? null
             : Row(mainAxisSize: .min, spacing: 8, children: trailing),
         selected: selected,
-        onPressed: c.busy
-            ? null
-            : () {
-                c.select(choice);
-                unawaited(c.run(choice));
-              },
+        onPressed: onPressed,
+        onSecondaryTap: onSecondaryTap,
       ),
     );
   }
@@ -512,6 +531,7 @@ class AppsActionsMenu extends StatelessWidget {
       filter: TextField(
         controller: controller.menuFilter,
         focusNode: controller.menuFocus,
+        showCursor: controller.menuFilter.text.isNotEmpty,
         onChanged: (_) => controller.filterMenu(),
         style: textStyle,
         decoration: InputDecoration(
@@ -546,7 +566,7 @@ class AppsSearchHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = this.controller;
     if (controller.expandedId != null) {
-      return const LauncherKeyHint(['Ctrl', '←'], label: 'collapse');
+      return const RemyaKeyHint(['Ctrl', '←'], label: 'collapse');
     }
     return _Meta(
       controller.empty
@@ -559,15 +579,15 @@ class AppsSearchHint extends StatelessWidget {
 LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
   final selected = c.selected;
   if (c.status case final status?) {
-    return LauncherFooter(leading: [LauncherKeyHint(const [], label: status)]);
+    return LauncherFooter(leading: [RemyaKeyHint(const [], label: status)]);
   }
   if (c.menuApp != null) {
     return LauncherFooter(
       singleLine: singleLine,
       leading: const [
-        LauncherKeyHint(['↑', '↓'], label: 'Choose'),
-        LauncherKeyHint(['↵'], label: 'Run action'),
-        LauncherKeyHint(['Esc'], label: 'Back to results'),
+        RemyaKeyHint(['↑', '↓'], label: 'Choose'),
+        RemyaKeyHint(['↵'], label: 'Run action'),
+        RemyaKeyHint(['Esc'], label: 'Back to results'),
       ],
     );
   }
@@ -575,12 +595,12 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
     return LauncherFooter(
       singleLine: singleLine,
       leading: const [
-        LauncherKeyHint(['↑', '↓'], label: 'Choose'),
-        LauncherKeyHint(['↵'], label: 'Run'),
-        LauncherKeyHint(['Ctrl', '←'], label: 'Collapse'),
+        RemyaKeyHint(['↑', '↓'], label: 'Choose'),
+        RemyaKeyHint(['↵'], label: 'Run'),
+        RemyaKeyHint(['Ctrl', '←'], label: 'Collapse'),
       ],
       trailing: const [
-        LauncherKeyHint(['Esc'], label: 'Back'),
+        RemyaKeyHint(['Esc'], label: 'Back'),
       ],
     );
   }
@@ -589,13 +609,13 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
       singleLine: singleLine,
       leading: [
         if (selected?.package != null)
-          const LauncherKeyHint(['↵'], label: 'Install in terminal'),
-        const LauncherKeyHint(['Ctrl', '↵'], label: 'Search web'),
+          const RemyaKeyHint(['↵'], label: 'Install in terminal'),
+        const RemyaKeyHint(['Ctrl', '↵'], label: 'Search web'),
         if (selected?.package != null)
-          const LauncherKeyHint(['Ctrl', 'I'], label: 'Package info'),
+          const RemyaKeyHint(['Ctrl', 'I'], label: 'Package info'),
       ],
       trailing: const [
-        LauncherKeyHint(['Esc'], label: 'Clear'),
+        RemyaKeyHint(['Esc'], label: 'Clear'),
       ],
     );
   }
@@ -603,22 +623,20 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
   return LauncherFooter(
     singleLine: singleLine,
     leading: [
-      if (c.empty) const LauncherKeyHint(['↑', '↓'], label: 'Navigate'),
+      if (c.empty) const RemyaKeyHint(['↑', '↓'], label: 'Navigate'),
       if (app != null) ...[
-        LauncherKeyHint(const [
-          '↵',
-        ], label: app.actionId != null ? 'Run' : 'Open'),
-        const LauncherKeyHint(['Ctrl', '↵'], label: 'New window'),
+        RemyaKeyHint(const ['↵'], label: app.actionId != null ? 'Run' : 'Open'),
+        const RemyaKeyHint(['Ctrl', '↵'], label: 'New window'),
         if (!c.empty && (app.windows.isNotEmpty || app.actions.isNotEmpty))
-          const LauncherKeyHint(['Ctrl', '→'], label: 'Expand app'),
+          const RemyaKeyHint(['Ctrl', '→'], label: 'Expand app'),
         if (app.hidden)
-          const LauncherKeyHint(['Ctrl', 'H'], label: 'Show in launcher'),
+          const RemyaKeyHint(['Ctrl', 'H'], label: 'Show in launcher'),
       ] else
-        LauncherKeyHint(const ['Esc'], label: c.empty ? 'Back' : 'Clear'),
+        RemyaKeyHint(const ['Esc'], label: c.empty ? 'Back' : 'Clear'),
     ],
     trailing: [
       if (selected?.isParent == true)
-        const LauncherKeyHint(['Ctrl', 'K'], label: 'Actions'),
+        const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
     ],
   );
 }

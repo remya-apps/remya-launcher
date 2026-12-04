@@ -254,10 +254,10 @@
         "retention"
       ],
       "default": {
-        "enabled": false,
+        "enabled": true,
         "record_local": true,
         "read_system_xbel": false,
-        "external_enabled": false,
+        "external_enabled": true,
         "file_provider": "memy",
         "directory_provider": "zoxide",
         "external_write_mode": "read_only",

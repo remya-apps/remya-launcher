@@ -51,6 +51,9 @@ extension _LauncherKeyboard on _ClipboardLauncherState {
     if (_inFiles || _filesMenuEntry != null) {
       final handled = _onFilesKey(event, ctrl: ctrl, alt: alt, shift: shift);
       if (handled == .handled || _filesMenuEntry != null) return handled;
+    } else if (_all.active && _apps.menuApp == null) {
+      final handled = _onAllKey(event, ctrl: ctrl, alt: alt, shift: shift);
+      if (handled == .handled) return handled;
     } else if (_scope == .all) {
       final handled = _onAllFilesKey(event, ctrl: ctrl, alt: alt, shift: shift);
       if (handled == .handled) return handled;
@@ -59,47 +62,12 @@ extension _LauncherKeyboard on _ClipboardLauncherState {
       final handled = _webShortcuts.handle(event, compact: false);
       if (handled == .handled) return handled;
     }
-    if (_scope == .all &&
-        event is! KeyUpEvent &&
-        _apps.menuApp == null &&
-        _web.selected != null) {
-      final towardApps = _web.layout.direct != null
-          ? LogicalKeyboardKey.arrowDown
-          : LogicalKeyboardKey.arrowUp;
-      final towardWeb = towardApps == LogicalKeyboardKey.arrowDown
-          ? LogicalKeyboardKey.arrowUp
-          : LogicalKeyboardKey.arrowDown;
-      if (!ctrl && !alt && !shift && _apps.selected != null) {
-        final apps = _apps.choices;
-        final edgeApp = towardApps == LogicalKeyboardKey.arrowDown
-            ? apps.first
-            : apps.last;
-        if (_webActiveInAll && key == towardApps) {
-          if (!_web.move(towardApps == LogicalKeyboardKey.arrowDown ? 1 : -1)) {
-            _apps.select(edgeApp);
-            _rebuild(() => _webSelectedInAll = false);
-          }
-          return .handled;
-        }
-        if (!_webActiveInAll &&
-            key == towardWeb &&
-            _apps.selected?.id == edgeApp.id) {
-          final choices = _web.layout.choices;
-          _web.select(
-            towardWeb == LogicalKeyboardKey.arrowUp
-                ? choices.last
-                : choices.first,
-          );
-          _rebuild(() => _webSelectedInAll = true);
-          return .handled;
-        }
-      }
-      if (_webActiveInAll) {
-        final handled = _webShortcuts.handle(event, compact: true);
-        if (handled == .handled) return handled;
-      }
-    }
-    if (_inApps || (_scope == .all && !_webActiveInAll && !_filesActiveInAll)) {
+    if (_inApps ||
+        (_scope == .all &&
+            !_filesActiveInAll &&
+            (!_all.active ||
+                _apps.menuApp != null ||
+                _allChoice?.app != null))) {
       final handled = _apps.handleKey(
         event,
         _search,
@@ -209,5 +177,56 @@ extension _LauncherKeyboard on _ClipboardLauncherState {
     }
     if (event is KeyDownEvent) unawaited(_perform(action.run));
     return .handled;
+  }
+
+  KeyEventResult _onAllKey(
+    KeyEvent event, {
+    required bool ctrl,
+    required bool alt,
+    required bool shift,
+  }) {
+    if (_all.showIndexes != alt) _rebuild(() => _all.showIndexes = alt);
+    if (event is KeyUpEvent) return .ignored;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowDown) {
+      if (!ctrl && !alt && !shift) {
+        if (_allChoice == null && _all.rows.isNotEmpty) {
+          // Leave the inline calculation for the first ranked row.
+          if (key == LogicalKeyboardKey.arrowDown) _all.move(0);
+        } else {
+          _all.move(key == LogicalKeyboardKey.arrowUp ? -1 : 1);
+        }
+        return .handled;
+      }
+    }
+    if (event is! KeyDownEvent) return .ignored;
+    if (alt && !ctrl && !shift) {
+      final index = _shortcutDigits.indexOf(key);
+      if (_all.settled && index >= 0 && index < _all.rows.length) {
+        _activateAll(_all.rows[index]);
+        return .handled;
+      }
+    }
+    final enter =
+        key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter;
+    if (enter && !ctrl && !alt && !shift && !_all.settled) {
+      _all.onSettled = () {
+        if (_allChoice case final choice?) {
+          _activateAll(choice);
+        } else if (_calculator.hasInlineResult) {
+          unawaited(_copyCalculatorResult());
+        }
+      };
+      return .handled;
+    }
+    if (_allChoice?.web != null) {
+      return _webShortcuts.handle(event, compact: true);
+    }
+    if (_allChoice?.file != null) {
+      return _onFilesKey(event, ctrl: ctrl, alt: alt, shift: shift);
+    }
+    return .ignored;
   }
 }

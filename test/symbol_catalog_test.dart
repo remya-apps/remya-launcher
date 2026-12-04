@@ -3,55 +3,63 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remya_launcher/features/emoji/emoji_search.dart';
-import 'package:remya_launcher/features/emoji/symbol_catalog.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  late EmojiCatalog symbols;
+  setUpAll(() async => symbols = await EmojiCatalog.loadSymbols());
 
-  test('finds symbols by name, alias, character and code point', () {
+  test('finds symbols by name, alias, words, character and code point', () {
     const cases = [
-      ('copyright', '©'),
-      ('trademark', '™'),
-      ('right   arrow', '→'),
-      ('infinity', '∞'),
-      ('＋／－', '±'),
-      ('n-ary summation', '∑'),
-      ('省略號', '…'),
-      ('u+a9', '©'),
-      ('0x2122', '™'),
-      ('2192', '→'),
-      ('…', '…'),
+      ('copyright', 'en', '©'),
+      ('trademark', 'en', '™'),
+      ('right   arrow', 'en', '→'),
+      ('arrow right double', 'en', '⇒'),
+      ('summation n-ary', 'en', '∑'),
+      ('infinity', 'en', '∞'),
+      ('＋／－', 'en', '±'),
+      ('alpha', 'en', 'α'),
+      ('half', 'en', '½'),
+      ('command key', 'en', '⌘'),
+      ('checkmark', 'en', '✓'),
+      ('baht', 'en', '฿'),
+      ('省略號', 'zh-Hant', '…'),
+      ('向右的箭头', 'zh-Hans', '→'),
+      ('ユーロ', 'ja', '€'),
+      ('u+a9', 'en', '©'),
+      ('0x2122', 'en', '™'),
+      ('2192', 'en', '→'),
+      ('…', 'en', '…'),
     ];
-    for (final (query, expected) in cases) {
-      final result = SymbolCatalog.search(query).first;
+    for (final (query, locale, expected) in cases) {
+      final result = symbols.search(query, locale: locale).first;
       expect(result.emoji, expected, reason: query);
       expect(result.kind, EmojiResultKind.symbol);
     }
-    expect(
-      SymbolCatalog.search('right arrow').first.matchedTerm,
-      'right arrow',
-    );
-    expect(SymbolCatalog.search('U+2211').single.codePoints, 'U+2211');
+    expect(symbols.search('right arrow').first.matchedTerm, 'right arrow');
+    expect(symbols.search('U+2211').single.codePoints, 'U+2211');
+    expect(symbols.search('box drawings light', limit: 20), hasLength(20));
+    expect(symbols.search('→', locale: 'zh-Hans').single.name, '向右的箭头');
   });
 
-  test('supports group browsing, limits and invalid input', () {
+  test('supports browsing, limits and invalid input', () {
+    expect(symbols.browse().length, greaterThanOrEqualTo(1000));
     expect(
-      SymbolCatalog.search('   ', limit: 3),
-      SymbolCatalog.browse().take(3),
+      symbols.search('   ', limit: 3).map((item) => item.emoji),
+      symbols.browse().take(3).map((item) => item.emoji),
     );
-    expect(SymbolCatalog.search('Typography', limit: 2), hasLength(2));
-    expect(SymbolCatalog.search('x' * 257), isEmpty);
-    expect(SymbolCatalog.search('', limit: 0), isEmpty);
-    expect(SymbolCatalog.search('U+D800'), isEmpty);
-    expect(SymbolCatalog.search('U+110000'), isEmpty);
-    expect(SymbolCatalog.search('👩‍💻'), isEmpty);
-    expect(SymbolCatalog.search('©️'), isEmpty);
+    expect(symbols.search('x' * 257), isEmpty);
+    expect(symbols.search('', limit: 0), isEmpty);
+    expect(symbols.search('U+D800'), isEmpty);
+    expect(symbols.search('U+110000'), isEmpty);
+    expect(symbols.search('👩‍💻'), isEmpty);
+    expect(symbols.search('©️'), isEmpty);
   });
 
   test(
     'keeps every symbol distinct and separate from fully qualified Emoji',
     () async {
-      final entries = SymbolCatalog.browse();
+      final entries = symbols.browse();
       final characters = {for (final entry in entries) entry.emoji};
       final catalog = jsonDecode(
         await rootBundle.loadString('assets/emoji/catalog.json'),
@@ -63,8 +71,9 @@ void main() {
       expect(characters, hasLength(entries.length));
       expect(characters.intersection(emoji), isEmpty);
       for (final symbol in entries) {
-        expect(SymbolCatalog.search(symbol.emoji).single, same(symbol));
-        expect(SymbolCatalog.search(symbol.codePoints).single, same(symbol));
+        expect(symbol.kind, EmojiResultKind.symbol);
+        expect(symbols.search(symbol.emoji).single.emoji, symbol.emoji);
+        expect(symbols.search(symbol.codePoints).single.emoji, symbol.emoji);
       }
     },
   );

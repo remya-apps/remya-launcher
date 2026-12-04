@@ -3,10 +3,12 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
 import '../launcher/launcher_panel.dart';
+import '../launcher/markdown_link.dart';
 import 'web_client.dart';
 import 'web_results.dart';
 
@@ -115,7 +117,7 @@ class WebSearchController extends ChangeNotifier {
       final value = await client!.search(
         query,
         engineId: engine?.engineId,
-        limit: _compact ? 8 : 24,
+        limit: _compact ? 12 : 24,
       );
       if (_disposed || revision != _revision) return;
       result = value;
@@ -318,14 +320,9 @@ class WebSearchController extends ChangeNotifier {
     notifyListeners();
     try {
       if (action == 'copy.url' || action == 'copy.markdown') {
-        final title = choice.title
-            .replaceAll(RegExp(r'[\r\n]'), ' ')
-            .replaceAll('\\', '\\\\')
-            .replaceAll('[', r'\[')
-            .replaceAll(']', r'\]');
         final text = action == 'copy.url'
             ? choice.url
-            : '[$title](<${choice.url.replaceAll('<', '%3C').replaceAll('>', '%3E')}>)';
+            : markdownLink(choice.title, choice.url);
         await Clipboard.setData(ClipboardData(text: text));
         status = action == 'copy.url' ? 'Copied URL.' : 'Copied Markdown link.';
         return;
@@ -344,6 +341,9 @@ class WebSearchController extends ChangeNotifier {
         url: choice.entryId == null ? choice.url : null,
         engineId: choice.engineId,
         browserId: browserId,
+        query: action == 'open.default' || action == 'open.browser'
+            ? query.trim()
+            : null,
       );
       if (_disposed) return;
       if (localHide || action == 'pin.local') {
@@ -410,6 +410,7 @@ class WebActionsMenu extends StatelessWidget {
         filter: TextField(
           focusNode: controller.menuFocus,
           controller: controller.menuFilter,
+          showCursor: controller.menuFilter.text.isNotEmpty,
           onChanged: (_) => controller.filterMenu(),
           decoration: InputDecoration(
             hintText: choice.title,
@@ -449,32 +450,32 @@ LauncherFooter webFooter(WebSearchController web, {required bool singleLine}) =>
       singleLine: singleLine,
       leading: web.menuChoice != null
           ? const [
-              LauncherKeyHint(['↑', '↓'], label: 'Choose'),
-              LauncherKeyHint(['↵'], label: 'Run action'),
-              LauncherKeyHint(['Esc'], label: 'Back to results'),
+              RemyaKeyHint(['↑', '↓'], label: 'Choose'),
+              RemyaKeyHint(['↵'], label: 'Run action'),
+              RemyaKeyHint(['Esc'], label: 'Back to results'),
             ]
           : [
               if (web.completionSuffix(web.query) != null)
-                const LauncherKeyHint(['→'], label: 'Accept'),
+                const RemyaKeyHint(['→'], label: 'Accept'),
               if (web.query.isEmpty && web.engine == null)
-                const LauncherKeyHint(['↑', '↓'], label: 'Navigate'),
+                const RemyaKeyHint(['↑', '↓'], label: 'Navigate'),
               if (web.selected != null)
-                LauncherKeyHint(const [
+                RemyaKeyHint(const [
                   '↵',
                 ], label: web.selected!.isSearch ? 'Search' : 'Open'),
               if (web.engine != null)
-                const LauncherKeyHint(['Tab'], label: 'Next engine')
+                const RemyaKeyHint(['Tab'], label: 'Next engine')
               else if (web.searchInstead != null)
-                const LauncherKeyHint(['Ctrl', '↵'], label: 'Search instead'),
+                const RemyaKeyHint(['Ctrl', '↵'], label: 'Search instead'),
               if (web.selected case final choice? when !choice.isSearch)
-                const LauncherKeyHint(['Ctrl', 'C'], label: 'Copy URL'),
+                const RemyaKeyHint(['Ctrl', 'C'], label: 'Copy URL'),
             ],
       trailing: [
         if (web.menuChoice == null && web.selected?.isSearch == false)
-          const LauncherKeyHint(['Ctrl', 'K'], label: 'Actions')
+          const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions')
         else if (web.menuChoice == null &&
             web.query.isEmpty &&
             web.engine == null)
-          const LauncherKeyHint(['?'], label: 'Engine keywords'),
+          const RemyaKeyHint(['?'], label: 'Engine keywords'),
       ],
     );

@@ -1,9 +1,10 @@
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
 use std::ffi::OsString;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::ffi::OsStringExt;
-use std::os::unix::fs::symlink;
+use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -12,9 +13,18 @@ fn request(home: &Path, mut request: Value) -> Value {
     send(home, request)
 }
 
-fn send(home: &Path, mut request: Value) -> Value {
+fn send(home: &Path, request: Value) -> Value {
+    let response = replies(home, request).pop().unwrap();
+    assert_eq!(response["id"], 1);
+    assert!(response["error"].is_null(), "{response}");
+    response["data"].clone()
+}
+
+fn replies(home: &Path, mut request: Value) -> Vec<Value> {
     request["id"] = json!(1);
-    request["preferences"]["files-search"]["roots"] = json!([home]);
+    if request["preferences"]["files-search"]["roots"].is_null() {
+        request["preferences"]["files-search"]["roots"] = json!([home]);
+    }
     let mut child = Command::new(env!("CARGO_BIN_EXE_remya-launcher-files"))
         .arg("--stdio")
         .env("HOME", home)
@@ -22,20 +32,24 @@ fn send(home: &Path, mut request: Value) -> Value {
         .env("XDG_STATE_HOME", home.join(".state"))
         .env("XDG_CACHE_HOME", home.join(".cache"))
         .env("XDG_DATA_HOME", home.join(".data"))
+        .env("XDG_RUNTIME_DIR", home.join(".runtime"))
+        .env(
+            "PATH",
+            format!("{}:/usr/bin:/bin", home.join("bin").display()),
+        )
+        .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent")
+        .env("GIO_USE_VFS", "local")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
     writeln!(child.stdin.take().unwrap(), "{request}").unwrap();
-    let response = BufReader::new(child.stdout.take().unwrap())
+    let responses = BufReader::new(child.stdout.take().unwrap())
         .lines()
         .map(|line| serde_json::from_str::<Value>(&line.unwrap()).unwrap())
-        .last()
-        .unwrap();
+        .collect();
     assert!(child.wait().unwrap().success());
-    assert_eq!(response["id"], 1);
-    assert!(response["error"].is_null(), "{response}");
-    response["data"].clone()
+    responses
 }
 
 #[test]
@@ -54,6 +68,7 @@ fn path_and_content_search_report_pin_state() {
         assert_eq!(result["entries"][0]["id"], id);
         assert_eq!(result["entries"][0]["group"], "results");
         assert_eq!(result["entries"][0]["pinned"], true);
+        assert_eq!(result["entries"][0]["score"], 0.0);
     }
 
     send(home, json!({"op":"history.unpin","entryId":id}));
@@ -130,6 +145,20 @@ fn path_completion_creation_and_real_places() {
             .iter()
             .any(|e| e["name"] == "Reports")
     );
+    let bookmarked = home.join("Archive");
+    fs::create_dir(&bookmarked).unwrap();
+    fs::create_dir_all(home.join(".config/gtk-3.0")).unwrap();
+    fs::write(
+        home.join(".config/gtk-3.0/bookmarks"),
+        format!(
+            "{} Quarterly Reports\n",
+            url::Url::from_file_path(bookmarked).unwrap()
+        ),
+    )
+    .unwrap();
+    let place = request(home, json!({"query":"quarterly reports"}));
+    assert_eq!(place["entries"][0]["name"], "Quarterly Reports");
+    assert_eq!(place["entries"][0]["group"], "places");
     let path = request(home, json!({"query":"~/file"}));
     assert_eq!(path["entries"][0]["name"], "file2");
     let dots = request(home, json!({"query":"~/."}));
@@ -159,4 +188,284 @@ fn path_completion_creation_and_real_places() {
     assert_eq!(create["createDirectoryOnly"], true);
     assert!(create["directoryVersion"].is_string());
     assert!(!home.join("brand new").exists());
+}
+
+fn history_dir(home: &Path) -> std::path::PathBuf {
+    home.join(".data/remya/launcher/files")
+}
+
+fn write_book(book: &Path, entries: &[(&Path, u32, bool)]) {
+    fs::create_dir_all(book.parent().unwrap()).unwrap();
+    let mut xbel = String::from(
+        r#"<?xml version="1.0"?><xbel version="1.0" xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks">"#,
+    );
+    for (path, visits, private) in entries {
+        let uri = url::Url::from_file_path(path).unwrap();
+        let private = if *private { "<bookmark:private/>" } else { "" };
+        xbel.push_str(&format!(
+            r#"<bookmark href="{uri}" visited="2090-01-01T00:00:00Z"><info><metadata owner="http://freedesktop.org"><bookmark:applications><bookmark:application name="top.remya.launcher" exec="launcher" count="{visits}" modified="2090-01-01T00:00:00Z"/></bookmark:applications>{private}</metadata></info></bookmark>"#
+        ));
+    }
+    xbel.push_str("</xbel>");
+    fs::write(book, xbel).unwrap();
+}
+
+fn fake_program(path: &Path, script: &str) {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, script).unwrap();
+    fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+fn entry_paths(result: &Value) -> Vec<&str> {
+    result["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["path"].as_str().unwrap())
+        .collect()
+}
+
+fn id(path: &Path) -> String {
+    URL_SAFE_NO_PAD.encode(path.as_os_str().as_encoded_bytes())
+}
+
+#[test]
+fn history_recalls_outside_roots_and_validates_candidates() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let scan = home.join("scan");
+    let walked = scan.join("target");
+    let xbel = home.join("known/target");
+    let zoxide = home.join("provider/target");
+    let hidden = home.join(".hidden/target");
+    let hidden_file = hidden.with_file_name("target-file");
+    let excluded = home.join("excluded/target");
+    let sensitive = home.join(".ssh/target");
+    let private = home.join("private/target");
+    let forgotten = home.join("forgotten/target");
+    let missing = home.join("missing/target");
+    let alias = scan.join("target-alias");
+    let walked_alias = scan.join("target-link");
+    for path in [
+        &walked, &xbel, &zoxide, &hidden, &excluded, &sensitive, &private, &forgotten,
+    ] {
+        fs::create_dir_all(path).unwrap();
+    }
+    fs::write(&hidden_file, []).unwrap();
+    symlink(&zoxide, &alias).unwrap();
+    symlink(&zoxide, &walked_alias).unwrap();
+    let weak_pin = scan.join("retarget");
+    fs::write(&weak_pin, []).unwrap();
+    send(home, json!({"op":"history.pin","entryId":id(&weak_pin)}));
+    send(
+        home,
+        json!({"op":"history.forget","entryId":id(&forgotten)}),
+    );
+
+    write_book(
+        &history_dir(home).join("directories.xbel"),
+        &[
+            (&xbel, 25, false),
+            (&hidden, 8, false),
+            (&missing, 50, false),
+        ],
+    );
+    write_book(
+        &history_dir(home).join("files.xbel"),
+        &[(&hidden_file, 50, false)],
+    );
+    write_book(
+        &home.join(".data/recently-used.xbel"),
+        &[(&private, 50, true)],
+    );
+    fake_program(
+        &home.join("bin/zoxide"),
+        "#!/bin/sh\ncase \"$1\" in\n--version) printf 'zoxide 0.11.0\\n';;\nquery) /bin/cat \"$HOME/zoxide.rows\";;\n*) exit 1;;\nesac\n",
+    );
+    let zoxide_rows = [
+        (40, &zoxide),
+        (60, &alias),
+        (1000, &excluded),
+        (1000, &sensitive),
+        (1000, &forgotten),
+        (1000, &missing),
+    ]
+    .into_iter()
+    .map(|(score, path)| format!(" {score} {}\n", path.display()))
+    .collect::<String>();
+    fs::write(home.join("zoxide.rows"), zoxide_rows).unwrap();
+
+    let mut prefs = json!({
+        "files-search":{"roots":[scan],"exclusions":[excluded.parent().unwrap()]},
+        "files-history":{"enabled":true,"external_enabled":true,"read_system_xbel":true,
+            "file_provider":"xbel","directory_provider":"zoxide","external_write_mode":"read_only"}
+    });
+    let batches = replies(
+        home,
+        json!({"op":"search","query":"target","preferences":prefs}),
+    );
+    let seeds = &batches[0]["data"];
+    assert_eq!(seeds["done"], false);
+    assert_eq!(
+        entry_paths(seeds),
+        [&zoxide, &xbel, &hidden, &weak_pin].map(|p| p.to_str().unwrap())
+    );
+    let out = &batches.last().unwrap()["data"];
+    assert_eq!(out["done"], true);
+    assert_eq!(
+        entry_paths(out),
+        [&zoxide, &xbel, &hidden, &walked, &weak_pin].map(|p| p.to_str().unwrap())
+    );
+    assert_eq!(out["entries"][0]["group"], "results");
+    let expected = 0.9 * (1.0 + 0.6 * (60.0 / 68.0));
+    assert!((out["entries"][0]["score"].as_f64().unwrap() - expected).abs() < 1e-10);
+    assert_eq!(out["entries"][1]["group"], "recent");
+    assert_eq!(out["entries"][4]["group"], "pinned");
+    assert_eq!(out["entries"][4]["pinned"], true);
+    let no_hidden = request(
+        home,
+        json!({"query":"target hidden:no","preferences":prefs}),
+    );
+    assert_eq!(
+        entry_paths(&no_hidden),
+        [&zoxide, &xbel, &walked, &weak_pin].map(|p| p.to_str().unwrap())
+    );
+    let hidden_yes = request(
+        home,
+        json!({"query":"target hidden:yes","preferences":prefs}),
+    );
+    assert!(entry_paths(&hidden_yes).contains(&hidden_file.to_str().unwrap()));
+    let scoped = request(
+        home,
+        json!({"query":"target","filters":[format!("in:{}", scan.display())],"preferences":prefs}),
+    );
+    assert!(
+        entry_paths(&scoped)
+            .iter()
+            .all(|path| Path::new(path).starts_with(&scan))
+    );
+    assert!(entry_paths(&scoped).contains(&walked.to_str().unwrap()));
+
+    prefs["files-history"]["external_enabled"] = false.into();
+    let local = request(home, json!({"query":"target","preferences":prefs}));
+    assert_eq!(local["entries"][0]["path"], json!(xbel));
+}
+
+#[test]
+fn parallel_walk_inherits_directory_habit_and_orders_overlapping_roots() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path();
+    let familiar = home.join("zz");
+    for folder in ["aa", "zz", "zz/sub", "yy"] {
+        fs::create_dir(home.join(folder)).unwrap();
+        fs::write(home.join(folder).join("needle"), []).unwrap();
+    }
+    write_book(
+        &history_dir(home).join("directories.xbel"),
+        &[(&familiar, 12, false)],
+    );
+    let req = json!({"query":"needle","limit":3,"preferences":{
+        "files-search":{"roots":[home,familiar]},
+        "files-history":{"enabled":true},
+    }});
+    let first = request(home, req.clone());
+    let second = request(home, req);
+    assert_eq!(first["entries"], second["entries"]);
+    assert_eq!(
+        entry_paths(&first),
+        ["zz/needle", "zz/sub/needle", "aa/needle"]
+            .map(|p| home.join(p).to_string_lossy().into_owned())
+    );
+    assert_eq!(first["matchedCount"], 4);
+    assert_eq!(first["partial"], true);
+}
+
+#[test]
+fn terminal_picks_affect_ranking_and_follow_history_actions() {
+    let temp = tempfile::tempdir().unwrap();
+    // A random home name could itself match the one-letter query below.
+    let home = &temp.path().join("home");
+    fs::create_dir(home).unwrap();
+    let aa = home.join("aa");
+    let zz = home.join("zz");
+    for folder in [&aa, &zz] {
+        fs::create_dir(folder).unwrap();
+        fs::write(folder.join("needle"), []).unwrap();
+        fs::write(folder.join("notice"), []).unwrap();
+    }
+    let terminal = home.join("bin/terminal");
+    fake_program(&terminal, "#!/bin/sh\nexit 0\n");
+    let prefs = json!({"files-history":{"enabled":true,"record_local":true},
+        "files-actions":{"terminal":terminal}});
+    let search = |query: &str| request(home, json!({"query":query,"preferences":prefs}));
+    let before = search("needle");
+    assert_eq!(before["entries"][0]["path"], json!(aa.join("needle")));
+    let terminal = |index: usize, query: &str| {
+        let entry = &before["entries"][index];
+        json!({"op":"action","action":"terminal","entryId":entry["id"],"version":entry["version"],
+            "query":query,"preferences":prefs})
+    };
+    let no_id = send(home, terminal(1, "needle"));
+    assert!(no_id.get("history").is_none());
+    assert!(!history_dir(home).exists());
+    let action = |index, query, operation: &str| {
+        let mut req = terminal(index, query);
+        req["operationId"] = operation.into();
+        assert_eq!(send(home, req)["history"]["local"], "recorded");
+    };
+    action(0, "something else", "first");
+    action(1, "  NEedle  ", "second");
+    action(1, "needle", "second");
+    let ranked = search("needle");
+    assert_eq!(ranked["entries"][0]["path"], json!(zz.join("needle")));
+
+    let db = rusqlite::Connection::open(history_dir(home).join("history.sqlite3")).unwrap();
+    let picks = |query: &str| {
+        let mut statement = db.prepare("SELECT path FROM picks WHERE query=?1").unwrap();
+        statement
+            .query_map([query], |row| row.get::<_, Vec<u8>>(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        picks("needle"),
+        [zz.join("needle").as_os_str().as_encoded_bytes()]
+    );
+    let entry = &ranked["entries"][0];
+    let renamed = send(
+        home,
+        json!({"op":"action","action":"rename","entryId":entry["id"],
+        "version":entry["version"],"name":"needle-new","preferences":prefs}),
+    );
+    assert!(renamed["history"].is_null(), "{renamed}");
+    assert_eq!(
+        picks("needle"),
+        [zz.join("needle-new").as_os_str().as_encoded_bytes()]
+    );
+
+    let compact = request(
+        home,
+        json!({"query":"n","compact":true,"preferences":prefs}),
+    );
+    let mut compact_paths = entry_paths(&compact);
+    compact_paths.sort_unstable();
+    assert_eq!(
+        compact_paths,
+        ["aa/needle", "zz/needle-new"].map(|p| home.join(p).to_string_lossy().into_owned())
+    );
+    assert_eq!(search("n")["matchedCount"], 4);
+    send(
+        home,
+        json!({"op":"history.forget","entryId":renamed["entryId"],"preferences":prefs}),
+    );
+    assert!(picks("needle").is_empty());
+    // Forgetting drops the history evidence, not the file itself.
+    assert!(entry_paths(&search("needle")).contains(&zz.join("needle-new").to_str().unwrap()));
+    assert_eq!(picks("something else").len(), 1);
+    send(
+        home,
+        json!({"op":"history.clear","scope":"launcher","preferences":prefs}),
+    );
+    assert!(picks("something else").is_empty());
 }

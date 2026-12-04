@@ -63,6 +63,7 @@ extension _LauncherView on _ClipboardLauncherState {
                         _windows,
                         _web,
                         _files,
+                        _all,
                       ]),
                       builder: (context, _) => LauncherPanel(
                         width: _inClipboard
@@ -189,7 +190,11 @@ extension _LauncherView on _ClipboardLauncherState {
                             : _inCalculator
                             ? _calculatorBody(compact: compact)
                             : _inApps
-                            ? AppsResults(_apps, tileColumns: _tileColumns)
+                            ? AppsResults(
+                                _apps,
+                                tileColumns: _tileColumns,
+                                onActions: _openAppActions,
+                              )
                             : _inWindows
                             ? WindowsResults(_windows)
                             : _inWeb
@@ -228,6 +233,21 @@ extension _LauncherView on _ClipboardLauncherState {
     );
   }
 
+  void _openAppActions(AppChoice choice) {
+    _closeFilesMenu(restoreFocus: false);
+    _web.closeMenu(refocus: false);
+    _filesSelectedInAll = false;
+    _apps.select(choice);
+    _apps.openMenu(choice.app!);
+  }
+
+  void _openAllActions(AllChoice choice) {
+    _all.select(choice);
+    if (choice.app case final app?) _openAppActions(app);
+    if (choice.web case final page?) _openWebActions(page);
+    if (choice.file?.entry case final entry?) unawaited(_openFilesMenu(entry));
+  }
+
   Widget _shellBody() {
     if (_inActions) {
       if (_error != null) return _unavailable();
@@ -237,7 +257,7 @@ extension _LauncherView on _ClipboardLauncherState {
         title: const TextSpan(text: 'Clear clipboard history'),
         subtitle: 'Remy\'a Launcher',
         leading: const LauncherSymbolTile(.trash, selected: true),
-        trailing: const LauncherKeyHint(['↵']),
+        trailing: const RemyaKeyHint(['↵']),
         selected: true,
         onPressed: _busy ? null : _clear,
       );
@@ -246,34 +266,9 @@ extension _LauncherView on _ClipboardLauncherState {
       title: const TextSpan(text: 'Clipboard history'),
       subtitle: 'Search and paste recently copied items',
       leading: const LauncherSymbolTile(.clipboard),
-      trailing: LauncherKeyHint([
-        'Ctrl',
-        LauncherScope.clipboard.shortcutNumber,
-      ]),
+      trailing: RemyaKeyHint(['Ctrl', LauncherScope.clipboard.shortcutNumber]),
       onPressed: () => _setScope(.clipboard),
     );
-    if (_scope == .all && _calculator.hasInlineResult) {
-      return Column(
-        mainAxisSize: .min,
-        crossAxisAlignment: .stretch,
-        spacing: 8,
-        children: [
-          AppsResults(
-            _apps,
-            tileColumns: _tileColumns,
-            selectionVisible: !_filesActiveInAll,
-          ),
-          CalculatorInlineResult(
-            controller: _calculator,
-            onOpenInCalc: () =>
-                _setScope(.calculator, initialQuery: _search.text),
-            onCopy: () => unawaited(_copyCalculatorResult()),
-          ),
-          if (_files.groups.isNotEmpty) _filesBody(compact: false, all: true),
-          clipboardRow,
-        ],
-      );
-    }
     if (_allWithoutQuery) {
       return Column(
         mainAxisSize: .min,
@@ -283,6 +278,7 @@ extension _LauncherView on _ClipboardLauncherState {
             _apps,
             tileColumns: _tileColumns,
             selectionVisible: !_filesActiveInAll,
+            onActions: _openAppActions,
           ),
           if (_files.groups.isNotEmpty) _filesBody(compact: false, all: true),
           for (final scope in _activeScopes.skip(1))
@@ -303,28 +299,46 @@ extension _LauncherView on _ClipboardLauncherState {
                   _ => '',
                 },
                 leading: LauncherSymbolTile(scope.icon),
-                trailing: LauncherKeyHint(['Ctrl', scope.shortcutNumber]),
+                trailing: RemyaKeyHint(['Ctrl', scope.shortcutNumber]),
                 onPressed: () => _setScope(scope),
               ),
         ],
       );
     }
+    final list = AllResultsView(
+      _all,
+      selectionVisible: _allChoice != null,
+      onActivate: _activateAll,
+      onActions: _openAllActions,
+      onDrag: (entry) => unawaited(_beginFileDrag(entry)),
+    );
+    final calculator = _calculator.hasInlineResult
+        ? CalculatorInlineResult(
+            controller: _calculator,
+            onOpenInCalc: () =>
+                _setScope(.calculator, initialQuery: _search.text),
+            onCopy: () => unawaited(_copyCalculatorResult()),
+          )
+        : null;
+    if (calculator == null &&
+        _all.settled &&
+        _all.rows.isEmpty &&
+        _web.result?.enabledProfileCount == 0) {
+      return _webBody();
+    }
+    // An app match keeps Enter, so it stays above the calculation.
+    final first = _all.rows.firstOrNull;
+    final rowsFirst = first != null && (first.app != null || first.isDirect);
     return Column(
+      mainAxisSize: .min,
       crossAxisAlignment: .stretch,
+      spacing: calculator == null ? 0 : 8,
       children: [
-        if (_web.layout.direct != null) _webBody(),
-        AppsResults(
-          _apps,
-          tileColumns: _tileColumns,
-          selectionVisible: !_webActiveInAll && !_filesActiveInAll,
-        ),
-        if (_web.layout.direct == null &&
-            (_web.layout.choices.isNotEmpty ||
-                (_apps.choices.isEmpty &&
-                    _web.result?.enabledProfileCount == 0)))
-          _webBody(),
-        if (_files.groups.isNotEmpty) _filesBody(compact: false, all: true),
-        clipboardRow,
+        if (!rowsFirst) ?calculator,
+        list,
+        if (rowsFirst) ?calculator,
+        if (_all.settled && _all.rows.isEmpty && calculator == null)
+          const _Message('No matching results.'),
       ],
     );
   }
@@ -350,7 +364,7 @@ extension _LauncherView on _ClipboardLauncherState {
             .length,
     };
     final filters = LauncherFilters(
-      shortcut: const LauncherKeyHint(['Ctrl', 'F']),
+      shortcut: const RemyaKeyHint(['Ctrl', 'F']),
       counts: counts,
       selected: _filter.label,
       onSelected: (label) => _setFilter(
@@ -404,7 +418,7 @@ extension _LauncherView on _ClipboardLauncherState {
       for (final action in actions)
         if (action.key != LogicalKeyboardKey.keyD && !action.alt) action.hint,
       if (selected.kind == .color && clipboardColor(selected.color) != null)
-        const LauncherKeyHint(['Alt', '1–4'], label: 'Paste in that format'),
+        const RemyaKeyHint(['Alt', '1–4'], label: 'Paste in that format'),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -415,21 +429,26 @@ extension _LauncherView on _ClipboardLauncherState {
         key: ValueKey(selected.id),
         child: FutureBuilder<ClipboardDetail>(
           future: _detail,
-          builder: (context, snapshot) => snapshot.hasError
-              ? const _Message('Preview unavailable.')
-              : ClipboardLivePreview(
-                  entry: selected,
-                  compact: compact,
-                  detail: snapshot.connectionState == .done
-                      ? snapshot.data
-                      : null,
-                  hints: hints,
-                  revealed: _revealed,
-                  onColor: _busy
-                      ? null
-                      : (value) =>
-                            _perform(() => _clipboardActions.pasteText(value)),
-                ),
+          builder: (context, snapshot) {
+            final detail = snapshot.connectionState == .done
+                ? snapshot.data
+                : null;
+            if (selected.kind == .command) _shownCommandPreview = detail?.text;
+            if (snapshot.hasError) {
+              return const _Message('Preview unavailable.');
+            }
+            return ClipboardLivePreview(
+              entry: selected,
+              compact: compact,
+              detail: detail,
+              hints: hints,
+              revealed: _revealed,
+              onColor: _busy
+                  ? null
+                  : (value) =>
+                        _perform(() => _clipboardActions.pasteText(value)),
+            );
+          },
         ),
       ),
     );
@@ -458,7 +477,7 @@ extension _LauncherView on _ClipboardLauncherState {
       leading: footer.leading,
       trailing: [
         ...footer.trailing,
-        const LauncherKeyHint(['Ctrl', ','], label: 'Launcher Settings'),
+        const RemyaKeyHint(['Ctrl', ','], label: 'Launcher Settings'),
       ],
     );
   }
@@ -472,9 +491,7 @@ extension _LauncherView on _ClipboardLauncherState {
             ((_inFiles || _filesActiveInAll) ? _files.status : null) ??
             ((_inWeb || _webActiveInAll) ? _web.status : null))
         case final status?) {
-      return LauncherFooter(
-        leading: [LauncherKeyHint(const [], label: status)],
-      );
+      return LauncherFooter(leading: [RemyaKeyHint(const [], label: status)]);
     }
     if (_inFiles || _filesActiveInAll || _filesMenuEntry != null) {
       return _filesFooter(singleLine);
@@ -483,7 +500,9 @@ extension _LauncherView on _ClipboardLauncherState {
       return webFooter(_web, singleLine: singleLine);
     }
     if (_inWindows) return windowsFooter(_windows, singleLine: singleLine);
-    if (_inApps || (_scope == .all && _apps.selected != null)) {
+    if (_inApps ||
+        (_scope == .all &&
+            (_all.active ? _allChoice?.app : _apps.selected) != null)) {
       return appsFooter(_apps, singleLine: singleLine);
     }
     if (_inCalculator) return _calculatorFooter(singleLine: singleLine);
@@ -500,14 +519,14 @@ extension _LauncherView on _ClipboardLauncherState {
             ].contains(action.key))
               action.hint,
         if (_scope == .all && _calculator.hasInlineResult) ...const [
-          LauncherKeyHint(['Tab'], label: 'Open in Calc'),
-          LauncherKeyHint(['↵'], label: 'Copy'),
+          RemyaKeyHint(['Tab'], label: 'Open in Calc'),
+          RemyaKeyHint(['↵'], label: 'Copy'),
         ],
-        if (!_inClipboard) const LauncherKeyHint(['Esc'], label: 'Close'),
+        if (!_inClipboard) const RemyaKeyHint(['Esc'], label: 'Close'),
       ],
       trailing: [
         if (selected?.kind == .hidden && _error == null)
-          const LauncherKeyHint(['Ctrl', 'Space'], label: 'Reveal hidden'),
+          const RemyaKeyHint(['Ctrl', 'Space'], label: 'Reveal hidden'),
       ],
     );
   }

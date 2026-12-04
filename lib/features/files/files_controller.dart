@@ -64,27 +64,20 @@ class FilesController extends ChangeNotifier {
             FileGroup('PINNED FILES', pinned),
         ];
       }
-      final choices = _group(
-        entries.where((e) => !e.isPlace && e.line == null),
-        'recent',
-        limit: 3,
-      );
-      final ids = choices.map((c) => c.entry!.id).toSet();
-      choices.addAll(
-        entries
-            .where((e) => !e.isPlace && e.line == null && ids.add(e.id))
-            .take(3 - choices.length)
-            .map(FileChoice.entry),
-      );
-      return choices.isEmpty ? const [] : [FileGroup('FILES', choices)];
+      return entries.isEmpty
+          ? const []
+          : [FileGroup('FILES', entries.map(FileChoice.entry).toList())];
     }
 
-    final places = _group(entries, 'places', limit: 6);
-    final pinned = _group(entries, 'pinned');
-    final recent = _group(entries, 'recent');
+    // Name matches are one ranked list; groups only organize the empty view.
+    final ranked = mode == .names;
+    final grouped = ranked ? const <FileEntry>[] : entries;
+    final places = _group(grouped, 'places', limit: 6);
+    final pinned = _group(grouped, 'pinned');
+    final recent = _group(grouped, 'recent');
     final regular = [
       for (final entry in entries)
-        if (entry.group == 'results') FileChoice.entry(entry),
+        if (ranked || entry.group == 'results') FileChoice.entry(entry),
     ];
     final createName = result?.createName;
     final createFirst =
@@ -154,10 +147,7 @@ class FilesController extends ChangeNotifier {
           !failed &&
           candidates.isEmpty &&
           (createName != null ||
-              (mode == .names &&
-                  query.isNotEmpty &&
-                  regular.isEmpty &&
-                  recent.isEmpty)))
+              (mode == .names && query.isNotEmpty && regular.isEmpty)))
         FileGroup('ELSEWHERE', [
           FileChoice(
             .contents,
@@ -446,7 +436,7 @@ class FilesController extends ChangeNotifier {
               (_preferences['files-search']?['show_hidden'] == true))
             'showHidden': showHidden,
           if (_includeIgnored) 'includeIgnored': true,
-          if (!dedicated) ...{'limit': 9, 'compact': true},
+          if (!dedicated) ...{'limit': 12, 'compact': true},
           'preferences': _preferences,
         },
         (data) {

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
@@ -14,6 +15,7 @@ class CalculatorResults extends StatelessWidget {
     required this.onCopyText,
     required this.onApplyEdit,
     required this.onFillQuery,
+    required this.onActions,
     this.onClearHistory,
     super.key,
   });
@@ -24,6 +26,7 @@ class CalculatorResults extends StatelessWidget {
   final ValueChanged<String> onCopyText;
   final ValueChanged<CalculatorTextEdit> onApplyEdit;
   final ValueChanged<String> onFillQuery;
+  final VoidCallback onActions;
   final VoidCallback? onClearHistory;
 
   @override
@@ -39,6 +42,7 @@ class CalculatorResults extends StatelessWidget {
         onCopy: onCopyText,
         onEdit: onFillQuery,
         onClearHistory: onClearHistory,
+        onActions: onActions,
       );
     }
 
@@ -75,13 +79,16 @@ class CalculatorResults extends StatelessWidget {
         if (!showError &&
             candidate != null &&
             candidate.kind != 'catalog_search') ...[
-          _HeroSection(
-            candidate: candidate,
-            controller: controller,
-            onCopy: controller.isCopyableResult ? onCopyResult : null,
-            onApplyCorrection: correctionEdit == null
-                ? null
-                : () => onApplyEdit(correctionEdit),
+          GestureDetector(
+            onSecondaryTap: onActions,
+            child: _HeroSection(
+              candidate: candidate,
+              controller: controller,
+              onCopy: controller.isCopyableResult ? onCopyResult : null,
+              onApplyCorrection: correctionEdit == null
+                  ? null
+                  : () => onApplyEdit(correctionEdit),
+            ),
           ),
           if (candidate.floatValues.isNotEmpty)
             _FormatTable(
@@ -141,6 +148,10 @@ class CalculatorResults extends StatelessWidget {
             candidates: controller.candidates,
             selectedId: candidate?.id,
             onSelected: controller.selectCandidate,
+            onActions: (id) {
+              controller.selectCandidate(id);
+              onActions();
+            },
           ),
         if (completions.isNotEmpty)
           _CompletionList(
@@ -159,6 +170,12 @@ class CalculatorResults extends StatelessWidget {
             entries: catalog,
             selectedIndex: controller.selectedCatalogIndex,
             onInsert: (entry) => onFillQuery(entry.insertText),
+            onActions: (index) {
+              controller.moveCatalogSelection(
+                index - controller.selectedCatalogIndex,
+              );
+              onActions();
+            },
           ),
         if (!showError &&
             !controller.loadingPreview &&
@@ -229,10 +246,10 @@ class CalculatorInlineResult extends StatelessWidget {
               ),
               TextButton(
                 onPressed: onCopy,
-                child: const LauncherKeyHint(['↵'], label: 'Copy'),
+                child: const RemyaKeyHint(['↵'], label: 'Copy'),
               ),
               if (MediaQuery.sizeOf(context).width >= 540)
-                const LauncherKeyHint(['Tab'], label: 'Open in Calc'),
+                const RemyaKeyHint(['Tab'], label: 'Open in Calc'),
             ],
           ),
         ),
@@ -453,13 +470,11 @@ class _FormatTable extends StatelessWidget {
                         Expanded(
                           child: Text(
                             label,
-                            style: TextStyle(
-                              color: colors.onSurface,
-                              fontFamily: 'monospace',
-                            ),
+                            style: RemyaFonts.of(context).monospace
+                                .copyWith(color: colors.onSurface),
                           ),
                         ),
-                        LauncherKeycap('${index + 1}', compact: true),
+                        RemyaKeycap('${index + 1}', compact: true),
                       ],
                     ),
                   ),
@@ -501,7 +516,7 @@ class _ProgrammerBar extends StatelessWidget {
             onPressed: () =>
                 controller.setProgrammerMode(width, signed: signed),
           ),
-        const LauncherKeyHint(['Ctrl', 'B'], label: 'Bit width'),
+        const RemyaKeyHint(['Ctrl', 'B'], label: 'Bit width'),
       ],
     );
   }
@@ -624,9 +639,8 @@ class _BitsPanel extends StatelessWidget {
                         ),
                         child: Text(
                           bit,
-                          style: TextStyle(
+                          style: RemyaFonts.of(context).monospace.copyWith(
                             fontSize: 10,
-                            fontFamily: 'monospace',
                             color: bit == '1'
                                 ? (label == 'exponent'
                                       ? colors.onTertiaryContainer
@@ -834,11 +848,13 @@ class _CandidateList extends StatelessWidget {
     required this.candidates,
     required this.selectedId,
     required this.onSelected,
+    required this.onActions,
   });
 
   final List<CalculatorCandidate> candidates;
   final String? selectedId;
   final ValueChanged<String> onSelected;
+  final ValueChanged<String> onActions;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -859,6 +875,7 @@ class _CandidateList extends StatelessWidget {
           ),
           selected: candidate.id == selectedId,
           onPressed: () => onSelected(candidate.id),
+          onSecondaryTap: () => onActions(candidate.id),
         ),
     ],
   );
@@ -882,7 +899,7 @@ class _CompletionList extends StatelessWidget {
     children: [
       const LauncherSectionHeader(
         'COMPLETIONS',
-        trailing: LauncherKeyHint(['→'], label: 'Accept'),
+        trailing: RemyaKeyHint(['→'], label: 'Accept'),
       ),
       for (final (index, completion) in completions.indexed)
         LauncherResultRow(
@@ -892,9 +909,7 @@ class _CompletionList extends StatelessWidget {
             completion.kind == 'correction' ? .swap : .straighten,
             selected: index == selectedIndex,
           ),
-          trailing: index == selectedIndex
-              ? const LauncherKeyHint(['→'])
-              : null,
+          trailing: index == selectedIndex ? const RemyaKeyHint(['→']) : null,
           selected: index == selectedIndex,
           onPressed: () => onApply(completion),
         ),
@@ -907,11 +922,13 @@ class _CatalogList extends StatelessWidget {
     required this.entries,
     required this.selectedIndex,
     required this.onInsert,
+    required this.onActions,
   });
 
   final List<CalculatorCatalogEntry> entries;
   final int selectedIndex;
   final ValueChanged<CalculatorCatalogEntry> onInsert;
+  final ValueChanged<int> onActions;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -920,7 +937,7 @@ class _CatalogList extends StatelessWidget {
     children: [
       const LauncherSectionHeader(
         'CATALOG',
-        trailing: LauncherKeyHint(['→'], label: 'Insert'),
+        trailing: RemyaKeyHint(['→'], label: 'Insert'),
       ),
       for (final (index, entry) in entries.indexed)
         LauncherResultRow(
@@ -939,11 +956,10 @@ class _CatalogList extends StatelessWidget {
             'function' => .functions,
             _ => .straighten,
           }, selected: index == selectedIndex),
-          trailing: index == selectedIndex
-              ? const LauncherKeyHint(['→'])
-              : null,
+          trailing: index == selectedIndex ? const RemyaKeyHint(['→']) : null,
           selected: index == selectedIndex,
           onPressed: () => onInsert(entry),
+          onSecondaryTap: () => onActions(index),
         ),
     ],
   );
@@ -957,6 +973,7 @@ class _HistoryView extends StatelessWidget {
     required this.onEdit,
     this.onClearHistory,
     this.relatedKind,
+    this.onActions,
   });
 
   final CalculatorController controller;
@@ -965,6 +982,7 @@ class _HistoryView extends StatelessWidget {
   final ValueChanged<String> onEdit;
   final VoidCallback? onClearHistory;
   final String? relatedKind;
+  final VoidCallback? onActions;
 
   @override
   Widget build(BuildContext context) {
@@ -1017,7 +1035,7 @@ class _HistoryView extends StatelessWidget {
               mainAxisSize: .min,
               spacing: 8,
               children: [
-                const LauncherKeyHint(['↑', '↓'], label: 'Select'),
+                const RemyaKeyHint(['↑', '↓'], label: 'Select'),
                 if (onClearHistory != null)
                   TextButton(
                     onPressed: onClearHistory,
@@ -1032,6 +1050,13 @@ class _HistoryView extends StatelessWidget {
               selected: entry.historyId == controller.selectedHistoryId,
               compact: compact,
               onSelect: () => controller.selectHistory(entry.historyId),
+              onSecondaryTap: switch (onActions) {
+                final openActions? => () {
+                  controller.selectHistory(entry.historyId);
+                  openActions();
+                },
+                null => null,
+              },
               onCopy: () => onCopy(entry.copyText),
               onEdit: () => onEdit(entry.query),
               onTogglePin: () => controller.setHistoryPinned(
@@ -1051,6 +1076,7 @@ class _HistoryRow extends StatelessWidget {
     required this.selected,
     required this.compact,
     required this.onSelect,
+    required this.onSecondaryTap,
     required this.onCopy,
     required this.onEdit,
     required this.onTogglePin,
@@ -1060,6 +1086,7 @@ class _HistoryRow extends StatelessWidget {
   final bool selected;
   final bool compact;
   final VoidCallback onSelect;
+  final VoidCallback? onSecondaryTap;
   final VoidCallback onCopy;
   final VoidCallback onEdit;
   final VoidCallback onTogglePin;
@@ -1089,6 +1116,7 @@ class _HistoryRow extends StatelessWidget {
           )
         : null,
     onPressed: onSelect,
+    onSecondaryTap: onSecondaryTap,
   );
 }
 
@@ -1124,7 +1152,7 @@ class _NoticeBanner extends StatelessWidget {
             borderRadius: .circular(8),
             child: const Padding(
               padding: .symmetric(horizontal: 6, vertical: 2),
-              child: LauncherKeyHint(['→'], label: 'Apply fix'),
+              child: RemyaKeyHint(['→'], label: 'Apply fix'),
             ),
           ),
       ],
@@ -1209,7 +1237,7 @@ class _ErrorPanel extends StatelessWidget {
               ),
               selected: index == selectedIndex,
               trailing: index == selectedIndex
-                  ? const LauncherKeyHint(['↵'], label: 'Use')
+                  ? const RemyaKeyHint(['↵'], label: 'Use')
                   : null,
               onPressed: () => onSuggestionSelected(suggestion),
             ),

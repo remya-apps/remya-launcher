@@ -1,44 +1,69 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap};
 
+use remya_launcher_core::{rank, text};
+
 use crate::desktop::{DesktopCatalog, IndexedAction, IndexedApp, PinyinData, PinyinUnit};
 use crate::hyprland::{HyprClient, match_windows};
 use crate::protocol::{AppEntry, AppWindow, SearchData};
 use crate::store::Store;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum MatchTier {
-    NamePrefix = 1,
-    NameWordOrAcronym = 2,
-    ExecOrDesktopId = 3,
-    GenericName = 4,
-    Keyword = 5,
-    Comment = 6,
-    NameSubsequence = 7,
+struct AppQuery {
+    text: text::Query,
+    compact: String,
+    pinyin: String,
 }
 
-#[derive(Debug, Clone)]
-struct MatchInfo {
-    tier: MatchTier,
-    sub_rank: u32,
-    match_kind: &'static str,
-    match_text: String,
-    action_id: Option<String>,
+impl AppQuery {
+    fn new(raw: &str, use_pinyin: bool) -> Self {
+        let text = text::Query::new(raw);
+        let compact = if text.tokens().len() > 1 {
+            text.tokens().concat()
+        } else {
+            String::new()
+        };
+        let pinyin = if use_pinyin && text.phrase().is_ascii() {
+            text.phrase()
+                .chars()
+                .filter(char::is_ascii_alphanumeric)
+                .collect()
+        } else {
+            String::new()
+        };
+        Self {
+            text,
+            compact,
+            pinyin,
+        }
+    }
 }
 
-#[derive(Debug)]
+struct MatchInfo<'a> {
+    quality: f64,
+    kind: &'static str,
+    text: &'a str,
+}
+
+impl<'a> MatchInfo<'a> {
+    fn consider(&mut self, quality: f64, kind: &'static str, text: &'a str) {
+        if quality > self.quality {
+            *self = Self {
+                quality,
+                kind,
+                text,
+            };
+        }
+    }
+}
+
 struct RankedCandidate<'a> {
     app: &'a IndexedApp,
     windows: Vec<AppWindow>,
     pinned: bool,
     hidden: bool,
-    winner_rank: usize,
-    tier: u8,
-    sub_rank: u32,
-    frecency: f64,
-    match_kind: Option<&'static str>,
-    match_text: Option<String>,
-    action_id: Option<String>,
+    score: f64,
+    matched: MatchInfo<'a>,
+    action_id: Option<&'a str>,
 }
 
 pub fn run_search(
@@ -48,8 +73,8 @@ pub fn run_search(
     query: &str,
     now_secs: i64,
 ) -> SearchData {
-    let trimmed = query.trim();
-    let prefs = store.preferences();
+    let use_pinyin = store.preferences().pinyin;
+    let query = AppQuery::new(query, use_pinyin);
     let hidden_set = store.hidden_ids();
     let all_apps = catalog.apps();
 
@@ -68,7 +93,7 @@ pub fn run_search(
         })
         .collect();
 
-    if trimmed.is_empty() {
+    if query.text.is_empty() {
         return empty_query_result(
             catalog,
             store,
@@ -79,67 +104,34 @@ pub fn run_search(
         );
     }
 
-    let norm_query = trimmed.to_lowercase();
-    let query_chars = trimmed.chars().count();
-    let mut visible_matches = collect_matches(
-        all_apps,
-        store,
-        &windows_by_app,
-        &hidden_set,
-        false,
-        &norm_query,
-        query_chars,
-        now_secs,
-        prefs.pinyin,
-    );
-
-    if !visible_matches.is_empty() {
-        sort_ranked(&mut visible_matches);
-        let apps: Vec<AppEntry> = visible_matches.into_iter().map(into_app_entry).collect();
-        return SearchData {
-            total: total_visible,
-            matched: apps.len(),
-            apps,
-            frequent: Vec::new(),
-            pinned: Vec::new(),
-            packages: Vec::new(),
-            hidden: false,
-        };
-    }
-
-    let mut hidden_matches = collect_matches(
-        all_apps,
-        store,
-        &windows_by_app,
-        &hidden_set,
-        true,
-        &norm_query,
-        query_chars,
-        now_secs,
-        prefs.pinyin,
-    );
-    if !hidden_matches.is_empty() {
-        sort_ranked(&mut hidden_matches);
-        let apps: Vec<AppEntry> = hidden_matches.into_iter().map(into_app_entry).collect();
-        return SearchData {
-            total: total_visible,
-            matched: apps.len(),
-            apps,
-            frequent: Vec::new(),
-            pinned: Vec::new(),
-            packages: Vec::new(),
-            hidden: true,
-        };
-    }
-
+    let collect = |hidden| {
+        collect_matches(
+            all_apps,
+            store,
+            &windows_by_app,
+            &hidden_set,
+            hidden,
+            &query,
+            now_secs,
+        )
+    };
+    let mut matches = collect(false);
+    let hidden = if matches.is_empty() {
+        matches = collect(true);
+        !matches.is_empty()
+    } else {
+        false
+    };
+    sort_ranked(&mut matches);
+    let apps: Vec<AppEntry> = matches.into_iter().map(into_app_entry).collect();
     SearchData {
         total: total_visible,
-        matched: 0,
-        apps: Vec::new(),
+        matched: apps.len(),
+        apps,
         frequent: Vec::new(),
         pinned: Vec::new(),
         packages: Vec::new(),
-        hidden: false,
+        hidden,
     }
 }
 
@@ -259,108 +251,95 @@ fn empty_query_result(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn collect_matches<'a>(
     apps: &'a [IndexedApp],
     store: &Store,
     windows_by_app: &HashMap<&str, Vec<AppWindow>>,
     hidden_set: &BTreeSet<String>,
     want_hidden: bool,
-    norm_query: &str,
-    query_chars: usize,
+    query: &AppQuery,
     now_secs: i64,
-    use_pinyin: bool,
 ) -> Vec<RankedCandidate<'a>> {
-    let tokens: Vec<&str> = norm_query.split_whitespace().collect();
-    let mut results = Vec::new();
-
-    for app in apps {
-        let is_hidden = hidden_set.contains(&app.id);
-        if is_hidden != want_hidden {
-            continue;
-        }
-        let windows = windows_by_app
-            .get(app.id.as_str())
-            .cloned()
-            .unwrap_or_default();
+    let apps = apps
+        .iter()
+        .filter(|app| hidden_set.contains(&app.id) == want_hidden);
+    let candidate = |app: &'a IndexedApp, matched: MatchInfo<'a>, action_id, affinity| {
         let pinned = store.is_pinned(&app.id);
-        let frecency = store.frecency(&app.id, now_secs);
-        let winner_rank = store
-            .query_winner_rank(norm_query, &app.id)
-            .unwrap_or(usize::MAX);
-
-        if let Some(m) = match_app(app, norm_query, query_chars, use_pinyin) {
-            results.push(RankedCandidate {
-                app,
-                windows: windows.clone(),
-                pinned,
-                hidden: is_hidden,
-                winner_rank,
-                tier: m.tier as u8,
-                sub_rank: m.sub_rank,
-                frecency,
-                match_kind: Some(m.match_kind),
-                match_text: Some(m.match_text),
-                action_id: m.action_id,
-            });
+        let habit = rank::habit(rank::Kind::App, store.frecency(&app.id, now_secs), pinned);
+        RankedCandidate {
+            app,
+            windows: windows_by_app
+                .get(app.id.as_str())
+                .cloned()
+                .unwrap_or_default(),
+            pinned,
+            hidden: want_hidden,
+            score: rank::score(
+                rank::Kind::App,
+                rank::Signals {
+                    quality: matched.quality,
+                    habit,
+                    affinity,
+                },
+            ),
+            matched,
+            action_id,
         }
+    };
 
-        if tokens.len() >= 2 && !app.actions.is_empty() {
-            let mut best_by_action: HashMap<&str, MatchInfo> = HashMap::new();
-            for split in 1..tokens.len() {
-                let app_query = tokens[..split].join(" ");
-                let action_query = tokens[split..].join(" ");
-                let Some(app_match) = match_app_for_action_split(app, &app_query, use_pinyin)
-                else {
-                    continue;
-                };
-                for action in &app.actions {
-                    let Some((action_tier, action_sub)) =
-                        match_action(action, &action_query, use_pinyin)
-                    else {
-                        continue;
-                    };
-                    let combined_tier =
-                        if app_match.tier <= MatchTier::NameWordOrAcronym && action_tier <= 2 {
-                            app_match.tier
-                        } else {
-                            app_match.tier.max(MatchTier::NameWordOrAcronym)
-                        };
-                    let combined_sub = (app_match.sub_rank * 10) + action_sub;
-                    let candidate = MatchInfo {
-                        tier: combined_tier,
-                        sub_rank: combined_sub,
-                        match_kind: "action",
-                        match_text: action.name.clone(),
-                        action_id: Some(action.id.clone()),
-                    };
+    let mut results: Vec<_> = apps
+        .clone()
+        .filter_map(|app| {
+            let matched = match_app(app, query);
+            (matched.quality > 0.0).then(|| {
+                let affinity = store.affinity(&query.text, &app.id, now_secs);
+                candidate(app, matched, None, affinity)
+            })
+        })
+        .collect();
+
+    let tokens = query.text.tokens();
+    if tokens.len() < 2 {
+        return results;
+    }
+    let mut action_apps: Vec<_> = apps
+        .filter(|app| !app.actions.is_empty())
+        .map(|app| (app, HashMap::<&str, MatchInfo<'_>>::new()))
+        .collect();
+    if action_apps.is_empty() {
+        return results;
+    }
+    let use_pinyin = store.preferences().pinyin;
+    for split in 1..tokens.len() {
+        let app_query = AppQuery::new(&tokens[..split].join(" "), use_pinyin);
+        let action_query = AppQuery::new(&tokens[split..].join(" "), use_pinyin);
+        for (app, best_by_action) in &mut action_apps {
+            let app_quality = match_app_name(app, &app_query).quality.max(
+                pinyin_quality(&app.name_pinyin, &app_query.pinyin)
+                    .max(pinyin_quality(&app.english_pinyin, &app_query.pinyin)),
+            );
+            if app_quality == 0.0 {
+                continue;
+            }
+            for action in &app.actions {
+                let action_quality = match_action(action, &action_query);
+                if action_quality > 0.0 {
+                    let quality = (app_quality + action_quality) / 2.0 * 0.97;
                     best_by_action
-                        .entry(action.id.as_str())
-                        .and_modify(|existing| {
-                            if (candidate.tier, candidate.sub_rank)
-                                < (existing.tier, existing.sub_rank)
-                            {
-                                *existing = candidate.clone();
-                            }
-                        })
-                        .or_insert(candidate);
+                        .entry(&action.id)
+                        .and_modify(|m| m.consider(quality, "action", &action.name))
+                        .or_insert(MatchInfo {
+                            quality,
+                            kind: "action",
+                            text: &action.name,
+                        });
                 }
             }
-            for (_, m) in best_by_action {
-                results.push(RankedCandidate {
-                    app,
-                    windows: windows.clone(),
-                    pinned,
-                    hidden: is_hidden,
-                    winner_rank: usize::MAX,
-                    tier: m.tier as u8,
-                    sub_rank: m.sub_rank,
-                    frecency,
-                    match_kind: Some(m.match_kind),
-                    match_text: Some(m.match_text),
-                    action_id: m.action_id,
-                });
-            }
+        }
+    }
+    for (app, best_by_action) in action_apps {
+        for (id, matched) in best_by_action {
+            results.push(candidate(app, matched, Some(id), 0.0));
         }
     }
     results
@@ -368,15 +347,8 @@ fn collect_matches<'a>(
 
 fn sort_ranked(items: &mut [RankedCandidate<'_>]) {
     items.sort_by(|a, b| {
-        a.winner_rank
-            .cmp(&b.winner_rank)
-            .then_with(|| a.tier.cmp(&b.tier))
-            .then_with(|| a.sub_rank.cmp(&b.sub_rank))
-            .then_with(|| {
-                b.frecency
-                    .partial_cmp(&a.frecency)
-                    .unwrap_or(Ordering::Equal)
-            })
+        b.score
+            .total_cmp(&a.score)
             .then_with(|| b.action_id.is_none().cmp(&a.action_id.is_none()))
             .then_with(|| a.app.name_lower.cmp(&b.app.name_lower))
             .then_with(|| a.app.id.cmp(&b.app.id))
@@ -384,305 +356,112 @@ fn sort_ranked(items: &mut [RankedCandidate<'_>]) {
     });
 }
 
-fn match_app_for_action_split(
-    app: &IndexedApp,
-    query: &str,
-    use_pinyin: bool,
-) -> Option<MatchInfo> {
-    let q_chars = query.chars().count();
-    let m = match_app(app, query, q_chars, use_pinyin)?;
-    if matches!(
-        m.tier,
-        MatchTier::NamePrefix
-            | MatchTier::NameWordOrAcronym
-            | MatchTier::ExecOrDesktopId
-            | MatchTier::NameSubsequence
-    ) {
-        Some(m)
+fn match_app_name<'a>(app: &'a IndexedApp, query: &AppQuery) -> MatchInfo<'a> {
+    let mut matched = MatchInfo {
+        quality: text::best(&[(&app.name_field, 1.0)], &query.text),
+        kind: "name",
+        text: &app.name,
+    };
+    if app.english_name != app.name {
+        let quality = text::best(&[(&app.english_name_field, 0.98)], &query.text);
+        matched.consider(quality, "name", &app.english_name);
+    }
+    matched.consider(
+        literal_best(&app.exec_field, query),
+        "name",
+        &app.exec_basename,
+    );
+    matched.consider(literal_best(&app.desktop_id_field, query), "name", &app.id);
+    matched
+}
+
+fn match_app<'a>(app: &'a IndexedApp, query: &AppQuery) -> MatchInfo<'a> {
+    let mut matched = match_app_name(app, query);
+    let generic = text::best(&[(&app.generic_name_field, 0.65)], &query.text);
+    matched.consider(generic, "kind", &app.generic_name);
+    for (keyword, field) in &app.keywords {
+        let quality = text::best(&[(field, 0.60)], &query.text);
+        matched.consider(quality, "keyword", keyword);
+    }
+    if query.text.phrase().chars().count() >= 3 {
+        let quality = text::best(&[(&app.comment_field, 0.40)], &query.text);
+        matched.consider(quality, "comment", &app.comment);
+    }
+    matched.consider(
+        pinyin_quality(&app.name_pinyin, &query.pinyin),
+        "name",
+        &app.name,
+    );
+    matched.consider(
+        pinyin_quality(&app.english_pinyin, &query.pinyin),
+        "name",
+        &app.english_name,
+    );
+
+    // Phrase and compact matches already competed as single-field matches.
+    let combined = token_quality(&query.text, |token| {
+        let mut best = text::quality(&app.name_field, token);
+        if app.english_name != app.name {
+            best = best.max(0.98 * text::quality(&app.english_name_field, token));
+        }
+        best = best
+            .max(literal_quality(&app.exec_field, token))
+            .max(literal_quality(&app.desktop_id_field, token))
+            .max(0.65 * text::quality(&app.generic_name_field, token));
+        for (_, field) in &app.keywords {
+            best = best.max(0.60 * text::quality(field, token));
+        }
+        best
+    });
+    matched.consider(combined, "name", &app.name);
+    matched
+}
+
+fn literal_quality(field: &text::Field, needle: &str) -> f64 {
+    if field.as_str().contains(needle) {
+        0.75 * text::quality(field, needle)
     } else {
-        None
+        0.0
     }
 }
 
-fn match_app(
-    app: &IndexedApp,
-    query: &str,
-    query_chars: usize,
-    use_pinyin: bool,
-) -> Option<MatchInfo> {
-    // Tier 1: Name exact prefix (localized or English) or full pinyin prefix.
-    if app.name_lower == query {
-        return Some(name_match(MatchTier::NamePrefix, 0, &app.name));
-    }
-    if app.english_name_lower == query {
-        return Some(name_match(MatchTier::NamePrefix, 1, &app.english_name));
-    }
-    if app.name_lower.starts_with(query) {
-        return Some(name_match(MatchTier::NamePrefix, 2, &app.name));
-    }
-    if app.english_name_lower.starts_with(query) {
-        return Some(name_match(MatchTier::NamePrefix, 3, &app.english_name));
-    }
-    if use_pinyin && query.is_ascii() {
-        let compact = compact_ascii(query);
-        if !compact.is_empty() {
-            if match_pinyin_full(&app.name_pinyin, &compact) {
-                return Some(name_match(MatchTier::NamePrefix, 4, &app.name));
-            }
-            if match_pinyin_full(&app.english_pinyin, &compact) {
-                return Some(name_match(MatchTier::NamePrefix, 5, &app.english_name));
-            }
-        }
-    }
-
-    // Tier 2: Name word initials / camelCase / hyphen acronyms, word prefix, pinyin initials.
-    if let Some(sub) = match_words_or_acronym(&app.name_acronym, &app.name_words, query) {
-        return Some(name_match(MatchTier::NameWordOrAcronym, sub, &app.name));
-    }
-    if let Some(sub) = match_words_or_acronym(&app.english_acronym, &app.english_words, query) {
-        return Some(name_match(
-            MatchTier::NameWordOrAcronym,
-            sub + 10,
-            &app.english_name,
-        ));
-    }
-    if use_pinyin && query.is_ascii() {
-        let compact = compact_ascii(query);
-        if !compact.is_empty() {
-            if match_pinyin_initials(&app.name_pinyin, &compact) {
-                return Some(name_match(MatchTier::NameWordOrAcronym, 20, &app.name));
-            }
-            if match_pinyin_initials(&app.english_pinyin, &compact) {
-                return Some(name_match(
-                    MatchTier::NameWordOrAcronym,
-                    21,
-                    &app.english_name,
-                ));
-            }
-        }
-    }
-
-    // Tier 3: Executable filename & desktop ID.
-    if !app.exec_basename_lower.is_empty() {
-        if app.exec_basename_lower == query {
-            return Some(name_match(
-                MatchTier::ExecOrDesktopId,
-                0,
-                &app.exec_basename_lower,
-            ));
-        }
-        if app.exec_basename_lower.starts_with(query) {
-            return Some(name_match(
-                MatchTier::ExecOrDesktopId,
-                1,
-                &app.exec_basename_lower,
-            ));
-        }
-    }
-    if app.desktop_id_stem_lower == query {
-        return Some(name_match(MatchTier::ExecOrDesktopId, 2, &app.id));
-    }
-    if app.desktop_id_stem_lower.starts_with(query) {
-        return Some(name_match(MatchTier::ExecOrDesktopId, 3, &app.id));
-    }
-    if !app.exec_basename_lower.is_empty() && app.exec_basename_lower.contains(query) {
-        return Some(name_match(
-            MatchTier::ExecOrDesktopId,
-            4,
-            &app.exec_basename_lower,
-        ));
-    }
-    if app.desktop_id_stem_lower.contains(query) {
-        return Some(name_match(MatchTier::ExecOrDesktopId, 5, &app.id));
-    }
-
-    // Tier 4: GenericName word starts / prefix / substring.
-    if !app.generic_name_lower.is_empty()
-        && (app.generic_name_lower.starts_with(query)
-            || match_words_or_acronym(&app.generic_acronym, &app.generic_words, query).is_some()
-            || (query_chars >= 2 && app.generic_name_lower.contains(query)))
-    {
-        return Some(MatchInfo {
-            tier: MatchTier::GenericName,
-            sub_rank: if app.generic_name_lower.starts_with(query) {
-                0
-            } else {
-                1
-            },
-            match_kind: "kind",
-            match_text: app.generic_name.clone(),
-            action_id: None,
-        });
-    }
-
-    // Tier 5: Keywords.
-    for (orig, lower) in &app.keywords {
-        if lower == query || lower.starts_with(query) || (query_chars >= 2 && lower.contains(query))
-        {
-            return Some(MatchInfo {
-                tier: MatchTier::Keyword,
-                sub_rank: if lower.starts_with(query) { 0 } else { 1 },
-                match_kind: "keyword",
-                match_text: orig.clone(),
-                action_id: None,
-            });
-        }
-    }
-
-    // Tier 6: Comment (only when query >= 3 chars).
-    if query_chars >= 3 && !app.comment_lower.is_empty() && app.comment_lower.contains(query) {
-        return Some(MatchInfo {
-            tier: MatchTier::Comment,
-            sub_rank: 0,
-            match_kind: "comment",
-            match_text: app.comment.clone(),
-            action_id: None,
-        });
-    }
-
-    // Tier 7: Name subsequence fuzzy match.
-    let compact_q = compact_query(query);
-    if !compact_q.is_empty() {
-        if let Some(penalty) = subsequence_score(&app.name_lower, &compact_q) {
-            return Some(name_match(MatchTier::NameSubsequence, penalty, &app.name));
-        }
-        if let Some(penalty) = subsequence_score(&app.english_name_lower, &compact_q) {
-            return Some(name_match(
-                MatchTier::NameSubsequence,
-                penalty + 50,
-                &app.english_name,
-            ));
-        }
-    }
-
-    None
+fn literal_best(field: &text::Field, query: &AppQuery) -> f64 {
+    literal_quality(field, query.text.phrase())
+        .max(0.95 * literal_quality(field, &query.compact))
+        .max(token_quality(&query.text, |token| {
+            literal_quality(field, token)
+        }))
 }
 
-fn match_action(action: &IndexedAction, query: &str, use_pinyin: bool) -> Option<(u8, u32)> {
-    if action.name_lower == query {
-        return Some((1, 0));
+fn token_quality(query: &text::Query, mut quality: impl FnMut(&str) -> f64) -> f64 {
+    let tokens = query.tokens();
+    if tokens.len() < 2 {
+        return 0.0;
     }
-    if action.name_lower.starts_with(query) {
-        return Some((1, 1));
-    }
-    if use_pinyin && query.is_ascii() {
-        let compact = compact_ascii(query);
-        if !compact.is_empty() && match_pinyin_full(&action.pinyin, &compact) {
-            return Some((1, 2));
+    let mut total = 0.0;
+    for token in tokens {
+        let value = quality(token);
+        if value == 0.0 {
+            return 0.0;
         }
+        total += value;
     }
-    if let Some(sub) = match_words_or_acronym(&action.acronym, &action.words, query) {
-        return Some((2, sub));
-    }
-    if use_pinyin && query.is_ascii() {
-        let compact = compact_ascii(query);
-        if !compact.is_empty() && match_pinyin_initials(&action.pinyin, &compact) {
-            return Some((2, 10));
-        }
-    }
-    if action.name_lower.contains(query) {
-        return Some((3, 0));
-    }
-    let compact_q = compact_query(query);
-    if !compact_q.is_empty()
-        && let Some(p) = subsequence_score(&action.name_lower, &compact_q)
-    {
-        return Some((4, p));
-    }
-    None
+    0.95 * (total / tokens.len() as f64)
 }
 
-fn name_match(tier: MatchTier, sub_rank: u32, text: &str) -> MatchInfo {
-    MatchInfo {
-        tier,
-        sub_rank,
-        match_kind: "name",
-        match_text: text.to_owned(),
-        action_id: None,
-    }
+fn match_action(action: &IndexedAction, query: &AppQuery) -> f64 {
+    text::best(&[(&action.name_field, 1.0)], &query.text)
+        .max(pinyin_quality(&action.pinyin, &query.pinyin))
 }
 
-fn match_words_or_acronym(acronym: &str, words: &[String], query: &str) -> Option<u32> {
-    let compact = compact_query(query);
-    if compact.is_empty() {
-        return None;
+fn pinyin_quality(data: &PinyinData, query: &str) -> f64 {
+    if match_pinyin_full(data, query) {
+        0.88
+    } else if match_pinyin_initials(data, query) {
+        0.70
+    } else {
+        0.0
     }
-    if acronym.starts_with(&compact) {
-        return Some(0);
-    }
-    if words.iter().any(|w| w.starts_with(query)) {
-        return Some(1);
-    }
-    if acronym.contains(&compact) {
-        return Some(2);
-    }
-    if words.iter().any(|w| w.starts_with(&compact)) {
-        return Some(3);
-    }
-    // Multi-word query tokens matching ordered words by prefix.
-    let q_tokens: Vec<&str> = query.split_whitespace().collect();
-    if q_tokens.len() > 1 {
-        let mut w_idx = 0;
-        let mut matched_all = true;
-        for tok in q_tokens {
-            if let Some(pos) = words[w_idx..].iter().position(|w| w.starts_with(tok)) {
-                w_idx += pos + 1;
-            } else {
-                matched_all = false;
-                break;
-            }
-        }
-        if matched_all {
-            return Some(4);
-        }
-    }
-    None
-}
-
-fn compact_query(s: &str) -> String {
-    s.chars().filter(|c| !c.is_whitespace()).collect()
-}
-
-fn compact_ascii(s: &str) -> String {
-    s.bytes()
-        .filter(|b| b.is_ascii_alphanumeric())
-        .map(|b| b.to_ascii_lowercase() as char)
-        .collect()
-}
-
-pub(crate) fn subsequence_score(haystack: &str, needle: &str) -> Option<u32> {
-    let hay: Vec<char> = haystack.chars().collect();
-    let ned: Vec<char> = needle.chars().collect();
-    if ned.is_empty() || ned.len() > hay.len() {
-        return None;
-    }
-    let mut hi = 0usize;
-    let mut first_pos = None;
-    let mut last_pos = 0usize;
-    let mut gaps = 0u32;
-
-    for &nc in &ned {
-        let mut found = false;
-        while hi < hay.len() {
-            if hay[hi] == nc {
-                if first_pos.is_none() {
-                    first_pos = Some(hi);
-                } else if hi > last_pos + 1 {
-                    gaps += (hi - last_pos - 1) as u32;
-                }
-                last_pos = hi;
-                hi += 1;
-                found = true;
-                break;
-            }
-            hi += 1;
-        }
-        if !found {
-            return None;
-        }
-    }
-    let start_penalty = first_pos.unwrap_or(0) as u32;
-    Some(gaps * 2 + start_penalty)
 }
 
 fn match_pinyin_full(data: &PinyinData, query: &str) -> bool {
@@ -779,6 +558,7 @@ fn build_plain_entry(
         match_kind: None,
         match_text: None,
         action_id: None,
+        score: 0.0,
         pinned,
         hidden,
     }
@@ -794,9 +574,10 @@ fn into_app_entry(c: RankedCandidate<'_>) -> AppEntry {
         terminal: c.app.terminal,
         windows: c.windows,
         actions: c.app.desktop_actions(),
-        match_kind: c.match_kind.map(str::to_owned),
-        match_text: c.match_text,
-        action_id: c.action_id,
+        match_kind: Some(c.matched.kind.to_owned()),
+        match_text: Some(c.matched.text.to_owned()),
+        action_id: c.action_id.map(str::to_owned),
+        score: c.score,
         pinned: c.pinned,
         hidden: c.hidden,
     }

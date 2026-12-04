@@ -1,9 +1,15 @@
 import 'package:flutter/services.dart';
+import 'package:remya_ui/remya_ui.dart';
 
-import '../launcher/launcher_controls.dart';
+import '../launcher/markdown_link.dart';
 import 'clipboard_client.dart';
 import 'clipboard_color.dart';
 import 'clipboard_platform.dart';
+
+final _hiddenCommandCharacter = RegExp(
+  r'(?! )[\p{C}\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]',
+  unicode: true,
+);
 
 class ClipboardActions {
   const ClipboardActions({
@@ -13,6 +19,8 @@ class ClipboardActions {
     required this.onCopied,
     required this.onChanged,
     required this.editText,
+    required this.commandPreview,
+    required this.confirmCommand,
   });
 
   final ClipboardClient client;
@@ -21,6 +29,8 @@ class ClipboardActions {
   final void Function() onCopied;
   final Future<void> Function() onChanged;
   final Future<String?> Function(String) editText;
+  final String? Function(ClipboardEntry) commandPreview;
+  final Future<bool> Function(String, {required bool escaped}) confirmCommand;
 
   Future<void> paste(ClipboardEntry entry, {String mode = 'original'}) async {
     await client.publish(entry.id, mode: mode);
@@ -62,6 +72,37 @@ class ClipboardActions {
     }
   }
 
+  Future<void> _runCommand(ClipboardEntry entry) async {
+    // Tie the shortcut to the preview visible when the user chose Run.
+    final preview = commandPreview(entry);
+    final command = await client.text(entry.id);
+    if (command.contains('\x00')) {
+      throw const ClipboardServiceException(
+        'A command containing a null character cannot run in the terminal.',
+      );
+    }
+    final escaped = _hiddenCommandCharacter.hasMatch(command);
+    if (escaped || command != preview || command != commandPreview(entry)) {
+      final reviewed = escaped
+          ? command
+                .replaceAll(r'\', r'\\')
+                .replaceAllMapped(
+                  _hiddenCommandCharacter,
+                  (match) => switch (match[0]!) {
+                    '\n' => '\\n\n',
+                    '\r' => r'\r',
+                    '\t' => r'\t',
+                    final character =>
+                      '\\u{${character.runes.single.toRadixString(16)}}',
+                  },
+                )
+          : command;
+      if (!await confirmCommand(reviewed, escaped: escaped)) return;
+    }
+    await platform.runInTerminal(command);
+    await platform.close();
+  }
+
   Future<void> _openLink(ClipboardEntry entry) async {
     await platform.openLink((await client.text(entry.id)).trim());
     await platform.close();
@@ -70,9 +111,7 @@ class ClipboardActions {
   Future<void> _pasteMarkdown(ClipboardEntry entry) async {
     final text = (await client.text(entry.id)).trim();
     final uri = Uri.parse(text);
-    final url = text.replaceAll('<', '%3C').replaceAll('>', '%3E');
-    final label = uri.host.replaceAll('[', r'\[').replaceAll(']', r'\]');
-    await pasteText('[$label](<$url>)');
+    await pasteText(markdownLink(uri.host, text));
   }
 
   Future<void> _imageAction(ClipboardEntry entry, {required bool save}) async {
@@ -115,10 +154,7 @@ class ClipboardActions {
             LogicalKeyboardKey.enter,
             '↵',
             'Run in terminal',
-            () async {
-              await platform.runInTerminal(await client.text(entry.id));
-              await platform.close();
-            },
+            () => _runCommand(entry),
             ctrl: true,
           ),
         ],
@@ -255,7 +291,7 @@ class ClipboardAction {
   final bool shift;
   final bool alt;
 
-  LauncherKeyHint get hint => LauncherKeyHint([
+  RemyaKeyHint get hint => RemyaKeyHint([
     if (ctrl) 'Ctrl',
     if (shift) '⇧',
     if (alt) 'Alt',

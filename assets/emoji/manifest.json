@@ -1,17 +1,26 @@
 {
   "schemaVersion": 1,
-  "generatorVersion": 1,
-  "generatorSha256": "fb1791ec6475b9e5b0bda272d34f52cfd7bb40185a26cb8d7128da80633b3725",
+  "generatorVersion": 2,
+  "generatorSha256": "0c713d86d8eb2373ac245fb8b04cbe1440f1c1c20c180877bac685db5c07e6ac",
   "aliasSha256": "ca7e42a7a65e6deb8a650884a3be972448ad744c7e9c676ac7bbd041826be71f",
-  "sourceSetSha256": "bde94a5d8716afd758c93df1f640e30249d0500670d1d28e2c9d9bd8d43d883a",
+  "sourceSetSha256": "bb4d56a3d56b6c503bfa923ac72b48a75fef902b82aff4de164dbf03aef55b3a",
   "catalogSha256": "94c2ee56abedaea9223b2870590a81fcd26e438e15d9cafcb840d002f0575df8",
-  "noticeSha256": "f15e203a316de126b7b15e5c77b72e833f9f56e354b67a5f48de9d7cfc0da778",
+  "symbolConfigSha256": "fe7eed5ec099629572ba64a112af5741df56114e87dd2f35c862f89fa94e03f6",
+  "symbolsSha256": "0b7362cc6d10d30f61f91b24b91c9981e5d97bc214aa872001d005aa1f173d21",
+  "noticeSha256": "da363c2a3e89f495df1886833a7c3413641f7701d90e3b08d6d4467c28ece040",
   "sources": {
     "unicodeEmoji": {
       "version": "18.0",
       "url": "https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt",
       "file": "emoji-test.txt",
       "sha256": "8f3735cda1f92a779d78af67cf86066bb1f07143dc22f2ac29394d9bc57ab21a",
+      "license": "Unicode-3.0"
+    },
+    "unicodeData": {
+      "version": "18.0.0",
+      "url": "https://www.unicode.org/Public/18.0.0/ucd/UnicodeData.txt",
+      "file": "UnicodeData.txt",
+      "sha256": "0736451de439ae7baf1425136617da495e09ee5afbe6e394374db7009ea08950",
       "license": "Unicode-3.0"
     },
     "unicodeLicense": {
@@ -243,5 +252,7 @@
       "0040"
     ]
   ],
-  "ambiguousShortcodes": 32
+  "ambiguousShortcodes": 32,
+  "symbolCount": 1914,
+  "symbolCldrAnnotated": 398
 }

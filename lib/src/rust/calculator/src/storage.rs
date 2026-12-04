@@ -43,10 +43,23 @@ CREATE TABLE receipts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     token TEXT UNIQUE NOT NULL,
     fingerprint TEXT NOT NULL,
-    result TEXT NOT NULL
+    result TEXT NOT NULL,
+    history_id INTEGER
 );
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 ";
+
+const MIGRATE_RECEIPTS: &str = "
+ALTER TABLE receipts ADD COLUMN history_id INTEGER;
+UPDATE receipts
+SET history_id = (SELECT id FROM history
+    WHERE id = CAST(json_extract(receipts.result, '$.historyId') AS INTEGER)),
+    result = ''
+WHERE json_type(result, '$.candidate') = 'object';
+PRAGMA user_version = 2;
+";
+
+const RECEIPT_LIMIT: i64 = 2048;
 
 fn state_dir() -> io::Result<PathBuf> {
     let absolute = |key| {
@@ -78,7 +91,15 @@ pub(crate) fn unavailable<T>(_: T) -> Diagnostic {
     Diagnostic::error("storage_unavailable")
 }
 
-pub(crate) struct Store(Connection);
+pub(crate) struct Store {
+    db: Connection,
+    private_receipts: BTreeMap<i64, String>,
+}
+
+enum ReceiptKind {
+    Mutation,
+    Commit(Option<i64>),
+}
 
 impl Store {
     pub(crate) fn open() -> Result<Self, Diagnostic> {
@@ -113,22 +134,36 @@ impl Store {
     fn migrate(mut db: Connection) -> rusqlite::Result<Self> {
         db.busy_timeout(std::time::Duration::from_millis(200))?;
         db.set_prepared_statement_cache_capacity(16);
-        db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON;")?;
+        db.execute_batch(
+            "PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;",
+        )?;
+        let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if version == 1 {
+            // Reclaim previously deleted data while the old version still marks this work pending.
+            db.execute_batch("VACUUM")?;
+        }
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let version: u32 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
         match version {
             0 => tx.execute_batch(MIGRATION)?,
-            1 => {}
+            1 => tx.execute_batch(MIGRATE_RECEIPTS)?,
+            2 => {}
             _ => return Err(rusqlite::Error::InvalidQuery),
         }
         tx.commit()?;
         db.pragma_update(None, "journal_mode", "WAL")?;
+        if version == 1 {
+            truncate_wal(&db);
+        }
         db.pragma_update(None, "max_page_count", 8192)?;
-        Ok(Self(db))
+        Ok(Self {
+            db,
+            private_receipts: BTreeMap::new(),
+        })
     }
 
     pub(crate) fn connection(&self) -> &Connection {
-        &self.0
+        &self.db
     }
 
     pub(crate) fn receipt(
@@ -136,7 +171,7 @@ impl Store {
         token: &str,
         fingerprint: &str,
     ) -> Result<Option<Value>, Diagnostic> {
-        receipt(&self.0, token, fingerprint)
+        receipt(&self.db, &self.private_receipts, token, fingerprint)
     }
 
     pub(crate) fn mutate(
@@ -145,31 +180,78 @@ impl Store {
         fingerprint: &str,
         apply: impl FnOnce(&Transaction<'_>) -> Result<Value, Diagnostic>,
     ) -> Result<Value, Diagnostic> {
+        self.record_receipt(token, fingerprint, |tx| {
+            apply(tx).map(|result| (result, ReceiptKind::Mutation))
+        })
+    }
+
+    pub(crate) fn commit(
+        &mut self,
+        token: &str,
+        fingerprint: &str,
+        apply: impl FnOnce(&Transaction<'_>) -> Result<(Value, Option<i64>), Diagnostic>,
+    ) -> Result<Value, Diagnostic> {
+        self.record_receipt(token, fingerprint, |tx| {
+            apply(tx).map(|(result, history_id)| (result, ReceiptKind::Commit(history_id)))
+        })
+    }
+
+    pub(crate) fn remove_history(
+        &mut self,
+        token: &str,
+        fingerprint: &str,
+        apply: impl FnOnce(&Transaction<'_>) -> Result<Value, Diagnostic>,
+    ) -> Result<Value, Diagnostic> {
+        let result = self.mutate(token, fingerprint, apply)?;
+        truncate_wal(&self.db);
+        Ok(result)
+    }
+
+    fn record_receipt(
+        &mut self,
+        token: &str,
+        fingerprint: &str,
+        apply: impl FnOnce(&Transaction<'_>) -> Result<(Value, ReceiptKind), Diagnostic>,
+    ) -> Result<Value, Diagnostic> {
         let tx = self
-            .0
+            .db
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(unavailable)?;
-        if let Some(value) = receipt(&tx, token, fingerprint)? {
+        if let Some(value) = receipt(&tx, &self.private_receipts, token, fingerprint)? {
             return Ok(value);
         }
-        let result = apply(&tx)?;
+        let (result, kind) = apply(&tx)?;
+        let (stored, history_id) = match kind {
+            ReceiptKind::Mutation => (result.to_string(), None),
+            // Serialized mutation results are always nonempty.
+            ReceiptKind::Commit(history_id) => (String::new(), history_id),
+        };
         tx.execute(
-            "INSERT INTO receipts(token,fingerprint,result) VALUES(?1,?2,?3)",
-            params![token, fingerprint, result.to_string()],
+            "INSERT INTO receipts(token,fingerprint,result,history_id) VALUES(?1,?2,?3,?4)",
+            params![token, fingerprint, stored, history_id],
         )
         .map_err(unavailable)?;
-        tx.execute(
-            "DELETE FROM receipts WHERE id <= last_insert_rowid() - 2048",
-            [],
-        )
-        .map_err(unavailable)?;
+        let id = tx.last_insert_rowid();
+        let expired = id - RECEIPT_LIMIT;
+        tx.execute("DELETE FROM receipts WHERE id <= ?1", [expired])
+            .map_err(unavailable)?;
         tx.commit().map_err(unavailable)?;
+        while self
+            .private_receipts
+            .first_key_value()
+            .is_some_and(|(id, _)| *id <= expired)
+        {
+            self.private_receipts.pop_first();
+        }
+        if matches!(kind, ReceiptKind::Commit(None)) {
+            self.private_receipts.insert(id, result.to_string());
+        }
         Ok(result)
     }
 
     pub(crate) fn history(&self, limit: u32, before: Option<u64>) -> Result<Value, Diagnostic> {
         let mut stmt = self
-            .0
+            .db
             .prepare(
                 "SELECT id,committed_at,query,candidate,format,pinned FROM history
              WHERE (?1 IS NULL OR id < ?1) ORDER BY id DESC LIMIT ?2",
@@ -208,7 +290,17 @@ impl Store {
     }
 }
 
-fn receipt(db: &Connection, token: &str, fingerprint: &str) -> Result<Option<Value>, Diagnostic> {
+fn truncate_wal(db: &Connection) {
+    // A concurrent reader may delay truncation after the deletion has already committed.
+    let _ = db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
+}
+
+fn receipt(
+    db: &Connection,
+    private_receipts: &BTreeMap<i64, String>,
+    token: &str,
+    fingerprint: &str,
+) -> Result<Option<Value>, Diagnostic> {
     if token.is_empty()
         || token.len() > 128
         || !token
@@ -217,19 +309,45 @@ fn receipt(db: &Connection, token: &str, fingerprint: &str) -> Result<Option<Val
     {
         return Err(Diagnostic::error("invalid_request"));
     }
-    let row: Option<(String, String)> = db
+    let row: Option<(i64, String, String, Option<i64>)> = db
         .query_row(
-            "SELECT fingerprint,result FROM receipts WHERE token=?1",
+            "SELECT id,fingerprint,result,history_id FROM receipts WHERE token=?1",
             [token],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
         )
         .optional()
         .map_err(unavailable)?;
-    row.map(|(stored, result)| {
+    row.map(|(id, stored, result, history_id)| {
         if stored != fingerprint {
             return Err(Diagnostic::error("idempotency_conflict"));
         }
-        serde_json::from_str(&result).map_err(unavailable)
+        if !result.is_empty() {
+            return serde_json::from_str(&result).map_err(unavailable);
+        }
+        let expired = || Diagnostic::error("commit_result_unavailable");
+        let Some(history_id) = history_id else {
+            let cached = private_receipts.get(&id).ok_or_else(expired)?;
+            return serde_json::from_str(cached).map_err(unavailable);
+        };
+        let (candidate, format_id): (String, String) = db
+            .query_row(
+                "SELECT candidate,format FROM history WHERE id=?1",
+                [history_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(unavailable)?
+            .ok_or_else(expired)?;
+        let candidate: Candidate = serde_json::from_str(&candidate).map_err(unavailable)?;
+        let format = candidate
+            .formats
+            .iter()
+            .find(|format| format.id == format_id)
+            .ok_or_else(expired)?;
+        Ok(json!({
+            "candidate":candidate,"formatId":format_id,"copyText":format.copy_text,
+            "historyId":history_id.to_string(),
+        }))
     })
     .transpose()
 }

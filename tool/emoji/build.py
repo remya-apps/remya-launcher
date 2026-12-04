@@ -285,6 +285,76 @@ def compile_catalog(lock, packages, unicode_data, aliases):
     return catalog, metadata, (all_terms, deltas, sorted(unmapped), conflicts)
 
 
+def compile_symbols(lock, packages, unicode_data, emoji, components, config):
+    names, categories = {}, {}
+    for line in unicode_data.splitlines():
+        point, name, category = line.split(";", 3)[:3]
+        names[int(point, 16)], categories[int(point, 16)] = name.lower(), category
+    groups = [name for name, _ in config["groups"]] + [config["fallback"]]
+    ranges = [(int(start, 16), int(end, 16), index)
+              for index, (_, spans) in enumerate(config["groups"]) for start, end in spans]
+
+    curated = {char for entries in config["aliases"].values() for char in entries}
+
+    def eligible(point):
+        char = chr(point)
+        # "|" is the catalog field separator; marks, controls and spaces are not pickable.
+        # Text forms of RGI emoji and emoji components duplicate Emoji results unless curated.
+        return (point in names and categories[point][0] not in "CMZ" and point != 0x7C
+                and char not in emoji and char not in components
+                and (char + "\ufe0f" not in emoji or char in curated))
+
+    def resolve(value):
+        return value if len(value) == 1 and eligible(ord(value)) else None
+
+    cldr = {locale: merge_annotations(packages, source, resolve, set())
+            for locale, source in LOCALES.items()}
+    points = {point for start, end, _ in ranges for point in range(start, end + 1)
+              if eligible(point)} | {ord(char) for char in cldr["en"]}
+
+    def position(point):
+        # Group, then range as listed in the config, then code point.
+        return next(((index, rank, point) for rank, (start, end, index) in enumerate(ranges)
+                     if start <= point <= end), (len(groups) - 1, 0, point))
+
+    def group_of(point):
+        return position(point)[0]
+
+    order = sorted(points, key=position)
+    aliases = config["aliases"]
+    for locale, entries in aliases.items():
+        if locale not in LOCALES or any(len(char) != 1 or ord(char) not in points
+                                        for char in entries):
+            raise ValueError(f"Curated symbol alias outside the catalog: {locale}")
+    localizations = {}
+    for locale in LOCALES:
+        rows = []
+        for point in order:
+            char = chr(point)
+            entry = cldr[locale].get(char, {})
+            english = next(iter(cldr["en"].get(char, {}).get("tts", [])), names[point])
+            terms = [next(iter(entry.get("tts", [])), english), *entry.get("default", []),
+                     *([names[point]] if locale == "en" else []),
+                     *aliases.get(locale, {}).get(char, [])]
+            words = dict.fromkeys(re.sub(r"\s+", " ", term.replace("|", " ")).strip()
+                                  for term in terms)
+            rows.append("|".join(word for word in words if word))
+        localizations[locale] = rows
+    catalog = {
+        "version": lock["unicodeData"]["version"],
+        "common": [f"{chr(point)}|{group_of(point)}|0" for point in order],
+        "locales": localizations,
+        "groups": groups,
+        "variants": {},
+        "qualifiers": {},
+        "shortcodes": {},
+    }
+    annotated = sum(chr(point) in cldr["en"] for point in order)
+    if len(order) < 1000 or annotated < 300:
+        raise ValueError(f"Unexpectedly small Symbols catalog: {len(order)}/{annotated}")
+    return catalog, {"symbolCount": len(order), "symbolCldrAnnotated": annotated}
+
+
 def json_bytes(value, *, compact=False):
     settings = {"separators": (",", ":")} if compact else {"indent": 2}
     return (json.dumps(value, ensure_ascii=False, **settings) + "\n").encode()
@@ -293,6 +363,7 @@ def json_bytes(value, *, compact=False):
 def notices(lock, sources, packages):
     licenses = {
         "unicodeEmoji": sources["unicodeLicense"].decode(),
+        "unicodeData": sources["unicodeLicense"].decode(),
         "cldrAnnotations": package_text(packages["cldrAnnotations"], "package/LICENSE"),
         "cldrDerived": package_text(packages["cldrDerived"], "package/LICENSE"),
         "emojibase": package_text(packages["emojibase"], "package/LICENSE"),
@@ -313,8 +384,10 @@ def verify_bundle():
     for key, path in {
         "generatorSha256": Path(__file__),
         "aliasSha256": TOOL / "aliases.json",
+        "symbolConfigSha256": TOOL / "symbols.json",
         "sourceSetSha256": TOOL / "sources.lock.json",
         "catalogSha256": ASSETS / "catalog.json",
+        "symbolsSha256": ASSETS / "symbols.json",
         "noticeSha256": ASSETS / "THIRD_PARTY_NOTICES.txt",
     }.items():
         if sha256(path.read_bytes()).hexdigest() != manifest[key]:
@@ -346,17 +419,29 @@ def main():
         lock, packages, sources["unicodeEmoji"].decode(), json.loads(alias_bytes)
     )
     catalog_bytes = json_bytes(catalog, compact=True)
+    symbol_config_bytes = (TOOL / "symbols.json").read_bytes()
+    symbols, symbol_metadata = compile_symbols(
+        lock, packages, sources["unicodeData"].decode(),
+        {row.split("|", 1)[0] for row in catalog["common"]},
+        {chr(int(code, 16)) for code in re.findall(
+            r"^([0-9A-F]+)\s*;\s*component", sources["unicodeEmoji"].decode(), re.M)},
+        json.loads(symbol_config_bytes)
+    )
+    symbols_bytes = json_bytes(symbols, compact=True)
     notice_bytes = notices(lock, sources, packages).encode()
     manifest = {
         "schemaVersion": 1,
-        "generatorVersion": 1,
+        "generatorVersion": 2,
         "generatorSha256": sha256(Path(__file__).read_bytes()).hexdigest(),
         "aliasSha256": sha256(alias_bytes).hexdigest(),
         "sourceSetSha256": sha256(lock_bytes).hexdigest(),
         "catalogSha256": sha256(catalog_bytes).hexdigest(),
+        "symbolConfigSha256": sha256(symbol_config_bytes).hexdigest(),
+        "symbolsSha256": sha256(symbols_bytes).hexdigest(),
         "noticeSha256": sha256(notice_bytes).hexdigest(),
         "sources": lock,
         **metadata,
+        **symbol_metadata,
     }
     if args.audit:
         terms, delta, unmapped, conflicts = audit
@@ -367,7 +452,8 @@ def main():
             "terms": [[locale, code_id(emoji), values]
                       for (locale, emoji), values in terms.items()],
         }))
-    for name, data in {"catalog.json": catalog_bytes, "manifest.json": json_bytes(manifest),
+    for name, data in {"catalog.json": catalog_bytes, "symbols.json": symbols_bytes,
+                       "manifest.json": json_bytes(manifest),
                        "THIRD_PARTY_NOTICES.txt": notice_bytes}.items():
         path = ASSETS / name
         if args.check:
@@ -376,7 +462,8 @@ def main():
         else:
             path.write_bytes(data)
     print(f"Emoji {catalog['version']}: {metadata['count']} fully qualified, "
-          f"{metadata['qualificationAliases']} qualification aliases")
+          f"{metadata['qualificationAliases']} qualification aliases; "
+          f"{symbol_metadata['symbolCount']} symbols")
 
 
 if __name__ == "__main__":

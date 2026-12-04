@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/preview_ui.dart';
 
 import '../launcher/launcher_controls.dart';
-import '../launcher/launcher_preview.dart';
 import 'file_icon_tile.dart';
 import 'files_models.dart';
 import 'files_results.dart';
@@ -134,7 +134,7 @@ class _FilesPreviewState extends State<FilesPreview> {
     };
     return ClipRRect(
       borderRadius: .circular(20),
-      child: LauncherPreviewFrame(
+      child: RemyaPreviewFrame(
         compact: widget.compact,
         child: ClipRect(
           child: OverflowBox(
@@ -360,8 +360,8 @@ class _LoadingOrMetadataPreview extends StatelessWidget {
             semanticsLabel: 'Loading preview',
           ),
         if (showSnippet)
-          LauncherPreviewContent(
-            child: LauncherPreviewCode(
+          RemyaPreviewContent(
+            child: RemyaPreviewCode(
               snippet,
               firstLine: math.max(1, entry.line ?? 1),
               highlightedLine: entry.line,
@@ -376,7 +376,7 @@ class _LoadingOrMetadataPreview extends StatelessWidget {
                 remainingCount == null && truncated && children.isNotEmpty,
           ),
         if (note != null)
-          LauncherPreviewContent(
+          RemyaPreviewContent(
             child: Text(note, style: theme.textTheme.bodySmall),
           ),
         if (metadata.isNotEmpty || path.isNotEmpty)
@@ -449,8 +449,8 @@ class _TextPreview extends StatelessWidget {
           subtitle: subtitleParts.join(' · '),
         ),
         if (text.isNotEmpty)
-          LauncherPreviewContent(
-            child: LauncherPreviewCode(
+          RemyaPreviewContent(
+            child: RemyaPreviewCode(
               text,
               firstLine: startLine,
               highlightedLine: selectedLine,
@@ -458,7 +458,7 @@ class _TextPreview extends StatelessWidget {
             ),
           )
         else
-          LauncherPreviewContent(
+          RemyaPreviewContent(
             child: Text('Empty file', style: theme.textTheme.bodySmall),
           ),
         if (note != null)
@@ -532,7 +532,7 @@ class _ImagePreview extends StatelessWidget {
           subtitle: subtitle,
         ),
         if (bytes case final imageBytes?)
-          LauncherPreviewImageFrame(
+          RemyaPreviewImageFrame(
             maxHeight: 148,
             child: Center(
               heightFactor: 1,
@@ -547,7 +547,7 @@ class _ImagePreview extends StatelessWidget {
             ),
           )
         else
-          LauncherPreviewContent(
+          RemyaPreviewContent(
             child: _ImageFallback(
               tooLarge
                   ? 'Image preview exceeds 4 MiB limit'
@@ -635,7 +635,7 @@ class _CreatePreview extends StatelessWidget {
           title: displayName,
           subtitle: isDirectory ? 'New folder' : 'New file',
         ),
-        LauncherPreviewContent(
+        RemyaPreviewContent(
           child: _CreateTree(
             baseFolder: baseFolder,
             ancestors: ancestors,
@@ -977,7 +977,7 @@ class _PreviewFooter extends StatelessWidget {
       children: [
         if (metadata.isNotEmpty || path.isNotEmpty)
           Divider(height: 1, thickness: 1, color: colors.outlineVariant),
-        if (metadata.isNotEmpty) LauncherPreviewMetadata(metadata),
+        if (metadata.isNotEmpty) RemyaPreviewMetadata(metadata),
         if (path.isNotEmpty) _CondensedPathText(path),
       ],
     );

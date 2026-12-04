@@ -5,6 +5,14 @@ use super::engines::is_valid_domain_host;
 
 const MAX_FTS_TOKENS: usize = 8;
 
+pub(super) fn candidate_order(now_idx: usize) -> String {
+    format!(
+        "MIN(e.visited_count, 50) * 1.0 / (1 + MAX(0, ?{now_idx} - COALESCE(e.last_visited_ms, 0)) / 1209600000.0)
+           + CASE WHEN e.kind = 'bookmark' THEN 2.0 ELSE 0.0 END DESC,
+         e.last_visited_ms DESC, e.rowid ASC"
+    )
+}
+
 pub(super) fn extract_fts_trigram_tokens(query: &str) -> Vec<&str> {
     query
         .split_whitespace()

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import 'launcher_controls.dart';
 
@@ -61,6 +62,49 @@ class LauncherSymbolTile extends StatelessWidget {
   }
 }
 
+/// Leading glyph for rows that perform an action rather than open a thing.
+///
+/// The cookie shape and tertiary hue set commands apart from files (square)
+/// and web pages (circle) in the mixed All list.
+class LauncherCommandTile extends StatelessWidget {
+  const LauncherCommandTile.symbol(
+    LauncherIconName this.symbol, {
+    this.enabled = true,
+    super.key,
+  }) : icon = null;
+
+  const LauncherCommandTile.icon(
+    IconData this.icon, {
+    this.enabled = true,
+    super.key,
+  }) : symbol = null;
+
+  final LauncherIconName? symbol;
+  final IconData? icon;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final foreground = enabled
+        ? colors.onTertiaryContainer
+        : colors.onSurfaceVariant;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: enabled
+            ? colors.tertiaryContainer
+            : colors.surfaceContainerHighest,
+        shape: MaterialShapeBorder(shape: MaterialShapes.cookie4Sided),
+      ),
+      child: Center(
+        child: symbol != null
+            ? LauncherIcon(symbol!, color: foreground)
+            : Icon(icon, size: 20, color: foreground),
+      ),
+    );
+  }
+}
+
 class LauncherResultRow extends StatelessWidget {
   const LauncherResultRow({
     required this.title,
@@ -72,6 +116,7 @@ class LauncherResultRow extends StatelessWidget {
     this.monospaced = false,
     this.height = 56,
     this.onPressed,
+    this.onSecondaryTap,
     super.key,
   });
 
@@ -84,6 +129,7 @@ class LauncherResultRow extends StatelessWidget {
   final bool monospaced;
   final double height;
   final VoidCallback? onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +146,7 @@ class LauncherResultRow extends StatelessWidget {
         child: InkWell(
           customBorder: shape,
           onTap: onPressed,
+          onSecondaryTap: onSecondaryTap,
           child: SizedBox(
             height: height,
             child: Padding(
@@ -117,20 +164,18 @@ class LauncherResultRow extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: .ellipsis,
-                          style: TextStyle(
-                            fontSize: monospaced ? 14 : 15,
-                            fontFamily: monospaced
-                                ? 'JetBrainsMono Nerd Font Mono'
-                                : null,
-                            fontFamilyFallback: monospaced
-                                ? const ['JetBrains Mono', 'monospace']
-                                : null,
-                            height: monospaced ? 20 / 14 : 20 / 15,
-                            fontWeight: .w500,
-                            color: selected
-                                ? colors.onSecondaryContainer
-                                : colors.onSurface,
-                          ),
+                          style:
+                              (monospaced
+                                      ? RemyaFonts.of(context).monospace
+                                      : const TextStyle())
+                                  .copyWith(
+                                    fontSize: monospaced ? 14 : 15,
+                                    height: monospaced ? 20 / 14 : 20 / 15,
+                                    fontWeight: .w500,
+                                    color: selected
+                                        ? colors.onSecondaryContainer
+                                        : colors.onSurface,
+                                  ),
                         ),
                         Text.rich(
                           subtitleSpan ?? TextSpan(text: subtitle),
@@ -159,6 +204,7 @@ class LauncherPinnedTile extends StatelessWidget {
     required this.shortcut,
     this.selected = false,
     this.onPressed,
+    this.onSecondaryTap,
     super.key,
   });
 
@@ -167,6 +213,7 @@ class LauncherPinnedTile extends StatelessWidget {
   final String shortcut;
   final bool selected;
   final VoidCallback? onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -184,6 +231,7 @@ class LauncherPinnedTile extends StatelessWidget {
         child: InkWell(
           customBorder: shape,
           onTap: onPressed,
+          onSecondaryTap: onSecondaryTap,
           child: SizedBox(
             height: 88,
             child: Stack(
@@ -192,7 +240,7 @@ class LauncherPinnedTile extends StatelessWidget {
                   PositionedDirectional(
                     start: 8,
                     top: 8,
-                    child: LauncherKeycap(shortcut),
+                    child: RemyaKeycap(shortcut),
                   ),
                 Center(
                   child: Padding(

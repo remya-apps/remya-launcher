@@ -1,7 +1,6 @@
 use crate::desktop::IndexedApp;
 use crate::hyprland::{HyprClient, match_windows};
 use crate::protocol::WindowEntry;
-use crate::search::subsequence_score;
 
 /// Lists open windows matching `query` by title, class or app name.
 /// Clients arrive in MRU order, which the stable sort keeps within a tier.
@@ -52,4 +51,39 @@ fn match_tier(entry: &WindowEntry, query: &str) -> Option<u8> {
     }
     let compact: String = query.chars().filter(|c| !c.is_whitespace()).collect();
     subsequence_score(&haystack, &compact).map(|_| 2)
+}
+
+fn subsequence_score(haystack: &str, needle: &str) -> Option<u32> {
+    let hay: Vec<char> = haystack.chars().collect();
+    let ned: Vec<char> = needle.chars().collect();
+    if ned.is_empty() || ned.len() > hay.len() {
+        return None;
+    }
+    let mut hi = 0usize;
+    let mut first_pos = None;
+    let mut last_pos = 0usize;
+    let mut gaps = 0u32;
+
+    for &nc in &ned {
+        let mut found = false;
+        while hi < hay.len() {
+            if hay[hi] == nc {
+                if first_pos.is_none() {
+                    first_pos = Some(hi);
+                } else if hi > last_pos + 1 {
+                    gaps += (hi - last_pos - 1) as u32;
+                }
+                last_pos = hi;
+                hi += 1;
+                found = true;
+                break;
+            }
+            hi += 1;
+        }
+        if !found {
+            return None;
+        }
+    }
+    let start_penalty = first_pos.unwrap_or(0) as u32;
+    Some(gaps * 2 + start_penalty)
 }

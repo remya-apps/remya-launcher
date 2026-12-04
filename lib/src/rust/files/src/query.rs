@@ -1,5 +1,6 @@
 use crate::model::{Entry, expand_path};
 use gio::glib::{DateTime, TimeZone};
+use remya_launcher_core::text;
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
@@ -13,6 +14,7 @@ pub struct Query {
     pub filtered: bool,
     pub diagnostic: Option<String>,
     ancestor_term: bool,
+    phrase: Option<String>,
     ext: Vec<String>,
     kind: Option<&'static str>,
     size: Option<(char, u64)>,
@@ -165,6 +167,15 @@ impl Query {
         }
         result.words = result.words.into_iter().map(|w| w.to_lowercase()).collect();
         result.ancestor_term = result.words.iter().any(|w| w.contains('/'));
+        let phrase: Vec<_> = result
+            .words
+            .iter()
+            .filter(|w| !w.contains('/'))
+            .map(String::as_str)
+            .collect();
+        if phrase.len() >= 2 {
+            result.phrase = Some(phrase.join(" "));
+        }
         Ok(result)
     }
 
@@ -199,62 +210,77 @@ impl Query {
         true
     }
 
-    pub fn rank(&self, name: &str, parent: &str) -> Option<i32> {
-        let lower = name.to_lowercase();
-        let parent = parent.to_lowercase();
-        let mut min = 6;
-        let mut total = 0;
-        for word in &self.words {
-            let word = word.as_str();
-            let score = if word.contains('/') {
-                if !parent.contains(word) {
-                    return None;
-                }
-                6
-            } else if lower == word {
-                6
-            } else if lower.starts_with(word) {
-                5
-            } else if lower
-                .split(|c: char| !c.is_alphanumeric())
-                .any(|w| w.starts_with(word))
-                || camel_initials(name, word)
-            {
-                4
-            } else if lower.contains(word) {
-                3
-            } else if !self.ancestor_term && parent.contains(word) {
-                2
-            } else {
-                let mut letters = lower.chars();
-                if !word.chars().all(|needed| letters.any(|ch| ch == needed)) {
-                    return None;
-                }
-                1
-            };
-            min = min.min(score);
-            total += score;
+    pub fn quality(&self, name: &str, parent: &str) -> f64 {
+        if self.words.is_empty() {
+            return 1.0;
         }
-        Some(min * 1024 + total)
+        let mut lower_parent = None;
+        let match_name = |word: &str| {
+            let name = if word.starts_with('.') {
+                name
+            } else {
+                name.strip_prefix('.').unwrap_or(name)
+            };
+            text::quality_str(name, word)
+        };
+        let mut total = 0.0;
+        for word in &self.words {
+            let quality = if word.contains('/') {
+                if !lower_parent
+                    .get_or_insert_with(|| parent.to_lowercase())
+                    .contains(word)
+                {
+                    return 0.0;
+                }
+                1.0
+            } else {
+                let quality = match_name(word);
+                if quality == 0.0
+                    && !self.ancestor_term
+                    && word.chars().nth(1).is_some()
+                    && lower_parent
+                        .get_or_insert_with(|| parent.to_lowercase())
+                        .contains(word)
+                {
+                    0.25
+                } else {
+                    quality
+                }
+            };
+            if quality == 0.0 {
+                return 0.0;
+            }
+            total += quality;
+        }
+        if self.words.len() == 1 {
+            return total;
+        }
+        let mean = total / self.words.len() as f64 * 0.95;
+        self.phrase
+            .as_deref()
+            .map_or(mean, |phrase| mean.max(match_name(phrase)))
     }
-}
-
-fn camel_initials(name: &str, word: &str) -> bool {
-    let mut boundary = true;
-    let mut initials = name
-        .chars()
-        .filter(|ch| {
-            let initial = ch.is_alphanumeric() && (boundary || ch.is_uppercase());
-            boundary = !ch.is_alphanumeric();
-            initial
-        })
-        .flat_map(char::to_lowercase);
-    word.chars().all(|c| initials.next() == Some(c))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn quality_handles_dots_phrases_and_parent_fallback() {
+        let home = Path::new("/home/example");
+        let query = |raw| Query::parse(raw, "", home, home, None).unwrap();
+        assert_eq!(query("config").quality(".config", ""), 1.0);
+        assert_eq!(query(".config").quality(".config", ""), 1.0);
+        assert_eq!(query("alpha beta").quality(".Alpha Beta", ""), 1.0);
+        assert_eq!(query("docs").quality("letter", "Projects/DOCS"), 0.25);
+        assert_eq!(query("d").quality("letter", "Projects/DOCS"), 0.0);
+        assert_eq!(
+            query("Projects/docs letter").quality("draft", "Projects/DOCS/letter"),
+            0.0
+        );
+        assert_eq!(query("type:dir").quality("anything", ""), 1.0);
+    }
+
     #[test]
     fn ancestor_terms_and_quoted_scope() {
         let home = Path::new("/home/example");
@@ -270,8 +296,8 @@ mod tests {
             q.scope.as_deref(),
             Some(Path::new("/home/example/My Projects"))
         );
-        assert!(q.rank("specification.tar.gz", "bar/docs").is_some());
-        assert!(q.rank("specification.tar.gz", "baz/docs").is_none());
+        assert!(q.quality("specification.tar.gz", "BAR/docs") > 0.0);
+        assert_eq!(q.quality("specification.tar.gz", "baz/docs"), 0.0);
         assert_eq!(size_filter(">4K"), Some(('>', 4096)));
     }
 }

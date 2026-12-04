@@ -124,7 +124,6 @@ class PackagingTest(unittest.TestCase):
 
             ok = subprocess.CompletedProcess(["systemctl"], 0, "", "")
             with (
-                mock.patch("tool.install.require_inter_font"),
                 mock.patch("tool.install.shutil.which", side_effect=lambda cmd: cmd if cmd == "systemctl" else None),
                 mock.patch("tool.install.systemctl", return_value=ok),
             ):
@@ -153,7 +152,6 @@ class PackagingTest(unittest.TestCase):
             (bin_dir / APP_ID).unlink()
             (bin_dir / APP_ID).write_text("unrelated")
             with (
-                mock.patch("tool.install.require_inter_font"),
                 mock.patch("tool.install.shutil.which", side_effect=lambda cmd: cmd if cmd == "systemctl" else None),
                 mock.patch("tool.install.systemctl", return_value=ok),
                 self.assertRaisesRegex(RuntimeError, "Refusing to replace unrelated command"),
@@ -173,7 +171,6 @@ class PackagingTest(unittest.TestCase):
                 return ok
 
             with (
-                mock.patch("tool.install.require_inter_font"),
                 mock.patch("tool.install.shutil.which", side_effect=lambda cmd: cmd if cmd == "systemctl" else None),
                 mock.patch("tool.install.systemctl", side_effect=failing_apps_stop),
                 self.assertRaises(subprocess.CalledProcessError),

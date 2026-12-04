@@ -143,25 +143,23 @@ ThemeData _launcherTheme(ThemeData base, Color sourceSeed) {
   final colors = base.colorScheme;
   return base.copyWith(
     extensions: [...base.extensions.values, RemyaSourceSeed(sourceSeed)],
-    textTheme: base.textTheme
-        .apply(fontFamily: 'Inter')
-        .merge(
-          TextTheme(
-            bodyMedium: TextStyle(letterSpacing: 0, color: colors.onSurface),
-            bodySmall: TextStyle(
-              fontSize: 12,
-              height: 16 / 12,
-              letterSpacing: 0,
-              color: colors.onSurfaceVariant,
-            ),
-            labelSmall: TextStyle(
-              fontSize: 11,
-              height: 14 / 11,
-              fontWeight: .w600,
-              letterSpacing: .6,
-              color: colors.onSurfaceVariant,
-            ),
-          ),
+    textTheme: base.textTheme.merge(
+      TextTheme(
+        bodyMedium: TextStyle(letterSpacing: 0, color: colors.onSurface),
+        bodySmall: TextStyle(
+          fontSize: 12,
+          height: 16 / 12,
+          letterSpacing: 0,
+          color: colors.onSurfaceVariant,
         ),
+        labelSmall: TextStyle(
+          fontSize: 11,
+          height: 14 / 11,
+          fontWeight: .w600,
+          letterSpacing: .6,
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+    ),
   );
 }

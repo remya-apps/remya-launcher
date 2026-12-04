@@ -7,7 +7,9 @@ use tempfile::TempDir;
 
 use super::discovery::profile_id;
 use super::favicon::normalize_raster_favicon;
-use super::sqlite::{classify_sqlite_error, with_chromium_favicons, with_readonly_sqlite};
+use super::sqlite::{
+    classify_sqlite_error, with_readonly_sqlite, with_readonly_sqlite_or_snapshot,
+};
 use super::{Family, MAX_FAVICON_BYTES, Profile, favicon};
 
 pub(super) fn make_png(width: u32, height: u32) -> Vec<u8> {
@@ -164,7 +166,7 @@ fn chromium_favicons_read_committed_pages_under_exclusive_lock() {
     };
     assert_eq!(with_readonly_sqlite(&path, read_icon), Err("SOURCE_LOCKED"));
     assert_eq!(
-        with_chromium_favicons(&path, read_icon).unwrap(),
+        with_readonly_sqlite_or_snapshot(&path, 64 * 1024 * 1024, read_icon).unwrap(),
         "committed"
     );
 
@@ -172,7 +174,7 @@ fn chromium_favicons_read_committed_pages_under_exclusive_lock() {
         .execute("INSERT INTO icons VALUES (2, zeroblob(262144))", [])
         .unwrap();
     assert_eq!(
-        with_chromium_favicons(&path, read_icon),
+        with_readonly_sqlite_or_snapshot(&path, 64 * 1024 * 1024, read_icon),
         Err("SOURCE_LOCKED")
     );
     writer.execute_batch("ROLLBACK").unwrap();

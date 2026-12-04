@@ -3,7 +3,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use flate2::Compression;
 use flate2::write::GzEncoder;
@@ -160,6 +160,16 @@ impl Drop for ChildGuard {
     }
 }
 
+fn wait_for_file(path: &Path, attempts: usize) {
+    for _ in 0..attempts {
+        if path.exists() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    panic!("timed out waiting for {}", path.display());
+}
+
 fn write_pacman_sync_db(path: &Path, entries: &[(&str, &str, &str)]) {
     let mut tar_bytes = Vec::new();
     for (name, version, desc) in entries {
@@ -288,7 +298,7 @@ fn discovery_shadowing_filtering_and_live_refresh() {
 }
 
 #[test]
-fn ranking_tiers_pinyin_action_split_frecency_and_query_winners() {
+fn ranking_scores_field_matches_pinyin_and_actions_with_query_affinity() {
     let env = TestEnv::new();
     env.write_script("code", "exit 0");
     env.write_script("kitty", "exit 0");
@@ -314,7 +324,7 @@ fn ranking_tiers_pinyin_action_split_frecency_and_query_winners() {
     env.write_desktop(
         false,
         "google-chrome.desktop",
-        "[Desktop Entry]\nType=Application\nName=Google Chrome\nComment=Access the Internet\nExec=chrome\nActions=new-window;new-incognito;\n\n[Desktop Action new-window]\nName=New Window\nExec=chrome\n\n[Desktop Action new-incognito]\nName=New Incognito Window\nExec=chrome --incognito\n",
+        "[Desktop Entry]\nType=Application\nName=Google Chrome\nGenericName=Web Browser\nComment=Access the Internet\nExec=chrome\nActions=new-window;new-incognito;\n\n[Desktop Action new-window]\nName=New Window\nExec=chrome\n\n[Desktop Action new-incognito]\nName=New Incognito Window\nExec=chrome --incognito\n",
     );
     env.write_desktop(
         false,
@@ -324,7 +334,7 @@ fn ranking_tiers_pinyin_action_split_frecency_and_query_winners() {
 
     let mut sidecar = env.spawn_cli(&["--standalone"]);
 
-    // Tier 1 prefix ("vsc" -> VscPad) beats Tier 2 acronym ("vsc" -> Visual Studio Code).
+    // An unused prefix match beats an unused acronym match.
     let r = sidecar.request(json!({"id": 1, "op": "search", "query": "vsc"}));
     let ids: Vec<&str> = r["data"]["apps"]
         .as_array()
@@ -333,26 +343,26 @@ fn ranking_tiers_pinyin_action_split_frecency_and_query_winners() {
         .map(|a| a["id"].as_str().unwrap())
         .collect();
     assert_eq!(ids, vec!["vpad.desktop", "code.desktop"]);
+    let apps = r["data"]["apps"].as_array().unwrap();
+    assert!(apps[0]["score"].as_f64().unwrap() > apps[1]["score"].as_f64().unwrap());
+    assert!(apps[1]["score"].as_f64().unwrap() > 0.0);
 
-    // Tier 4 GenericName ("te" -> Terminal emulator => matchKind: "kind").
     let r = sidecar.request(json!({"id": 2, "op": "search", "query": "te"}));
     assert_eq!(r["data"]["apps"][0]["id"], "kitty.desktop");
     assert_eq!(r["data"]["apps"][0]["matchKind"], "kind");
     assert_eq!(r["data"]["apps"][0]["matchText"], "Terminal emulator");
 
-    // Tier 5 Keywords ("console" -> matchKind: "keyword").
     let r = sidecar.request(json!({"id": 3, "op": "search", "query": "console"}));
     assert_eq!(r["data"]["apps"][0]["id"], "kitty.desktop");
     assert_eq!(r["data"]["apps"][0]["matchKind"], "keyword");
 
-    // Tier 6 Comment: ignored for < 3 chars ("gp"), matched for >= 3 chars ("gpu").
     let r = sidecar.request(json!({"id": 4, "op": "search", "query": "gp"}));
     assert_eq!(r["data"]["matched"], 0);
     let r = sidecar.request(json!({"id": 5, "op": "search", "query": "gpu"}));
     assert_eq!(r["data"]["apps"][0]["id"], "kitty.desktop");
     assert_eq!(r["data"]["apps"][0]["matchKind"], "comment");
 
-    // P1 Pinyin initials & full pinyin ("wx" & "weixin" -> 微信), disabled when pinyin=false.
+    // Pinyin initials & full pinyin ("wx" & "weixin" -> 微信), disabled when pinyin=false.
     let r = sidecar.request(json!({"id": 6, "op": "search", "query": "wx"}));
     assert_eq!(r["data"]["apps"][0]["id"], "wechat.desktop");
     let r = sidecar.request(json!({"id": 7, "op": "search", "query": "weixin"}));
@@ -370,20 +380,110 @@ fn ranking_tiers_pinyin_action_split_frecency_and_query_winners() {
     assert_eq!(hit["matchText"], "New Incognito Window");
     assert_eq!(hit["actionId"], "new-incognito");
 
-    // Query winner overrides tier for the same normalized query; empty query populates frequent.
-    let open = sidecar.request(json!({
-        "id": 11,
+    let r = sidecar.request(json!({"id": 11, "op": "search", "query": "chrome browser"}));
+    assert_eq!(r["data"]["apps"][0]["matchKind"], "name");
+    assert_eq!(r["data"]["apps"][0]["matchText"], "Google Chrome");
+
+    for _ in 0..5 {
+        let open = sidecar.request(json!({
+            "id": 12,
+            "op": "perform",
+            "action": "open",
+            "appId": "code.desktop",
+            "query": " VSC "
+        }));
+        assert!(open["data"].is_object());
+    }
+    let r = sidecar.request(json!({"id": 13, "op": "search", "query": "vsc"}));
+    let apps = r["data"]["apps"].as_array().unwrap();
+    assert_eq!(apps[0]["id"], "code.desktop");
+    assert!(apps[0]["score"].as_f64().unwrap() > apps[1]["score"].as_f64().unwrap());
+
+    let launched = sidecar.request(json!({
+        "id": 14,
+        "op": "perform",
+        "action": "desktopAction",
+        "appId": "google-chrome.desktop",
+        "target": "new-incognito",
+        "query": "chrome inco"
+    }));
+    assert!(launched["data"].is_object());
+    let state = fs::read(env.state_home.join("remya/launcher/apps.json")).unwrap();
+    let state: Value = serde_json::from_slice(&state).unwrap();
+    let picks = state["queryWinners"].as_array().unwrap();
+    assert_eq!(picks.len(), 5);
+    assert!(picks.iter().all(|pick| pick["query"] == "vsc"));
+    assert_eq!(
+        state["usage"]["google-chrome.desktop"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+
+    let empty = sidecar.request(json!({"id": 15, "op": "search", "query": ""}));
+    assert_eq!(empty["data"]["frequent"][0]["id"], "code.desktop");
+    assert_eq!(empty["data"]["frequent"][0]["score"], 0.0);
+}
+
+#[test]
+fn one_short_query_pick_does_not_beat_established_habit() {
+    let env = TestEnv::new();
+    let app = "[Desktop Entry]\nType=Application\nExec=/bin/true\nName=";
+    env.write_desktop(false, "alpha.desktop", &format!("{app}Alpha\n"));
+    env.write_desktop(false, "atlas.desktop", &format!("{app}Atlas\n"));
+    let state = env.state_home.join("remya/launcher");
+    fs::create_dir_all(&state).unwrap();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    fs::write(
+        state.join("apps.json"),
+        json!({"usage": {"atlas.desktop": vec![now; 40]}}).to_string(),
+    )
+    .unwrap();
+
+    let mut sidecar = env.spawn_cli(&["--standalone"]);
+    let picked = sidecar.request(json!({
+        "id": 1,
         "op": "perform",
         "action": "open",
-        "appId": "code.desktop",
-        "query": "vsc"
+        "appId": "alpha.desktop",
+        "query": "a"
     }));
-    assert!(open["data"].is_object());
-    let r = sidecar.request(json!({"id": 12, "op": "search", "query": "vsc"}));
-    assert_eq!(r["data"]["apps"][0]["id"], "code.desktop");
+    assert!(picked["data"].is_object());
+    let r = sidecar.request(json!({"id": 2, "op": "search", "query": "a"}));
+    let apps = r["data"]["apps"].as_array().unwrap();
+    assert_eq!(apps[0]["id"], "atlas.desktop");
+    assert_eq!(apps[1]["id"], "alpha.desktop");
+    assert!(apps[0]["score"].as_f64().unwrap() > apps[1]["score"].as_f64().unwrap());
+}
 
-    let empty = sidecar.request(json!({"id": 13, "op": "search", "query": ""}));
-    assert_eq!(empty["data"]["frequent"][0]["id"], "code.desktop");
+#[test]
+fn executable_and_desktop_id_matches_require_literal_containment() {
+    let env = TestEnv::new();
+    env.write_script("NetworkMonitor", "exit 0");
+    env.write_desktop(
+        false,
+        "Data-Viewer.desktop",
+        "[Desktop Entry]\nType=Application\nName=Telemetry\nExec=NetworkMonitor\n",
+    );
+    let mut sidecar = env.spawn_cli(&["--standalone"]);
+    for query in ["nm", "dv", "nwm", "telemetry nm", "telemetry dv"] {
+        let r = sidecar.request(json!({"id": 1, "op": "search", "query": query}));
+        assert_eq!(r["data"]["matched"], 0, "{query}");
+    }
+    for (query, match_text) in [
+        ("monitor", "NetworkMonitor"),
+        ("viewer", "Data-Viewer.desktop"),
+        ("net work", "NetworkMonitor"),
+        ("telemetry monitor", "Telemetry"),
+        ("telemetry viewer", "Telemetry"),
+    ] {
+        let r = sidecar.request(json!({"id": 2, "op": "search", "query": query}));
+        assert_eq!(r["data"]["apps"][0]["matchText"], match_text, "{query}");
+    }
 }
 
 #[test]
@@ -586,19 +686,23 @@ echo ok"#,
     let opened = sidecar
         .request(json!({"id": 2, "op": "perform", "action": "open", "appId": "code.desktop"}));
     assert!(opened["data"].is_object());
-    for _ in 0..20 {
-        if new_log.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
-    assert!(new_log.exists());
+    wait_for_file(&new_log, 20);
     assert!(!launch_log.exists());
     assert!(!hypr_log.exists());
 
-    let focused =
-        sidecar.request(json!({"id": 9, "op": "perform", "action": "window", "target": "0xbbb"}));
+    let focused = sidecar.request(json!({
+        "id": 9,
+        "op": "perform",
+        "action": "window",
+        "target": "0xbbb",
+        "appId": "code.desktop",
+        "query": "DesktopStem"
+    }));
     assert!(focused["data"].is_object());
+    let state = fs::read(env.state_home.join("remya/launcher/apps.json")).unwrap();
+    let state: Value = serde_json::from_slice(&state).unwrap();
+    assert_eq!(state["usage"]["code.desktop"].as_array().unwrap().len(), 2);
+    assert_eq!(state["queryWinners"], json!([]));
     assert!(
         fs::read_to_string(&hypr_log)
             .unwrap()
@@ -662,13 +766,7 @@ echo ok"#,
     assert!(log_text.contains("hl.dsp.focus({workspace=\"3\"})"));
 
     // Wait briefly for detached child to write launch_log.
-    for _ in 0..20 {
-        if launch_log.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
-    assert!(launch_log.exists());
+    wait_for_file(&launch_log, 20);
 
     // quit closes only the app's matched windows via Lua repl.
     sidecar.request(json!({"id": 8, "op": "perform", "action": "quit", "appId": "code.desktop"}));
@@ -729,12 +827,7 @@ fn terminal_launch_without_shell_copy_command_edit_and_missing_exec() {
         .request(json!({"id": 4, "op": "perform", "action": "open", "appId": "tui.desktop"}));
     assert!(ok["data"].is_object());
 
-    for _ in 0..20 {
-        if term_log.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
+    wait_for_file(&term_log, 20);
     let argv_lines: Vec<String> = fs::read_to_string(&term_log)
         .unwrap()
         .lines()
@@ -799,12 +892,7 @@ fn terminal_launch_without_shell_copy_command_edit_and_missing_exec() {
         "[Desktop Entry]\nType=Application\nName=Browser\nExec=browser-bin\nActions=new-private-window;NewWindow;\n\n[Desktop Action new-private-window]\nName=New Private Window\nExec=browser-bin --private\n\n[Desktop Action NewWindow]\nName=New Window\nExec=browser-bin --new-window\n",
     );
     sidecar.request(json!({"id": 9, "op": "perform", "action": "new", "appId": "browser.desktop"}));
-    for _ in 0..20 {
-        if action_log.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
+    wait_for_file(&action_log, 20);
     let launched_args = fs::read_to_string(&action_log).unwrap_or_default();
     assert!(launched_args.contains("--new-window"));
     assert!(!launched_args.contains("--private"));
@@ -926,12 +1014,7 @@ fn offline_packages_search_info_and_interactive_install() {
         "source": "extra"
     }));
     assert!(ok["data"].is_object());
-    for _ in 0..20 {
-        if term_log.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
+    wait_for_file(&term_log, 20);
     let argv: Vec<String> = fs::read_to_string(&term_log)
         .unwrap()
         .lines()
@@ -960,13 +1043,7 @@ fn resident_daemon_proxies_matching_env_and_isolates_mismatched_xdg_env() {
     let _daemon = ChildGuard(daemon_cmd.spawn().unwrap());
 
     let sock_path = env.runtime_dir.join("remya-launcher/apps.sock");
-    for _ in 0..40 {
-        if sock_path.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
-    assert!(sock_path.exists(), "daemon did not create apps.sock");
+    wait_for_file(&sock_path, 40);
 
     // Matching env proxies through daemon socket and sees demo.desktop.
     let mut proxy_cli = env.spawn_cli(&[]);
@@ -1044,13 +1121,7 @@ fn proxy_handles_large_catalog_replies_above_request_cap() {
     let _daemon = ChildGuard(daemon_cmd.spawn().unwrap());
 
     let sock_path = env.runtime_dir.join("remya-launcher/apps.sock");
-    for _ in 0..40 {
-        if sock_path.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
-    assert!(sock_path.exists());
+    wait_for_file(&sock_path, 40);
 
     let mut proxy_cli = env.spawn_cli(&[]);
     let reply = proxy_cli.request(json!({"id": 1, "op": "search", "query": ""}));
@@ -1085,11 +1156,5 @@ fn stats_persistence_failure_does_not_fail_successful_launch() {
         "expected separate warning: {reply}"
     );
 
-    for _ in 0..20 {
-        if launch_log.exists() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
-    assert!(launch_log.exists());
+    wait_for_file(&launch_log, 20);
 }

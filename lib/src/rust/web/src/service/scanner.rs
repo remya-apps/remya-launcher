@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -23,8 +24,10 @@ pub(super) fn scanner_loop(
     };
     tighten_db_permissions(&state_dir);
 
+    let mut last_success = HashMap::new();
     loop {
-        let (batch_all, batch_profiles) = {
+        let (batch_all, batch_profiles, periodic) = {
+            let mut periodic = false;
             let mut state = shared.state.lock().unwrap();
             if !state.shutdown
                 && !state.queue.pending_all
@@ -40,7 +43,7 @@ pub(super) fn scanner_loop(
                     && !state.queue.pending_all
                     && state.queue.pending_profiles.is_empty()
                 {
-                    state.queue.pending_all = true;
+                    periodic = true;
                 }
             }
 
@@ -48,13 +51,13 @@ pub(super) fn scanner_loop(
                 return;
             }
 
-            let all = state.queue.pending_all;
+            let all = state.queue.pending_all || periodic;
             let profiles = std::mem::take(&mut state.queue.pending_profiles);
             state.queue.pending_all = false;
             state.queue.running = true;
             state.queue.running_all = all;
             state.queue.running_profiles = profiles.clone();
-            (all, profiles)
+            (all, profiles, periodic)
         };
 
         let discovered = browsers::discover();
@@ -147,7 +150,22 @@ pub(super) fn scanner_loop(
                 }
             };
 
-            let read_result = browsers::read(&profile);
+            let source_stamp = browsers::stamp(&profile);
+            let unchanged = periodic
+                && !batch_profiles.contains(&profile.id)
+                && source_stamp.as_ref().is_some_and(|stamp| {
+                    last_success.get(&profile.id).is_some_and(
+                        |(previous_stamp, token, previous_opt_gen, previous_clear_gen)| {
+                            (
+                                previous_stamp,
+                                token,
+                                *previous_opt_gen,
+                                *previous_clear_gen,
+                            ) == (stamp, &consent_token, opt_gen, clear_gen)
+                        },
+                    )
+                });
+            let read_result = (!unchanged).then(|| browsers::read(&profile));
 
             let _mut_guard = shared.mutation_lock.lock().unwrap();
             let still_valid = {
@@ -163,10 +181,17 @@ pub(super) fn scanner_loop(
             }
 
             match read_result {
-                Ok(entries) => {
-                    let replace_res =
-                        scanner_index.replace_if_current(&profile, entries, &consent_token);
-                    tighten_db_permissions(&state_dir);
+                result @ (Some(Ok(_)) | None) => {
+                    let replace_res = if let Some(Ok(entries)) = result {
+                        let replaced =
+                            scanner_index.replace_if_current(&profile, entries, &consent_token);
+                        tighten_db_permissions(&state_dir);
+                        replaced
+                    } else {
+                        scanner_index
+                            .consent_token(&profile.id)
+                            .map(|token| token.as_deref() == Some(consent_token.as_str()))
+                    };
 
                     match replace_res {
                         Ok(true) => {
@@ -182,8 +207,17 @@ pub(super) fn scanner_loop(
                                 rec.status = ProfileSyncStatus::Ready;
                                 rec.error_code = None;
                                 drop(state);
-                                let mut cache = favicons.cache.lock().unwrap();
-                                cache.invalidate_profile(&profile.id);
+                                if !unchanged {
+                                    last_success.remove(&profile.id);
+                                    if let Some(stamp) = source_stamp {
+                                        last_success.insert(
+                                            profile.id.clone(),
+                                            (stamp, consent_token, opt_gen, clear_gen),
+                                        );
+                                    }
+                                    let mut cache = favicons.cache.lock().unwrap();
+                                    cache.invalidate_profile(&profile.id);
+                                }
                             }
                         }
                         Ok(false) => {
@@ -243,7 +277,7 @@ pub(super) fn scanner_loop(
                         }
                     }
                 }
-                Err(code) => {
+                Some(Err(code)) => {
                     let current_token = scanner_index.consent_token(&profile.id);
                     let mut state = shared.state.lock().unwrap();
                     if state.clear_gen != clear_gen {

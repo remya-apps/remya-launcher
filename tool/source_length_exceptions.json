@@ -1,10 +1,26 @@
 {
   "lib/features/calculator/calculator_controller.dart": {
-    "reason": "The calculator query controller and its closely coupled preview, edit, and action models share the same query revisions and selection state. Keep this shortcut change local to those definitions.",
-    "sha256": "678f034d7aa18982deab80eb0ae3d253838de6d96a527eb342220227bf153302"
+    "reason": "Calculator action callbacks share the controller\u2019s query revisions and selection state.",
+    "sha256": "e75b463529511f0fa9258b6778c6e6eecfd42c7b64b3faf88245f00233b7cdd2"
   },
   "lib/features/calculator/calculator_results.dart": {
-    "reason": "The full and inline calculator results share private display components for the same result states. Keep this shortcut label update in the existing results view.",
-    "sha256": "e3fd32e65fa38ee53f9c7ba46fb7c36e487e68914ddfba1cc0228404ce127b37"
+    "reason": "Full and inline calculator results share private display components. The result and history actions use their existing widgets and selection state.",
+    "sha256": "b73a888f13f6d8a16d312d809e5bf65cef83f1b462fd1b3500cc3ecc2bad3640"
+  },
+  "lib/features/clipboard/clipboard_launcher.dart": {
+    "reason": "Launcher state binds shared clipboard writing and dismissal to the same window lifecycle. The Chars catalogs (Emoji and Symbols) are cached on the same state.",
+    "sha256": "79075c3f41ea1b7bbd425dd8da789d7774389358231ef45551949a71802af60f"
+  },
+  "lib/features/files/files_results.dart": {
+    "reason": "File result layout and its private row and content-hit renderers share sizing, selection, and interaction rules.",
+    "sha256": "2d1675690d9802dedd6b8974d18ba29de6415adc3f7837d5b9fc5692a60b9aac"
+  },
+  "lib/src/rust/apps/src/desktop.rs": {
+    "reason": "Desktop entry discovery, parsing, and change watching maintain one catalog. This change only shortens the search fields it derives.",
+    "sha256": "10740198deefb0f6689c24790049a3ad48ad0bb2193f6705cb3fc4b59401fae7"
+  },
+  "lib/src/rust/apps/tests/sidecar.rs": {
+    "reason": "End-to-end Apps sidecar scenarios share one process and desktop-entry fixture harness.",
+    "sha256": "4b2d9c712a8b8aa6c02ba46889d64a4f0346099fe4b7457bcf352716c1025e22"
   }
 }

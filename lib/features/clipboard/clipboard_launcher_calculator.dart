@@ -172,7 +172,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
         return .handled;
       }
       if (_search.text.trim().isEmpty && _calculator.selectedHistory != null) {
-        unawaited(_copyPlainText(_calculator.selectedHistory!.copyText));
+        unawaited(_copyCalculatorAnswer(_calculator.selectedHistory!.copyText));
         return .handled;
       }
       if (_calculator.isCopyableResult) {
@@ -181,7 +181,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       }
       if (_calculator.selectedCatalogEntry case final entry?) {
         if (entry.definition case final definition?) {
-          unawaited(_copyPlainText(definition));
+          unawaited(_copyCalculatorAnswer(definition));
         } else {
           _fillCalculatorQuery(entry.insertText);
         }
@@ -262,8 +262,11 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       copyFloatBits: copyFloatBits,
     );
     if (text == null || text.isEmpty) return;
-    await _copyPlainText(text);
+    await _copyCalculatorAnswer(text);
   }
+
+  Future<void> _copyCalculatorAnswer(String text) =>
+      _copyPlainText(text, closeOnPublish: true);
 
   void _openCalculatorActions() {
     if (!_calculator.canOpenActions) return;
@@ -280,7 +283,8 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
 
   List<CalculatorMenuAction> _currentCalculatorActions() =>
       _calculator.buildActions(
-        onCopyText: _copyPlainText,
+        onCopyAnswer: _copyCalculatorAnswer,
+        onCopyExpression: _copyPlainText,
         onCommitAndCopy: _copyCalculatorResult,
         onEditQuery: _fillCalculatorQuery,
         onSaveVariable: _promptSaveVariable,
@@ -414,9 +418,10 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
     controller: _calculator,
     compact: compact,
     onCopyResult: () => unawaited(_copyCalculatorResult()),
-    onCopyText: (text) => unawaited(_copyPlainText(text)),
+    onCopyText: (text) => unawaited(_copyCalculatorAnswer(text)),
     onApplyEdit: _applyCalculatorEdit,
     onFillQuery: _fillCalculatorQuery,
+    onActions: _openCalculatorActions,
     onClearHistory: () => unawaited(_confirmClearCalculatorHistory()),
   );
 
@@ -454,11 +459,11 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       return LauncherFooter(
         singleLine: singleLine,
         leading: const [
-          LauncherKeyHint(['↵'], label: 'Run action'),
-          LauncherKeyHint(['Esc'], label: 'Back'),
+          RemyaKeyHint(['↵'], label: 'Run action'),
+          RemyaKeyHint(['Esc'], label: 'Back'),
         ],
         trailing: const [
-          LauncherKeyHint(['↑', '↓'], label: 'Navigate'),
+          RemyaKeyHint(['↑', '↓'], label: 'Navigate'),
         ],
       );
     }
@@ -468,21 +473,21 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
         singleLine: singleLine,
         leading: [
           if (selectedHistory != null) ...[
-            const LauncherKeyHint(['↵'], label: 'Copy result'),
-            const LauncherKeyHint(['→'], label: 'Edit query'),
-            LauncherKeyHint(const [
+            const RemyaKeyHint(['↵'], label: 'Copy result'),
+            const RemyaKeyHint(['→'], label: 'Edit query'),
+            RemyaKeyHint(const [
               'Ctrl',
               'D',
             ], label: selectedHistory.isPinned ? 'Unpin' : 'Pin'),
-            const LauncherKeyHint(['⇧', 'Del'], label: 'Delete'),
+            const RemyaKeyHint(['⇧', 'Del'], label: 'Delete'),
           ] else
-            const LauncherKeyHint(['Esc'], label: 'Close'),
+            const RemyaKeyHint(['Esc'], label: 'Close'),
         ],
         trailing: [
           if (_calculator.historyEntries.isNotEmpty)
-            const LauncherKeyHint(['↑', '↓'], label: 'History'),
+            const RemyaKeyHint(['↑', '↓'], label: 'History'),
           if (_calculator.canOpenActions)
-            const LauncherKeyHint(['Ctrl', 'K'], label: 'Actions'),
+            const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
         ],
       );
     }
@@ -490,11 +495,11 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       return LauncherFooter(
         singleLine: singleLine,
         leading: const [
-          LauncherKeyHint(['↵'], label: 'Use suggestion'),
-          LauncherKeyHint(['↑', '↓'], label: 'Choose'),
+          RemyaKeyHint(['↵'], label: 'Use suggestion'),
+          RemyaKeyHint(['↑', '↓'], label: 'Choose'),
         ],
         trailing: const [
-          LauncherKeyHint(['Esc'], label: 'Keep editing'),
+          RemyaKeyHint(['Esc'], label: 'Keep editing'),
         ],
       );
     }
@@ -503,27 +508,26 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       singleLine: singleLine,
       leading: [
         if (_calculator.hasPendingCompletionOrCorrection)
-          const LauncherKeyHint(['→'], label: 'Apply edit'),
-        if (formatCount > 1)
-          const LauncherKeyHint(['Tab'], label: 'Next format'),
+          const RemyaKeyHint(['→'], label: 'Apply edit'),
+        if (formatCount > 1) const RemyaKeyHint(['Tab'], label: 'Next format'),
         if (_calculator.isCopyableResult)
-          const LauncherKeyHint(['↵'], label: 'Copy'),
+          const RemyaKeyHint(['↵'], label: 'Copy'),
         if (_calculator.selectedCandidate?.kind == 'programmer') ...const [
-          LauncherKeyHint(['Alt', '1–4'], label: 'Copy format'),
-          LauncherKeyHint(['Ctrl', 'B'], label: 'Bit width'),
+          RemyaKeyHint(['Alt', '1–4'], label: 'Copy format'),
+          RemyaKeyHint(['Ctrl', 'B'], label: 'Bit width'),
         ],
         if (_calculator.selectedCandidate?.kind == 'float_format')
-          const LauncherKeyHint(['Alt', '1–3'], label: 'Copy bits'),
+          const RemyaKeyHint(['Alt', '1–3'], label: 'Copy bits'),
         if (_calculator.selectedCandidate?.kind == 'currency')
-          const LauncherKeyHint(['Ctrl', 'R'], label: 'Refresh rates'),
+          const RemyaKeyHint(['Ctrl', 'R'], label: 'Refresh rates'),
         if (_calculator.candidates.length > 1)
-          const LauncherKeyHint(['Ctrl', 'I'], label: 'Next reading'),
+          const RemyaKeyHint(['Ctrl', 'I'], label: 'Next reading'),
         if (_calculator.selectedCatalogEntry != null)
-          const LauncherKeyHint(['→'], label: 'Insert symbol'),
+          const RemyaKeyHint(['→'], label: 'Insert symbol'),
       ],
       trailing: [
         if (_calculator.canOpenActions)
-          const LauncherKeyHint(['Ctrl', 'K'], label: 'Actions'),
+          const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
       ],
     );
   }

@@ -102,16 +102,25 @@ pub fn probe(provider: &str) -> Result<(), &'static str> {
     let line = std::str::from_utf8(&out)
         .map_err(|_| "unsupported_version")?
         .trim();
-    let supported = match provider {
-        "memy" => matches!(line, "memy v1.0.0" | "memy 1.0.0"),
-        "zoxide" => line == "zoxide 0.10.0",
-        _ => false,
-    };
-    if supported {
+    let minimum = if provider == "memy" { (1, 0) } else { (0, 9) };
+    if version(line, provider).is_some_and(|v| v >= minimum) {
         Ok(())
     } else {
         Err("unsupported_version")
     }
+}
+
+fn version(line: &str, provider: &str) -> Option<(u32, u32)> {
+    let mut words = line.split_whitespace();
+    if words.next()? != provider {
+        return None;
+    }
+    let version = words.next()?;
+    let (major, minor) = version.trim_start_matches('v').split_once('.')?;
+    let end = minor
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(minor.len());
+    Some((major.parse().ok()?, minor[..end].parse().ok()?))
 }
 
 fn command(provider: &str) -> Command {
@@ -167,11 +176,10 @@ fn load(kind: Kind, cfg: &Value) -> Result<Rows, &'static str> {
         cmd.args(["query", "--all", "--list", "--score"]);
     }
     let bytes = run(&mut cmd, Duration::from_secs(2), OUTPUT_LIMIT)?;
-    let mut rows = if provider == "memy" {
-        parse_memy(&bytes)?
-    } else {
-        parse_zoxide(&bytes)?
-    };
+    if provider == "zoxide" {
+        return parse_zoxide(&bytes);
+    }
+    let mut rows = parse_memy(&bytes)?;
     rows.sort_by(|a, b| a.1.total_cmp(&b.1));
     let n = rows.len();
     let mut start = 0;
@@ -186,7 +194,7 @@ fn load(kind: Kind, cfg: &Value) -> Result<Rows, &'static str> {
             (start + end - 1) as f64 / (2.0 * (n - 1) as f64)
         };
         for row in &mut rows[start..end] {
-            row.1 = rank;
+            row.1 = 16.0 * rank;
         }
         start = end;
     }
@@ -277,6 +285,14 @@ pub(super) fn note(kind: Kind, cfg: &Value, path: &Path, editor: bool) -> &'stat
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn accepts_newer_release_versions_with_optional_suffixes() {
+        assert_eq!(version("zoxide 0.11.0", "zoxide"), Some((0, 11)));
+        assert_eq!(version("memy v1.2-beta (build)", "memy"), Some((1, 2)));
+        assert_eq!(version("memy 1.2", "zoxide"), None);
+        assert_eq!(version("zoxide 1.invalid", "zoxide"), None);
+    }
+
     #[test]
     fn real_cli_formats_preserve_paths_and_provider_time() {
         let z = parse_zoxide(b"   4.0 /tmp/a folder \n   2.0 /tmp/a\tb\n").unwrap();

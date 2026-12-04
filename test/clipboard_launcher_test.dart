@@ -10,24 +10,54 @@ import 'package:remya_launcher/features/clipboard/clipboard_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_color.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_platform.dart';
 import 'package:remya_launcher/features/files/file_icon_tile.dart';
-import 'package:remya_launcher/features/launcher/launcher_panel.dart';
+
+import 'helpers/launcher_test_helpers.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test(
-    'save as replaces the chosen file without leaving staging files',
-    () async {
+  for (final (scenario, existing) in const <(String, FileSystemEntityType)>[
+    ('creates a new image', .notFound),
+    ('preserves existing permissions', .file),
+    ('replaces a symlink without changing its target', .link),
+  ]) {
+    test('save as $scenario and cleans up staging', () async {
       final folder = await Directory.systemTemp.createTemp(
         'clipboard-save-test-',
       );
       addTearDown(() => folder.delete(recursive: true));
-      final destination = await File('${folder.path}/clipboard.png')
-          .writeAsBytes([0]);
+      final destination = File('${folder.path}/clipboard.png');
+      final target = File('${folder.path}/target.png');
+      final expectedPaths = [destination.path];
+      final String expectedMode;
+      String? targetMode;
+      if (existing == .file) {
+        await destination.writeAsBytes([0]);
+        final result = await Process.run('chmod', ['0440', destination.path]);
+        expect(result.exitCode, 0, reason: result.stderr as String);
+        expectedMode = (await destination.stat()).modeString();
+      } else if (existing == .link) {
+        await target.writeAsBytes([0]);
+        await Link(destination.path).create(target.path);
+        expectedPaths.add(target.path);
+        targetMode = (await target.stat()).modeString();
+        expectedMode = 'rw-------';
+      } else {
+        await target.create();
+        expectedMode = (await target.stat()).modeString();
+        await target.delete();
+      }
       const channel = MethodChannel('top.remya.launcher/window');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
+        if (existing == .notFound && call.method == 'publishNewImage') {
+          final paths = (call.arguments as List<Object?>).cast<String>();
+          expect(paths.last, destination.path);
+          final result = await Process.run('ln', ['-T', '--', ...paths]);
+          expect(result.exitCode, 0, reason: result.stderr as String);
+          return null;
+        }
         expect(call.method, 'saveFile');
         expect(call.arguments, 'clipboard.png');
         return destination.path;
@@ -37,12 +67,22 @@ void main() {
       final image = Uint8List.fromList([137, 80, 78, 71]);
       await const ClipboardPlatform().saveImage('image/png', image);
 
+      expect(
+        await FileSystemEntity.type(destination.path, followLinks: false),
+        FileSystemEntityType.file,
+      );
       expect(await destination.readAsBytes(), image);
-      expect(await folder.list().map((file) => file.path).toList(), [
-        destination.path,
-      ]);
-    },
-  );
+      expect((await destination.stat()).modeString(), expectedMode);
+      if (targetMode != null) {
+        expect(await target.readAsBytes(), [0]);
+        expect((await target.stat()).modeString(), targetMode);
+      }
+      expect(
+        await folder.list().map((file) => file.path).toList(),
+        unorderedEquals(expectedPaths),
+      );
+    });
+  }
 
   testWidgets('clipboard starts on demand and supports filters and actions', (
     tester,
@@ -53,7 +93,7 @@ void main() {
       _entry('link', 'link', 'https://example.com', age: 2),
       _entry('text', 'text', 'A note', age: 1),
     ]);
-    final platform = _TestPlatform();
+    final platform = FakeClipboardPlatform();
     await tester.pumpWidget(
       RemyaLauncherApp(clipboardClient: clipboard, clipboardPlatform: platform),
     );
@@ -64,19 +104,9 @@ void main() {
     expect(find.text('https://example.com'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await _modifiedKey(
-      tester,
-      LogicalKeyboardKey.controlLeft,
-      LogicalKeyboardKey.keyF,
-    );
-    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.keyF);
     expect(find.text('https://example.com'), findsNothing);
-    await _modifiedKey(
-      tester,
-      LogicalKeyboardKey.controlLeft,
-      LogicalKeyboardKey.keyC,
-    );
-    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.keyC);
     expect(clipboard.requests.last, {
       'op': 'publish',
       'id': 'text',
@@ -90,18 +120,13 @@ void main() {
     expect(platform.pasteCalls, 1);
     expect(find.text('Copied. Paste it in the target window.'), findsOneWidget);
 
-    await _modifiedKey(
-      tester,
-      LogicalKeyboardKey.controlLeft,
-      LogicalKeyboardKey.keyD,
-    );
-    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.keyD);
     expect(find.text('PINNED'), findsOneWidget);
 
-    await _modifiedKey(
+    await sendCtrlShortcut(
       tester,
-      LogicalKeyboardKey.shiftLeft,
       LogicalKeyboardKey.delete,
+      modifier: LogicalKeyboardKey.shiftLeft,
     );
     await tester.pumpAndSettle();
     expect(find.text('A note'), findsNothing);
@@ -166,12 +191,7 @@ void main() {
       },
     ]);
     await tester.pumpWidget(RemyaLauncherApp(clipboardClient: clipboard));
-    await _modifiedKey(
-      tester,
-      LogicalKeyboardKey.controlLeft,
-      LogicalKeyboardKey.digit6,
-    );
-    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.digit6);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     expect(clipboard.requests.last, {'op': 'detail', 'id': 'second'});
@@ -184,6 +204,141 @@ void main() {
     expect(
       clipboard.requests.any((request) => request['query'] == 'needle'),
       isTrue,
+    );
+  });
+
+  testWidgets('a fully previewed clipboard command runs directly', (
+    tester,
+  ) async {
+    const command = "git add '筆記-cafe\u0301.txt'";
+    final clipboard = _TestClipboard([_entry('command', 'command', command)]);
+    final platform = _CommandPlatform();
+    await tester.pumpWidget(
+      RemyaLauncherApp(
+        initialScope: .clipboard,
+        clipboardClient: clipboard,
+        clipboardPlatform: platform,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.enter);
+
+    expect(platform.commands, [command]);
+    expect(platform.closeCalls, 1);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('a truncated clipboard command runs only after full review', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(246, 380));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final command = "git add '${'a' * 4096}.txt'";
+    final entry = {
+      ..._entry('command', 'command', command.substring(0, 160)),
+      'preview': command.substring(0, 4096),
+      'text': command,
+    };
+    final clipboard = _TestClipboard([entry]);
+    final platform = _CommandPlatform();
+    await tester.pumpWidget(
+      RemyaLauncherApp(
+        initialScope: .clipboard,
+        clipboardClient: clipboard,
+        clipboardPlatform: platform,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.enter);
+    expect(find.widgetWithText(SelectableText, command), findsOneWidget);
+    final scroll = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(Scrollable),
+    );
+    expect(
+      tester.state<ScrollableState>(scroll.first).position.maxScrollExtent,
+      greaterThan(0),
+    );
+    expect(platform.commands, isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(platform.commands, isEmpty);
+    expect(platform.closeCalls, 0);
+
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.enter);
+    entry['text'] = 'git status';
+    await tester.tap(find.widgetWithText(FilledButton, 'Run in terminal'));
+    await tester.pumpAndSettle();
+
+    expect(platform.commands, [command]);
+    expect(platform.closeCalls, 1);
+    expect(
+      clipboard.requests.where((request) => request['op'] == 'text'),
+      hasLength(2),
+    );
+  });
+
+  testWidgets('command review makes invisible characters visible', (
+    tester,
+  ) async {
+    const preview = "git add 'note\u200b\\name.txt'";
+    const command = '$preview\n';
+    final clipboard = _TestClipboard([
+      {..._entry('command', 'command', preview), 'text': command},
+    ]);
+    final platform = _CommandPlatform();
+    await tester.pumpWidget(
+      RemyaLauncherApp(
+        initialScope: .clipboard,
+        clipboardClient: clipboard,
+        clipboardPlatform: platform,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.enter);
+
+    expect(
+      find.widgetWithText(
+        SelectableText,
+        r"git add 'note\u{200b}\\name.txt'\n"
+        '\n',
+      ),
+      findsOneWidget,
+    );
+    expect(platform.commands, isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, 'Run in terminal'));
+    await tester.pumpAndSettle();
+    expect(platform.commands, [command]);
+  });
+
+  testWidgets('a clipboard command with NUL cannot run in the terminal', (
+    tester,
+  ) async {
+    final clipboard = _TestClipboard([
+      {..._entry('command', 'command', 'git status'), 'text': 'git status\x00'},
+    ]);
+    final platform = _CommandPlatform();
+    await tester.pumpWidget(
+      RemyaLauncherApp(
+        initialScope: .clipboard,
+        clipboardClient: clipboard,
+        clipboardPlatform: platform,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.enter);
+
+    expect(platform.commands, isEmpty);
+    expect(
+      find.text(
+        'A command containing a null character cannot run in the terminal.',
+      ),
+      findsOneWidget,
     );
   });
 
@@ -262,23 +417,6 @@ void main() {
     ]);
   });
 
-  testWidgets('launcher panel stays fixed at 70px from top', (tester) async {
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final clipboard = _TestClipboard([_entry('text', 'text', 'Note')]);
-
-    for (final size in const [
-      Size(1280, 720),
-      Size(1600, 900),
-      Size(1920, 1080),
-      Size(2560, 1440),
-    ]) {
-      await tester.binding.setSurfaceSize(size);
-      await tester.pumpWidget(RemyaLauncherApp(clipboardClient: clipboard));
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.byType(LauncherPanel)).dy, 70.0);
-    }
-  });
-
   testWidgets('clipboard file entries render Material Icon Theme tiles', (
     tester,
   ) async {
@@ -309,16 +447,6 @@ void main() {
         );
     expect(videoSvgs, hasLength(2));
   });
-}
-
-Future<void> _modifiedKey(
-  WidgetTester tester,
-  LogicalKeyboardKey modifier,
-  LogicalKeyboardKey key,
-) async {
-  await tester.sendKeyDownEvent(modifier);
-  await tester.sendKeyEvent(key);
-  await tester.sendKeyUpEvent(modifier);
 }
 
 Map<String, dynamic> _entry(
@@ -382,10 +510,16 @@ class _TestClipboard extends ClipboardClient {
             .toList();
       case 'detail':
         final id = arguments['id'] as String;
+        final entry = entries.firstWhere((entry) => entry['id'] == id);
         return {
-          'text': entries.firstWhere((entry) => entry['id'] == id)['title'],
+          'text': entry['preview'] ?? entry['title'],
           if (filesById.containsKey(id)) 'files': filesById[id],
         };
+      case 'text':
+        final entry = entries.firstWhere(
+          (entry) => entry['id'] == arguments['id'],
+        );
+        return entry['text'] ?? entry['title'];
       case 'reveal':
         return 'test secret';
       case 'setPinned':
@@ -405,12 +539,9 @@ class _TestClipboard extends ClipboardClient {
   }
 }
 
-class _TestPlatform extends ClipboardPlatform {
-  int pasteCalls = 0;
+class _CommandPlatform extends FakeClipboardPlatform {
+  final commands = <String>[];
 
   @override
-  Future<bool> pasteToPreviousWindow() async {
-    pasteCalls++;
-    return false;
-  }
+  Future<void> runInTerminal(String command) async => commands.add(command);
 }

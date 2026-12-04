@@ -242,48 +242,25 @@ extension _FilesKeyboard on _ClipboardLauncherState {
     required bool alt,
     required bool shift,
   }) {
-    if (_files.choices.isEmpty ||
-        _apps.menuApp != null ||
-        _web.menuChoice != null) {
-      return .ignored;
-    }
+    if (_files.choices.isEmpty || _apps.menuApp != null) return .ignored;
     if (!ctrl && !alt && !shift && event is! KeyUpEvent) {
       final key = event.logicalKey;
-      final webBelowApps =
-          _web.layout.direct == null && _web.layout.choices.isNotEmpty;
-      final appsLast = _apps.choices.lastOrNull;
-      final webLast = _web.layout.choices.lastOrNull;
+      final lastApp = _apps.choices.lastOrNull;
       if (_filesActiveInAll &&
+          lastApp != null &&
           key == LogicalKeyboardKey.arrowUp &&
           _files.selected?.key == _files.choices.first.key) {
-        if (webLast != null && (webBelowApps || appsLast == null)) {
-          _web.select(webLast);
-          _rebuild(() {
-            _webSelectedInAll = true;
-            _filesSelectedInAll = false;
-          });
-          return .handled;
-        }
-        if (appsLast != null) {
-          _apps.select(appsLast);
-          _rebuild(() {
-            _webSelectedInAll = false;
-            _filesSelectedInAll = false;
-          });
-          return .handled;
-        }
-      } else if (!_filesActiveInAll && key == LogicalKeyboardKey.arrowDown) {
-        final atBottom = _webActiveInAll
-            ? _web.selected?.key == webLast?.key &&
-                  (webBelowApps || appsLast == null)
-            : !webBelowApps &&
-                  _apps.selected?.id == appsLast?.id &&
-                  appsLast != null;
-        if (atBottom) {
-          _files.select(_files.choices.first);
-          _rebuild(() => _filesSelectedInAll = true);
-          return .handled;
-        }
+        _apps.select(lastApp);
+        _rebuild(() => _filesSelectedInAll = false);
+        return .handled;
+      }
+      if (!_filesActiveInAll &&
+          lastApp != null &&
+          key == LogicalKeyboardKey.arrowDown &&
+          _apps.selected?.id == lastApp.id) {
+        _files.select(_files.choices.first);
+        _rebuild(() => _filesSelectedInAll = true);
+        return .handled;
       }
     }
     if (!_filesActiveInAll) return .ignored;

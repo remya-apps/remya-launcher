@@ -121,7 +121,7 @@ fn multi_process_shared_projection_consent_and_favicons() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|g| g["kind"] == "history")
+        .find(|g| g["kind"] == "pages")
         .unwrap()["items"][0]["entryId"]
         .as_str()
         .unwrap()

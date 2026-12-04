@@ -135,6 +135,7 @@ pub struct AppEntry {
     pub match_kind: Option<String>,
     pub match_text: Option<String>,
     pub action_id: Option<String>,
+    pub score: f64,
     pub pinned: bool,
     pub hidden: bool,
 }

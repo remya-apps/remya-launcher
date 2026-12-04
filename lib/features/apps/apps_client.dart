@@ -21,11 +21,13 @@ class LauncherAppEntry {
       matchText = json['matchText'] as String?,
       actionId = json['actionId'] as String?,
       pinned = json['pinned'] == true,
-      hidden = json['hidden'] == true;
+      hidden = json['hidden'] == true,
+      score = (json['score'] as num?)?.toDouble() ?? 0;
 
   final String id, name, description;
   final String? icon, source, matchKind, matchText, actionId;
   final bool terminal, pinned, hidden;
+  final double score;
   final List<AppWindow> windows;
   final List<AppDesktopAction> actions;
 }

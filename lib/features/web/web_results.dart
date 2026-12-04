@@ -1,9 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
-import '../apps/apps_icon.dart';
-import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_results.dart';
 import 'web_client.dart';
 
@@ -45,22 +44,22 @@ class WebResultLayout {
       for (final group in result?.groups ?? const <WebGroup>[])
         group.kind: group.items,
     };
-    bookmarks = empty ? const [] : _items('bookmarks', .bookmark);
-    history = empty ? const [] : _items('history', .history);
+    pages = empty
+        ? const []
+        : [
+            for (final item in _groups['pages'] ?? const <WebResult>[])
+              WebChoice._(item.bookmarked ? .bookmark : .history, item),
+          ];
     direct = directUrl == null
         ? null
         : WebChoice._(
             .direct,
-            history
-                .where((choice) => choice.url == directUrl)
-                .firstOrNull
-                ?.item,
+            pages.where((choice) => choice.url == directUrl).firstOrNull?.item,
             directUrl: directUrl,
           );
-    final indexed = [...bookmarks, ...history];
     final seen = <String>{?directUrl};
     local = compact
-        ? indexed.where((choice) => seen.add(choice.url)).take(8).toList()
+        ? pages.where((choice) => seen.add(choice.url)).toList()
         : const [];
     frequent = !compact && empty
         ? [
@@ -76,7 +75,10 @@ class WebResultLayout {
         : const [];
     final suggestions = compact || empty
         ? const <WebChoice>[]
-        : _items('search', .search);
+        : [
+            for (final item in _groups['search'] ?? const <WebResult>[])
+              WebChoice._(.search, item),
+          ];
     primaryEngine = engine == null
         ? null
         : suggestions
@@ -92,7 +94,7 @@ class WebResultLayout {
             ...recent,
             ?direct,
             ?primaryEngine,
-            ...indexed,
+            ...pages,
             ...otherEngines,
           ];
   }
@@ -107,12 +109,7 @@ class WebResultLayout {
   late final WebChoice? direct;
   late final WebChoice? primaryEngine;
   late final List<WebChoice> local, frequent, recent, otherEngines, choices;
-  late final List<WebChoice> bookmarks, history;
-
-  List<WebChoice> _items(String group, _ChoiceKind kind) => [
-    for (final item in _groups[group] ?? const <WebResult>[])
-      WebChoice._(kind, item),
-  ];
+  late final List<WebChoice> pages;
 
   String get _matchQuery => result?.input.query ?? query;
 }
@@ -128,6 +125,7 @@ class WebResults extends StatefulWidget {
     required this.favicon,
     required this.tileColumns,
     this.onSettings,
+    this.onActions,
     this.loading = false,
     this.error,
     this.onRetry,
@@ -142,6 +140,7 @@ class WebResults extends StatefulWidget {
   final Future<Uint8List?> Function(WebChoice) favicon;
   final int tileColumns;
   final VoidCallback? onSettings;
+  final ValueChanged<WebChoice>? onActions;
   final bool loading;
   final String? error;
   final VoidCallback? onRetry;
@@ -160,6 +159,13 @@ class _WebResultsState extends State<WebResults> {
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  VoidCallback? _actionsFor(WebChoice choice) {
+    final onActions = widget.onActions;
+    return onActions == null || choice.isSearch
+        ? null
+        : () => onActions(choice);
   }
 
   void _open(WebChoice choice) {
@@ -196,7 +202,7 @@ class _WebResultsState extends State<WebResults> {
       blocks.add((
         58,
         [choice.key],
-        () => _WebRow(
+        () => WebResultRow(
           key: !widget.scrollable && selected
               ? _selected
               : ValueKey(choice.key),
@@ -210,10 +216,11 @@ class _WebResultsState extends State<WebResults> {
               choice == layout.otherEngines.firstOrNull &&
               layout.engine == null,
           scopedEngine: layout.engine != null,
-          shortcut: shortcut,
+          indexLabel: shortcut == null ? null : '$shortcut',
           selected: selected,
           favicon: widget.favicon,
           onPressed: () => _open(choice),
+          onSecondaryTap: _actionsFor(choice),
         ),
       ));
     }
@@ -230,16 +237,7 @@ class _WebResultsState extends State<WebResults> {
       ));
     }
     if (layout.compact) {
-      if (layout.choices.isEmpty && blocks.isEmpty) {
-        return const SizedBox.shrink();
-      }
-      if (layout.direct case final direct?) row(direct);
-      if (layout.local.isNotEmpty) {
-        header('WEB HISTORY');
-        for (final choice in layout.local) {
-          row(choice);
-        }
-      }
+      layout.choices.forEach(row);
       return _buildList(blocks);
     }
 
@@ -252,10 +250,10 @@ class _WebResultsState extends State<WebResults> {
           spacing: 4,
           children: [
             const _Meta('Alt +'),
-            const LauncherKeycap('1'),
+            const RemyaKeycap('1'),
             if (frequent.length > 1) ...[
               const _Meta('…'),
-              LauncherKeycap('${frequent.length}'),
+              RemyaKeycap('${frequent.length}'),
             ],
           ],
         ),
@@ -288,7 +286,7 @@ class _WebResultsState extends State<WebResults> {
       header(
         'RECENT',
         height: 32,
-        trailing: const LauncherKeyHint(['⇧', 'Del'], label: 'Hide'),
+        trailing: const RemyaKeyHint(['⇧', 'Del'], label: 'Hide'),
       );
       for (final choice in layout.recent) {
         row(choice);
@@ -303,46 +301,25 @@ class _WebResultsState extends State<WebResults> {
       );
       row(primary);
     }
-    final bookmarks = layout.bookmarks;
-    if (bookmarks.isNotEmpty) {
-      final labels = {
-        for (final summary in layout.result!.sourceSummary)
-          if (bookmarks.any(
-            (choice) => choice.item!.sources.any(
-              (source) => source.browserId == summary.browserId,
-            ),
-          ))
-            summary.label,
-      };
-      header(
-        'BOOKMARKS',
-        trailing: labels.length == 1 ? _Meta(labels.single) : null,
-      );
-      for (final choice in bookmarks) {
-        row(choice);
-      }
-    }
-    final history = layout.history;
-    if (history.isNotEmpty) {
+    final pages = layout.pages;
+    if (pages.isNotEmpty) {
       final host = layout.direct?.hostname;
       final onSite =
           host != null &&
           host.isNotEmpty &&
-          history.every((choice) => choice.hostname == host);
+          pages.every((choice) => choice.hostname == host);
       final engineHost = layout.engine?.hostname ?? '';
       header(
         engineHost.isNotEmpty
-            ? 'HISTORY ON $engineHost'
+            ? 'PAGES ON $engineHost'
             : onSite
             ? 'ON $host'
-            : 'HISTORY',
-        trailing: layout.engine != null
-            ? null
-            : onSite
-            ? const LauncherKeyHint(['Tab'], label: 'Search this site')
-            : const _Meta('frecency'),
+            : 'BOOKMARKS & HISTORY',
+        trailing: layout.engine == null && onSite
+            ? const RemyaKeyHint(['Tab'], label: 'Search this site')
+            : null,
       );
-      for (final choice in history) {
+      for (final choice in pages) {
         row(choice);
       }
     }
@@ -353,8 +330,8 @@ class _WebResultsState extends State<WebResults> {
         layout.engine == null ? 'SEARCH' : 'OTHER ENGINES',
         height: 32,
         trailing: layout.engine == null
-            ? const LauncherKeyHint(['Ctrl', '↵'])
-            : LauncherKeyHint(['Alt', shortcuts == 1 ? '1' : '1–$shortcuts']),
+            ? const RemyaKeyHint(['Ctrl', '↵'])
+            : RemyaKeyHint(['Alt', shortcuts == 1 ? '1' : '1–$shortcuts']),
       );
       for (final (index, choice) in other.indexed) {
         row(
@@ -394,6 +371,7 @@ class _WebResultsState extends State<WebResults> {
       shortcut: '$index',
       selected: selected,
       onPressed: () => _open(choice),
+      onSecondaryTap: _actionsFor(choice),
     );
   }
 
@@ -469,18 +447,19 @@ class _WebResultsState extends State<WebResults> {
       );
 }
 
-class _WebRow extends StatelessWidget {
-  const _WebRow({
+class WebResultRow extends StatelessWidget {
+  const WebResultRow({
     required this.choice,
     required this.query,
-    required this.engine,
-    required this.primaryEngine,
-    required this.defaultEngine,
-    required this.scopedEngine,
-    required this.shortcut,
     required this.selected,
     required this.favicon,
     required this.onPressed,
+    this.onSecondaryTap,
+    this.engine,
+    this.primaryEngine = false,
+    this.defaultEngine = false,
+    this.scopedEngine = false,
+    this.indexLabel,
     super.key,
   });
 
@@ -490,10 +469,11 @@ class _WebRow extends StatelessWidget {
   final bool primaryEngine;
   final bool defaultEngine;
   final bool scopedEngine;
-  final int? shortcut;
+  final String? indexLabel;
   final bool selected;
   final Future<Uint8List?> Function(WebChoice) favicon;
   final VoidCallback onPressed;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -541,38 +521,40 @@ class _WebRow extends StatelessWidget {
             ? launcherHighlight(subtitle, query, accent)
             : null,
         leading: switch (choice._kind) {
-          .direct => const LauncherSymbolTile(.openNew),
-          .search => const LauncherSymbolTile(.search),
-          _ => Center(
-            child: _WebFavicon(choice: choice, favicon: favicon),
-          ),
+          .direct => const LauncherCommandTile.symbol(.openNew),
+          .search => const LauncherCommandTile.symbol(.search),
+          _ => _WebFavicon(choice: choice, favicon: favicon),
         },
         trailing: selected
             ? Row(
                 mainAxisSize: .min,
                 spacing: 6,
                 children: [
+                  if (indexLabel case final label?) RemyaKeycap(label),
                   _Meta(choice.isSearch ? 'Search' : 'Open'),
-                  const LauncherKeycap('↵'),
+                  const RemyaKeycap('↵'),
                 ],
               )
-            : shortcut != null
-            ? LauncherKeycap('$shortcut')
+            : indexLabel != null
+            ? RemyaKeycap(indexLabel!)
             : meta == null
             ? null
             : _Meta(meta),
         selected: selected,
         onPressed: onPressed,
+        onSecondaryTap: onSecondaryTap,
       ),
     );
   }
 }
 
+/// A favicon framed by a circle, the shape that marks web pages in result
+/// lists. Favicons are drawn at 16 or 24 px so low-res bitmaps stay crisp.
 class _WebFavicon extends StatefulWidget {
   const _WebFavicon({
     required this.choice,
     required this.favicon,
-    this.size = 32,
+    this.size = 40,
   });
 
   final WebChoice choice;
@@ -605,33 +587,66 @@ class _WebFaviconState extends State<_WebFavicon> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final choice = widget.choice;
     final fallbackText = choice.item?.favicon.fallbackText;
-    final fallback = AppsIcon(
-      id: choice.hostname,
-      name: fallbackText == null || fallbackText.isEmpty
-          ? choice.title
-          : fallbackText,
-      size: widget.size,
+    final name = fallbackText == null || fallbackText.isEmpty
+        ? choice.title
+        : fallbackText;
+    final fallback = Text(
+      (name.trim().characters.firstOrNull ?? '?').toUpperCase(),
+      style: theme.textTheme.labelLarge?.copyWith(
+        color: colors.onSurfaceVariant,
+        fontWeight: .w700,
+      ),
     );
-    return FutureBuilder<Uint8List?>(
-      future: _bytes,
-      builder: (_, snapshot) {
-        final bytes = snapshot.connectionState == .done ? snapshot.data : null;
-        return bytes == null
-            ? fallback
-            : Image.memory(
-                bytes,
-                width: widget.size,
-                height: widget.size,
-                fit: .contain,
-                excludeFromSemantics: true,
-                errorBuilder: (_, _, _) => fallback,
-              );
-      },
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return ExcludeSemantics(
+      child: Container(
+        width: widget.size,
+        height: widget.size,
+        alignment: .center,
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHighest,
+          shape: .circle,
+        ),
+        child: FutureBuilder<Uint8List?>(
+          future: _bytes,
+          builder: (_, snapshot) {
+            final bytes = snapshot.connectionState == .done
+                ? snapshot.data
+                : null;
+            if (bytes == null) return fallback;
+            final extent = webFaviconExtent(bytes, dpr);
+            return Image.memory(
+              bytes,
+              width: extent,
+              height: extent,
+              fit: .contain,
+              // Upscaling a tiny bitmap by an integer factor stays crisp only
+              // without interpolation.
+              filterQuality: _pngWidth(bytes) < extent * dpr ? .none : .medium,
+              errorBuilder: (_, _, _) => fallback,
+            );
+          },
+        ),
+      ),
     );
   }
 }
+
+/// The size to draw a favicon at: 24 when the bitmap has enough pixels for it
+/// at [devicePixelRatio], else 16. Never a fractional upscale of small icons.
+@visibleForTesting
+double webFaviconExtent(Uint8List png, double devicePixelRatio) =>
+    _pngWidth(png) >= 24 * devicePixelRatio ? 24 : 16;
+
+// The web service always returns PNG; its IHDR width sits at bytes 16..19.
+int _pngWidth(Uint8List bytes) =>
+    bytes.length >= 24 && bytes[0] == 0x89 && bytes[1] == 0x50
+    ? ByteData.sublistView(bytes, 16, 20).getUint32(0)
+    : 0;
 
 class _Meta extends StatelessWidget {
   const _Meta(this.text);

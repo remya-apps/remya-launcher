@@ -83,59 +83,6 @@ double _textWidth(BuildContext context, String text, TextStyle style) {
   return width;
 }
 
-class LauncherKeycap extends StatelessWidget {
-  const LauncherKeycap(this.label, {this.compact = false, super.key});
-
-  final String label;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final height = compact ? 16.0 : 20.0;
-    return Container(
-      height: height,
-      constraints: BoxConstraints(minWidth: height),
-      alignment: Alignment.center,
-      padding: EdgeInsets.symmetric(horizontal: compact ? 3 : 5),
-      decoration: ShapeDecoration(
-        shape: RoundedRectangleBorder(
-          borderRadius: .circular(6),
-          side: BorderSide(color: theme.colorScheme.outlineVariant),
-        ),
-      ),
-      child: Text(
-        label,
-        style: theme.textTheme.labelSmall?.copyWith(
-          fontSize: compact ? 10 : 11,
-          letterSpacing: 0,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-}
-
-class LauncherKeyHint extends StatelessWidget {
-  const LauncherKeyHint(this.keys, {this.label, super.key});
-
-  final List<String> keys;
-  final String? label;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: .min,
-    spacing: 4,
-    children: [
-      for (final key in keys) LauncherKeycap(key),
-      if (label case final label?)
-        Flexible(
-          child: Text(label, style: Theme.of(context).textTheme.bodySmall),
-        ),
-    ],
-  );
-}
-
 class LauncherQueryToken extends StatelessWidget {
   const LauncherQueryToken(
     this.label, {
@@ -307,6 +254,7 @@ class LauncherSearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textStyle = TextStyle(fontSize: 18, color: colors.onSurface);
+    final suffix = controller == null ? null : completionSuffix;
     final field = Semantics(
       label: placeholder,
       child: TextFormField(
@@ -320,14 +268,13 @@ class LauncherSearchField extends StatelessWidget {
         cursorOpacityAnimates: true,
         style: textStyle,
         decoration: InputDecoration(
-          hintText: placeholder,
+          hintText: suffix == null ? placeholder : null,
           hintStyle: TextStyle(color: colors.onSurfaceVariant),
           isCollapsed: true,
           border: .none,
         ),
       ),
     );
-    final suffix = completionSuffix;
     return Container(
       height: compact ? 46 : 56,
       padding: .only(left: scope == .all ? 16 : 12, right: 14),
@@ -349,7 +296,7 @@ class LauncherSearchField extends StatelessWidget {
               alignment: .centerLeft,
               children: [
                 RepaintBoundary(child: field),
-                if (suffix != null && controller != null)
+                if (suffix != null)
                   Positioned.fill(
                     child: IgnorePointer(
                       child: ExcludeSemantics(

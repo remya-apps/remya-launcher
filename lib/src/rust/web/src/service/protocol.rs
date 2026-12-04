@@ -247,6 +247,8 @@ pub(super) struct PerformParams {
     pub(super) private: Option<bool>,
     #[serde(default)]
     pub(super) event_id: Option<String>,
+    #[serde(default)]
+    pub(super) query: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

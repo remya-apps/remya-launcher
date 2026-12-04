@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_launcher/app.dart';
-import 'package:remya_launcher/features/clipboard/clipboard_platform.dart';
+
+import 'helpers/launcher_test_helpers.dart';
+
 import 'package:remya_launcher/features/web/web_client.dart';
 
 const _site = WebResult(
@@ -53,7 +55,7 @@ class _Web extends WebClient {
       recent: query.isEmpty && engineId == null ? const [_site] : const [],
       groups: [
         if (target == null && query.isNotEmpty && engineId == null)
-          const WebGroup(kind: 'history', items: [_site]),
+          const WebGroup(kind: 'pages', items: [_site]),
         if (query.isNotEmpty || engineId != null)
           WebGroup(
             kind: 'search',
@@ -96,37 +98,25 @@ class _Web extends WebClient {
     String? browserId,
     String? profileId,
     String? eventId,
+    String? query,
   }) async {
     actionsRun.add((action, entryId, url));
   }
 }
 
-class _Platform extends ClipboardPlatform {
-  int closed = 0;
-
-  @override
-  Future<void> close() async => closed++;
-}
-
 Finder get _field => find.byType(TextFormField).first;
 
-Future<void> _render(WidgetTester tester, _Web web, _Platform platform) async {
+Future<void> _render(
+  WidgetTester tester,
+  _Web web,
+  FakeClipboardPlatform platform,
+) async {
   await tester.binding.setSurfaceSize(const Size(900, 740));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     RemyaLauncherApp(webClient: web, clipboardPlatform: platform),
   );
   await tester.pump();
-}
-
-Future<void> _ctrl(WidgetTester tester, LogicalKeyboardKey key) async {
-  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-  try {
-    await tester.sendKeyEvent(key);
-  } finally {
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-  }
-  await tester.pumpAndSettle();
 }
 
 Future<void> _type(WidgetTester tester, String text) async {
@@ -140,7 +130,7 @@ void main() {
     'All direct URL opens the typed URL; Right Arrow accepts completion',
     (tester) async {
       final web = _Web();
-      final platform = _Platform();
+      final platform = FakeClipboardPlatform();
       await _render(tester, web, platform);
       await _type(tester, 'docs.example.org/la');
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -151,7 +141,7 @@ void main() {
         'https://docs.example.org/la',
       ));
 
-      await _ctrl(tester, LogicalKeyboardKey.digit4);
+      await sendCtrlShortcut(tester, LogicalKeyboardKey.digit4);
       expect(
         tester.widget<TextFormField>(_field).controller!.text,
         'docs.example.org/la',
@@ -175,7 +165,7 @@ void main() {
         same(editable),
       );
       expect(editable.widget.focusNode.hasFocus, isTrue);
-      expect(platform.closed, 1);
+      expect(platform.closeCalls, 1);
     },
   );
 
@@ -183,7 +173,7 @@ void main() {
     'Engine keyword enters Web, Tab cycles, Backspace removes token',
     (tester) async {
       final web = _Web();
-      await _render(tester, web, _Platform());
+      await _render(tester, web, FakeClipboardPlatform());
       await _type(tester, 'gh ');
       expect(find.text('GitHub'), findsOneWidget);
       expect(web.calls.last, ('', 'github'));
@@ -202,7 +192,7 @@ void main() {
     'Outdated search reply is ignored and hiding requires confirmation',
     (tester) async {
       final web = _Web();
-      await _render(tester, web, _Platform());
+      await _render(tester, web, FakeClipboardPlatform());
       await _type(tester, '?');
       await _type(tester, 'slow');
       await _type(tester, 'docs');
@@ -213,7 +203,7 @@ void main() {
         findsOneWidget,
       );
 
-      await _ctrl(tester, LogicalKeyboardKey.keyK);
+      await sendCtrlShortcut(tester, LogicalKeyboardKey.keyK);
       expect(find.text('Copy as Markdown link'), findsOneWidget);
       await tester.tap(find.text('Hide this page in Launcher'));
       await tester.pumpAndSettle();

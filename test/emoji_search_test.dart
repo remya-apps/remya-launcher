@@ -1,11 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:emoji_picker_i18n/emoji_picker_i18n.dart';
-import 'package:emoji_picker_i18n/locales/en.dart';
-import 'package:emoji_picker_i18n/locales/ja.dart';
-import 'package:emoji_picker_i18n/locales/zh.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remya_launcher/features/emoji/emoji_search.dart';
@@ -54,44 +49,18 @@ const queries = [
   ('woman technologist', 'en', '👩‍💻'),
   ('man health worker: medium skin tone', 'en', '👨🏽‍⚕️'),
   ('cafe', 'es', '☕'),
+  ('face grinning', 'en', '😀'),
   ('heissgetrank', 'de', '☕'),
 ];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test(
-    'released library provides search but its embedded data predates Emoji 18',
-    () {
-      final upstream = EmojiSearch(
-        common: kEmojiCommon,
-        locales: [kEmojiLocaleEn, kEmojiLocaleZh, kEmojiLocaleJa],
-      );
-      for (final query in ['cat', '猫', 'ねこ']) {
-        expect(upstream.search(query), isNotEmpty, reason: query);
-      }
-      expect(upstream.findByChar('👩‍💻')?.char, '👩‍💻');
-      for (final emoji in emoji18Names.keys) {
-        expect(upstream.findByChar(emoji), isNull, reason: emoji);
-      }
-      for (final thumb in ['🫹', '🫺']) {
-        for (var tone = 0x1F3FB; tone <= 0x1F3FF; tone++) {
-          expect(
-            upstream.findByChar(thumb + String.fromCharCode(tone)),
-            isNull,
-          );
-        }
-      }
-    },
-  );
-
   group('bundled search', () {
     late EmojiCatalog catalog;
 
     setUpAll(() async {
-      final elapsed = Stopwatch()..start();
       catalog = await EmojiCatalog.load();
-      debugPrint('Emoji catalog loaded in ${elapsed.elapsedMilliseconds} ms');
     });
 
     for (final (query, locale, emoji) in queries) {
@@ -247,43 +216,11 @@ void main() {
         );
       }
       var total = 0;
-      var totalHits = 0;
-      var totalRrs = 0.0;
-      for (final MapEntry(key: locale, value: (count, hits, rrs))
-          in statistics.entries) {
-        debugPrint(
-          '$locale: Recall@10 $hits/$count, MRR@10 ${(rrs / count).toStringAsFixed(3)}',
-        );
+      for (final MapEntry(value: (count, _, _)) in statistics.entries) {
         total += count;
-        totalHits += hits;
-        totalRrs += rrs;
       }
       expect(total, greaterThanOrEqualTo(150));
-      debugPrint(
-        'Overall: Recall@10 $totalHits/$total, MRR@10 ${(totalRrs / total).toStringAsFixed(3)}',
-      );
       expect(failures, isEmpty, reason: failures.join('\n'));
-    });
-
-    test('measures warmed searches in the Flutter test VM', () {
-      for (final (query, locale, _) in queries) {
-        catalog.search(query, locale: locale, limit: 20);
-      }
-      final elapsed = <int>[];
-      for (var pass = 0; pass < 5; pass++) {
-        for (final (query, locale, _) in queries) {
-          final clock = Stopwatch()..start();
-          catalog.search(query, locale: locale, limit: 20);
-          elapsed.add(clock.elapsedMicroseconds);
-        }
-      }
-      elapsed.sort();
-      int percentile(double p) => elapsed[(elapsed.length * p).ceil() - 1];
-      debugPrint(
-        'Emoji search ${elapsed.length} warm samples: '
-        'P50 ${percentile(.50)} us, P95 ${percentile(.95)} us, '
-        'P99 ${percentile(.99)} us',
-      );
     });
   });
 }

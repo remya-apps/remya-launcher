@@ -11,12 +11,11 @@ use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior, params};
 use url::Url;
 
 use super::{
-    Entry, HISTORY_BATCH_SIZE, MAX_HISTORY_ENTRIES, MAX_HISTORY_SCAN_ROWS, MAX_TITLE_CHARS,
-    MAX_VISIT_COUNT, SQLITE_BUSY_TIMEOUT_MS, WEBKIT_EPOCH_OFFSET_US, check_owned_file_with_meta,
-    map_io_err, open_owned_readonly_file, path_present, read_bounded_prefix, sanitize_text,
+    Entry, MAX_HISTORY_ENTRIES, MAX_HISTORY_SCAN_ROWS, MAX_TITLE_CHARS, MAX_VISIT_COUNT,
+    SQLITE_BUSY_TIMEOUT_MS, WEBKIT_EPOCH_OFFSET_US, check_owned_file_with_meta, map_io_err,
+    open_owned_readonly_file, path_present, read_bounded_prefix, sanitize_text,
 };
 
-const MAX_CHROMIUM_FAVICONS_DB_BYTES: u64 = 64 * 1024 * 1024;
 const SQLITE_HEADER: &[u8] = b"SQLite format 3\0";
 
 fn sidecar_path(db_canon: &Path, suffix: &str) -> PathBuf {
@@ -127,27 +126,28 @@ fn with_readonly_sqlite_timeout<T>(
     result
 }
 
-pub(super) fn with_chromium_favicons<T>(
+pub(super) fn with_readonly_sqlite_or_snapshot<T>(
     path: &Path,
+    max_bytes: u64,
     op: impl Fn(&Transaction<'_>) -> Result<T, &'static str>,
 ) -> Result<T, &'static str> {
     match with_readonly_sqlite_timeout(path, Duration::ZERO, &op) {
         Err("SOURCE_LOCKED") => {
-            let mut snapshot = chromium_favicons_snapshot(path)?;
+            let mut snapshot = readonly_sqlite_snapshot(path, max_bytes)?;
             in_readonly_transaction(&mut snapshot, op)
         }
         result => result,
     }
 }
 
-fn chromium_favicons_snapshot(path: &Path) -> Result<Connection, &'static str> {
+fn readonly_sqlite_snapshot(path: &Path, max_bytes: u64) -> Result<Connection, &'static str> {
     let (mut source, meta) = open_owned_readonly_file(path)?;
     let mut header = [0; 100];
     source.read_exact(&mut header).map_err(map_io_err)?;
     if !header.starts_with(SQLITE_HEADER) || header[18..20] != [1, 1] {
         return Err("SOURCE_LOCKED");
     }
-    if meta.len() > MAX_CHROMIUM_FAVICONS_DB_BYTES {
+    if meta.len() > max_bytes {
         return Err("SOURCE_TOO_LARGE");
     }
     let journal = chromium_rollback_state(path)?;
@@ -307,6 +307,7 @@ pub(super) struct HistoryQuerySpec {
     pub(super) table: &'static str,
     pub(super) ts_col: &'static str,
     pub(super) cutoff_raw: i64,
+    pub(super) now_raw: i64,
     pub(super) cutoff_ms: i64,
     pub(super) convert_ts: fn(i64, i64) -> Option<i64>,
 }
@@ -336,8 +337,8 @@ pub(super) fn read_history_table(
            AND TYPEOF({ts_col}) = 'integer' \
            AND {ts_col} >= ?1 \
            {hidden_clause} \
-           AND (?2 IS NULL OR {ts_col} < ?2 OR ({ts_col} = ?2 AND id < ?3)) \
-         ORDER BY {ts_col} DESC, id DESC \
+         ORDER BY MIN(visit_count, 50) * 1.0 / (1 + MAX(0, ?2 - {ts_col}) / ?3) DESC, \
+                  {ts_col} DESC, id DESC \
          LIMIT ?4"
     );
     let mut stmt = tx
@@ -345,59 +346,49 @@ pub(super) fn read_history_table(
         .map_err(|err| classify_sqlite_error(&err))?;
 
     let mut entries = Vec::new();
-    let mut cursor_ts: Option<i64> = None;
-    let mut cursor_id: Option<i64> = None;
-    let mut scanned = 0usize;
+    let half_raw = remya_launcher_core::rank::HABIT_HALF_LIFE_DAYS * 86_400_000_000.0;
+    let mut rows = stmt
+        .query(params![
+            spec.cutoff_raw,
+            spec.now_raw,
+            half_raw,
+            MAX_HISTORY_SCAN_ROWS as i64
+        ])
+        .map_err(|err| classify_sqlite_error(&err))?;
+    while entries.len() < MAX_HISTORY_ENTRIES
+        && let Some(row) = rows.next().map_err(|err| classify_sqlite_error(&err))?
+    {
+        let Some(id) = row_i64(row, 0) else {
+            continue;
+        };
+        let Some(raw_ts) = row_i64(row, 4) else {
+            continue;
+        };
 
-    while entries.len() < MAX_HISTORY_ENTRIES && scanned < MAX_HISTORY_SCAN_ROWS {
-        let prev_cursor = (cursor_ts, cursor_id);
-        let remaining = (MAX_HISTORY_ENTRIES - entries.len()) as i64;
-        let limit = remaining.min(HISTORY_BATCH_SIZE);
-        let mut rows = stmt
-            .query(params![spec.cutoff_raw, cursor_ts, cursor_id, limit])
-            .map_err(|err| classify_sqlite_error(&err))?;
+        let Some(raw_url) = row_opt_string(row, 1) else {
+            continue;
+        };
+        let Some(valid_url) = crate::index::validate_url(&raw_url) else {
+            continue;
+        };
+        let Some(last_visited_ms) =
+            (spec.convert_ts)(raw_ts, now_ms).filter(|ts| *ts >= spec.cutoff_ms)
+        else {
+            continue;
+        };
+        let raw_title = row_opt_string(row, 2).unwrap_or_default();
+        let title = sanitize_text(&raw_title, MAX_TITLE_CHARS);
+        let visited_count = row_i64(row, 3).unwrap_or(1).clamp(1, MAX_VISIT_COUNT);
 
-        let mut fetched = 0i64;
-        while let Some(row) = rows.next().map_err(|err| classify_sqlite_error(&err))? {
-            fetched += 1;
-            scanned += 1;
-            let Some(id) = row_i64(row, 0) else {
-                continue;
-            };
-            let Some(raw_ts) = row_i64(row, 4) else {
-                continue;
-            };
-            cursor_ts = Some(raw_ts);
-            cursor_id = Some(id);
-
-            let Some(raw_url) = row_opt_string(row, 1) else {
-                continue;
-            };
-            let Some(valid_url) = crate::index::validate_url(&raw_url) else {
-                continue;
-            };
-            let Some(last_visited_ms) =
-                (spec.convert_ts)(raw_ts, now_ms).filter(|ts| *ts >= spec.cutoff_ms)
-            else {
-                continue;
-            };
-            let raw_title = row_opt_string(row, 2).unwrap_or_default();
-            let title = sanitize_text(&raw_title, MAX_TITLE_CHARS);
-            let visited_count = row_i64(row, 3).unwrap_or(1).clamp(1, MAX_VISIT_COUNT);
-
-            entries.push(Entry {
-                source_id: format!("h:{id}"),
-                bookmark: false,
-                url: valid_url.to_string(),
-                title,
-                visited_count,
-                last_visited_ms: Some(last_visited_ms),
-                folder_path: Vec::new(),
-            });
-        }
-        if fetched < limit || (cursor_ts, cursor_id) == prev_cursor {
-            break;
-        }
+        entries.push(Entry {
+            source_id: format!("h:{id}"),
+            bookmark: false,
+            url: valid_url.to_string(),
+            title,
+            visited_count,
+            last_visited_ms: Some(last_visited_ms),
+            folder_path: Vec::new(),
+        });
     }
 
     Ok(entries)

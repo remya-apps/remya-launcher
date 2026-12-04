@@ -1,0 +1,32 @@
+# Maintainer: Remy Huang <me@remya.top>
+pkgname=remya-launcher
+pkgdesc="Application launcher and clipboard history for Hyprland"
+@COMMON@
+_core_ver=@CORE_VER@
+makedepends=(
+  'clang'
+  'cmake'
+  'fvm'
+  'ninja'
+  'python'
+  'rust'
+)
+conflicts=('remya-launcher-bin' 'remya-launcher-git')
+source=(
+  "remya-launcher-${_upstream_ver}.tar.gz::${url}/archive/refs/tags/v${_upstream_ver}.tar.gz"
+  "remya-core-${_core_ver}.tar.gz::https://github.com/remyhuang03/remya-core/archive/refs/tags/v${_core_ver}.tar.gz"
+)
+sha256sums=('SKIP' 'SKIP')
+_srcdir="remya-launcher"
+
+prepare() {
+  ln -sfn "${srcdir}/remya-core-${_core_ver}" "${srcdir}/remya-core"
+  ln -sfn "${srcdir}/remya-launcher-${_upstream_ver}" "${srcdir}/remya-launcher"
+}
+
+build() {
+  cd "${srcdir}/remya-launcher"
+  fvm install
+  fvm flutter pub get --enforce-lockfile
+  fvm flutter build linux --release
+}

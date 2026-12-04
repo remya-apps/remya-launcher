@@ -8,7 +8,7 @@ use tempfile::TempDir;
 use super::discovery::profile_id;
 use super::sqlite::unix_ms_to_chromium_us;
 use super::tests_favicon::make_png;
-use super::{Family, NINETY_DAYS_MS, Profile, current_unix_ms, favicon, read};
+use super::{Family, NINETY_DAYS_MS, Profile, current_unix_ms, favicon, read, stamp};
 
 fn unix_now_ms() -> i64 {
     current_unix_ms()
@@ -154,13 +154,37 @@ fn gecko_adapter_reads_wal_history_bookmarks_folders_and_clamps_timestamps() {
         .find(|e| e.bookmark && e.url == "https://docs.rs/sqlite")
         .expect("old bookmark must remain indexed");
     assert_eq!(bm.folder_path, vec!["Bookmarks Menu", "Dev", "Rust"]);
-    assert_eq!(bm.last_visited_ms, Some(old_bookmark_us / 1000));
+    assert_eq!(bm.last_visited_ms, None);
     assert!(
         !entries
             .iter()
             .any(|e| e.bookmark && e.title == "Cyclic Bookmark")
     );
     drop(conn);
+}
+
+#[test]
+fn chromium_stamp_detects_history_length_and_bookmarks_creation() {
+    let tmp = TempDir::new().unwrap();
+    let profile = Profile {
+        id: "profile".into(),
+        browser_id: "chromium".into(),
+        browser_label: "Chromium".into(),
+        label: "Default".into(),
+        path: tmp.path().to_owned(),
+        family: Family::Chromium,
+    };
+    let history = tmp.path().join("History");
+    fs::write(&history, b"history").unwrap();
+    let initial = stamp(&profile).unwrap();
+    assert!(initial == stamp(&profile).unwrap());
+
+    fs::write(&history, b"longer history").unwrap();
+    let rewritten = stamp(&profile).unwrap();
+    assert!(initial != rewritten);
+
+    fs::write(tmp.path().join("Bookmarks"), b"{}").unwrap();
+    assert!(rewritten != stamp(&profile).unwrap());
 }
 
 #[test]
@@ -258,13 +282,13 @@ fn chromium_adapter_reads_wal_history_and_bookmarks_folders_and_classifies_error
         .find(|e| e.bookmark && e.url == "https://doc.rust-lang.org/book/")
         .unwrap();
     assert_eq!(bm.folder_path, vec!["Bookmarks bar", "Engineering"]);
-    assert_eq!(bm.last_visited_ms, Some(now_ms - NINETY_DAYS_MS * 3));
+    assert_eq!(bm.last_visited_ms, None);
 
     let bm_future = entries
         .iter()
         .find(|e| e.bookmark && e.url == "https://future-bm.example/")
         .unwrap();
-    assert!(bm_future.last_visited_ms.unwrap() <= unix_now_ms());
+    assert_eq!(bm_future.last_visited_ms, None);
 
     // Exclusive lock classification -> SOURCE_LOCKED
     conn.execute_batch("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE;")
@@ -474,4 +498,78 @@ fn inconsistent_wal_or_shm_returns_retryable_source_locked_without_side_files() 
     fs::write(prof_dir.join("places.sqlite-shm"), vec![0u8; 32]).unwrap();
     assert_eq!(read(&profile), Err("SOURCE_LOCKED"));
     assert!(!prof_dir.join("places.sqlite-wal").exists());
+}
+
+#[test]
+fn locked_chromium_history_reads_committed_snapshot_and_rejects_live_journal() {
+    let tmp = TempDir::new().unwrap();
+    let path = tmp.path().join("History");
+    let conn = create_chromium_history_db(&path, false);
+    conn.execute_batch(
+        "PRAGMA locking_mode = EXCLUSIVE;
+         PRAGMA journal_mode = PERSIST;
+         PRAGMA synchronous = FULL;
+         PRAGMA cache_size = 3;",
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO urls (id, url, title, visit_count, last_visit_time)
+         VALUES (1, 'https://sample.example/', 'Committed', 4, ?1)",
+        [unix_ms_to_chromium_us(unix_now_ms())],
+    )
+    .unwrap();
+    conn.execute_batch(
+        "BEGIN IMMEDIATE;
+         UPDATE urls SET title = 'Uncommitted' WHERE id = 1;",
+    )
+    .unwrap();
+
+    let profile = Profile {
+        id: "profile".into(),
+        browser_id: "chromium".into(),
+        browser_label: "Chromium".into(),
+        label: "Default".into(),
+        path: tmp.path().to_owned(),
+        family: Family::Chromium,
+    };
+    let entries = read(&profile).unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].title, "Committed");
+
+    conn.execute_batch("INSERT INTO urls (id, url, title) VALUES (2, 'https://sample.example/large', zeroblob(262144))")
+        .unwrap();
+    assert_eq!(read(&profile), Err("SOURCE_LOCKED"));
+    conn.execute_batch("ROLLBACK").unwrap();
+}
+
+#[test]
+fn chromium_history_cap_retains_useful_older_rows_and_skips_invalid_urls() {
+    let tmp = TempDir::new().unwrap();
+    let path = tmp.path().join("History");
+    let conn = create_chromium_history_db(&path, false);
+    let now_ms = unix_now_ms();
+    let now_raw = unix_ms_to_chromium_us(now_ms);
+    let older_raw = unix_ms_to_chromium_us(now_ms - 45 * 86_400_000);
+    conn.execute(
+        "WITH RECURSIVE ids(id) AS (
+           SELECT 1 UNION ALL SELECT id + 1 FROM ids WHERE id < ?1
+         )
+         INSERT INTO urls (id, url, visit_count, last_visit_time)
+         SELECT id, 'https://sample.example/' || id, 1, ?2 FROM ids",
+        params![super::MAX_HISTORY_ENTRIES as i64 + 10, now_raw],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO urls (id, url, visit_count, last_visit_time) VALUES
+          (-1, 'https://sample.example/useful', 30, ?1),
+          (-2, 'file:///invalid', 50, ?2)",
+        params![older_raw, now_raw],
+    )
+    .unwrap();
+    drop(conn);
+
+    let entries = super::chromium::read_chromium_profile(tmp.path(), now_ms).unwrap();
+    assert_eq!(entries.len(), super::MAX_HISTORY_ENTRIES);
+    assert_eq!(entries[0].url, "https://sample.example/useful");
+    assert!(!entries.iter().any(|entry| entry.source_id == "h:1"));
 }

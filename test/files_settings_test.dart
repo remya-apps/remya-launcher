@@ -1,113 +1,27 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:remya_client/remya_client.dart';
-import 'package:remya_launcher/features/clipboard/clipboard_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_settings.dart';
 import 'package:remya_launcher/features/files/files_client.dart';
 import 'package:remya_launcher/features/files/files_preferences.dart';
 import 'package:remya_launcher/features/files/files_settings.dart';
 import 'package:remya_ui/settings_ui.dart';
 
-class _MockCore extends SettingsClient {
-  _MockCore({bool available = true}) {
-    for (final entry in FilesPreferences.defaults.entries) {
-      values[entry.key] = FilesPreferences.copySection(entry.value);
-      revisions[entry.key] = 'rev-${entry.key}-1';
-    }
-    if (!available) {
-      readFailure = StateError('Unavailable: remyad is not running');
-    }
-  }
+import 'helpers/launcher_test_helpers.dart';
 
-  final signals = StreamController<SettingsChange>.broadcast();
-  final owners = StreamController<bool>.broadcast();
-  final calls = <(String method, List<String> arguments)>[];
-  final values = <String, Map<String, dynamic>>{
-    'clipboard-history': {'__scalar__': true},
-    'clipboard-max-items': {'__scalar__': 500},
-    'clipboard-retention-days': {'__scalar__': 30},
-  };
-  final revisions = <String, String>{};
-  int _revCounter = 1;
-  int closeCount = 0;
-  Object? readFailure;
-  Object? writeFailure;
-  bool omitRevisionOnGet = false;
-
-  @override
-  Stream<SettingsChange> get changes => signals.stream;
-
-  @override
-  Stream<bool> get serviceAvailableChanges => owners.stream;
-
-  @override
-  Future<void> close() async {
-    closeCount++;
-  }
-
-  @override
-  Future<Map<String, dynamic>> call(
-    String method, [
-    List<String> arguments = const [],
-  ]) async {
-    calls.add((method, List<String>.from(arguments)));
-    final id = arguments.first;
-    final key = id.startsWith('remya-launcher.')
-        ? id.substring('remya-launcher.'.length)
-        : id;
-
-    if (method == 'Get') {
-      if (readFailure case final failure?) throw failure;
-      final stored = values[key];
-      if (stored == null) throw StateError('Unknown key $id');
-      final payloadValue = stored.containsKey('__scalar__')
-          ? stored['__scalar__']
-          : FilesPreferences.copySection(stored);
-      return {
-        'id': id,
-        'availability': 'available',
-        'value': payloadValue,
-        if (!omitRevisionOnGet && revisions.containsKey(key))
-          'revision': revisions[key],
-      };
-    }
-
-    if (method == 'Replace') {
-      if (writeFailure case final failure?) throw failure;
-      final expectedRevision = arguments[2];
-      final currentRevision = revisions[key];
-      if (currentRevision != expectedRevision) {
-        throw StateError('Changed in another view. Reopen the editor.');
-      }
-      final next = Map<String, dynamic>.from(jsonDecode(arguments[1]) as Map);
-      values[key] = FilesPreferences.copySection(next);
-      final nextRev = 'rev-$key-${++_revCounter}';
-      revisions[key] = nextRev;
-      return {
-        'id': id,
-        'availability': 'available',
-        'value': FilesPreferences.copySection(next),
-        'revision': nextRev,
-      };
-    }
-
-    throw StateError('Unexpected Core method: $method');
-  }
-
-  void externalUpdate(String id, Map<String, dynamic> nextValue) {
-    values[id] = FilesPreferences.copySection(nextValue);
-    revisions[id] = 'rev-$id-${++_revCounter}';
-  }
-}
-
-class _FakeClipboard extends ClipboardClient {
-  @override
-  Future<void> clear() async {}
-}
+FakeSettingsClient _filesCore({bool available = true}) =>
+    createLauncherSettingsClient(
+      available: available,
+      extraValues: {
+        for (final entry in FilesPreferences.defaults.entries)
+          entry.key: FilesPreferences.copySection(entry.value),
+      },
+      extraRevisions: {
+        for (final key in FilesPreferences.defaults.keys) key: 'rev-$key-1',
+      },
+    );
 
 class _MockFilesClient extends FilesClient {
   final calls = <(String op, Map<String, Object?> arguments)>[];
@@ -222,7 +136,14 @@ void main() {
 
         final setting = settings[id] as Map<String, dynamic>;
         expect(setting['page'], id);
-        expect(setting['default'], equals(FilesPreferences.defaults[id]));
+        expect(setting['default'], {
+          ...FilesPreferences.defaults[id]!,
+          // Registered on by default; the unavailable-Core fallback stays off.
+          if (id == FilesPreferences.historyId) ...{
+            'enabled': true,
+            'external_enabled': true,
+          },
+        });
 
         final schema = setting['schema'] as Map<String, dynamic>;
         expect(
@@ -328,7 +249,7 @@ void main() {
     test(
       'read() falls back to defaults without writing on Core failure',
       () async {
-        final core = _MockCore(available: false);
+        final core = _filesCore(available: false);
         addTearDown(core.signals.close);
         addTearDown(core.owners.close);
         final prefs = FilesPreferences(client: core);
@@ -348,7 +269,7 @@ void main() {
     );
 
     test('setValue() uses Get baseline and CAS Replace without overwriting conflicts', () async {
-      final core = _MockCore();
+      final core = _filesCore();
       addTearDown(core.signals.close);
       addTearDown(core.owners.close);
       final prefs = FilesPreferences(client: core);
@@ -425,7 +346,7 @@ void main() {
     test(
       'setValue() surfaces CAS conflict without falling back to Set',
       () async {
-        final core = _MockCore()
+        final core = _filesCore()
           ..writeFailure = StateError(
             'Changed in another view. Reopen the editor.',
           );
@@ -446,7 +367,7 @@ void main() {
   group('Files settings UI', () {
     Future<void> pumpWindow(
       WidgetTester tester,
-      _MockCore core, {
+      FakeSettingsClient core, {
       _MockFilesClient? files,
       String initialPage = filesSettingsPageId,
     }) async {
@@ -458,7 +379,7 @@ void main() {
             body: ClipboardSettingsWindow(
               initialPage: initialPage,
               client: core,
-              clipboard: _FakeClipboard(),
+              clipboard: StubClipboardClient(),
               files: files ?? _MockFilesClient(),
             ),
           ),
@@ -470,7 +391,7 @@ void main() {
     testWidgets('shows Core errors, retries, and renders all four Files tabs', (
       tester,
     ) async {
-      final core = _MockCore(available: false);
+      final core = _filesCore(available: false);
       addTearDown(core.signals.close);
       addTearDown(core.owners.close);
 
@@ -510,7 +431,7 @@ void main() {
       // Switch to History tab.
       await tester.tap(find.byKey(const ValueKey('nav-page-files-history')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('off by default for privacy'), findsWidgets);
+      expect(find.textContaining('stays on this computer'), findsOneWidget);
       expect(find.text('90 days'), findsOne);
       expect(find.text('10000 records'), findsOne);
 
@@ -531,7 +452,7 @@ void main() {
     testWidgets(
       'edits Search, History, Preview, and Actions preferences via Replace',
       (tester) async {
-        final core = _MockCore();
+        final core = _filesCore();
         addTearDown(core.signals.close);
         addTearDown(core.owners.close);
 
@@ -619,7 +540,7 @@ void main() {
         await tester.tap(
           find.descendant(
             of: find.byKey(const ValueKey('editor')),
-            matching: find.byType(OutlinedButton),
+            matching: find.byType(SettingsButton),
           ),
         );
         await tester.pumpAndSettle();
@@ -649,7 +570,7 @@ void main() {
     testWidgets(
       'captures displayed revision and refuses to overwrite CAS conflicts',
       (tester) async {
-        final core = _MockCore();
+        final core = _filesCore();
         addTearDown(core.signals.close);
         addTearDown(core.owners.close);
 
@@ -705,7 +626,7 @@ void main() {
     testWidgets(
       'displays Files history provider status, refreshes explicitly, and confirms clear',
       (tester) async {
-        final core = _MockCore();
+        final core = _filesCore();
         final files = _MockFilesClient()
           ..statusError = const FilesException(
             'Files service could not start.',

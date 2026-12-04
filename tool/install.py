@@ -84,15 +84,6 @@ def systemctl(*arguments, check=True):
     )
 
 
-def require_inter_font():
-    try:
-        result = subprocess.run(['fc-match', '--format=%{family}', 'Inter'], capture_output=True, text=True, check=True)
-    except (OSError, subprocess.CalledProcessError) as error:
-        raise RuntimeError("Install fontconfig and the Inter system font first (Arch: sudo pacman -S inter-font)") from error
-    if 'Inter' not in result.stdout.strip().split(','):
-        raise RuntimeError("Install the Inter system font first (Arch: sudo pacman -S inter-font)")
-
-
 def require_core(environment):
     roots = [data_home(environment)]
     roots.extend(Path(value) for value in (environment.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if value.startswith("/"))
@@ -110,7 +101,6 @@ def require_bundle(source):
 
 def install(root, environment):
     require_core(environment)
-    require_inter_font()
     data = data_home(environment).resolve()
     source = root / "build/linux/x64/release/bundle"
     require_bundle(source)

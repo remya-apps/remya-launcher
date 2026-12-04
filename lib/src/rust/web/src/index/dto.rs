@@ -40,35 +40,21 @@ impl EntryKind {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum MatchTier {
-    ExactUrl = 0,
-    HostOrUrlPrefix = 1,
-    TitlePrefix = 2,
-    WordBoundary = 3,
-    Substring = 4,
+pub(super) struct OpenEvent {
+    pub(super) opened_ms: i64,
+    pub(super) query: String,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Default)]
 pub(super) struct OpenStats {
-    pub(super) recent_count: i64,
+    pub(super) events: Vec<OpenEvent>,
     pub(super) last_opened_ms: Option<i64>,
-}
-
-#[derive(Debug, Clone)]
-pub(super) struct ScoredRow {
-    pub(super) row: IndexedRow,
-    pub(super) tier: MatchTier,
-    pub(super) score: f64,
-    pub(super) effective_last_ms: Option<i64>,
 }
 
 pub(super) struct RankedGroupEntry {
     pub(super) row: RowDto,
+    pub(super) key: String,
     pub(super) browser_labels: Vec<(String, String)>,
-    pub(super) tier: MatchTier,
-    pub(super) score: f64,
-    pub(super) effective_last_ms: Option<i64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -114,6 +100,8 @@ pub(super) struct RowDto {
     pub(super) visited_count: i64,
     pub(super) last_visited_ms: Option<i64>,
     pub(super) favicon: FaviconDto,
+    pub(super) bookmarked: bool,
+    pub(super) score: f64,
 }
 
 #[derive(Debug, Serialize)]
@@ -130,6 +118,8 @@ pub(super) struct FrequentSiteDto {
     pub(super) visited_count: i64,
     pub(super) last_visited_ms: Option<i64>,
     pub(super) favicon: FaviconDto,
+    pub(super) bookmarked: bool,
+    pub(super) score: f64,
 }
 
 #[derive(Debug, Serialize)]

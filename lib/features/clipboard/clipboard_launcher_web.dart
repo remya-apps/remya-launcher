@@ -3,10 +3,10 @@ part of 'clipboard_launcher.dart';
 extension _WebLauncher on _ClipboardLauncherState {
   Widget? _webSearchHint(BuildContext context) {
     if (_web.completionSuffix(_search.text) != null) {
-      return const LauncherKeyHint(['→'], label: 'accept');
+      return const RemyaKeyHint(['→'], label: 'accept');
     }
     if (_web.engine != null && _search.text.isEmpty) {
-      return const LauncherKeyHint(['⌫'], label: 'remove engine');
+      return const RemyaKeyHint(['⌫'], label: 'remove engine');
     }
     final result = _web.result;
     if (result == null) return null;
@@ -30,11 +30,19 @@ extension _WebLauncher on _ClipboardLauncherState {
           );
   }
 
+  void _openWebActions(WebChoice choice) {
+    _closeFilesMenu(restoreFocus: false);
+    _apps.closeMenu();
+    _web.select(choice);
+    unawaited(_web.openMenu(choice));
+  }
+
   Widget _webBody() => WebResults(
     layout: _web.layout,
     selectedKey: _inWeb || _webActiveInAll ? _web.selected?.key : null,
     onOpen: (choice) => unawaited(_web.open(choice)),
     onSelect: _web.select,
+    onActions: _openWebActions,
     favicon: _web.favicon,
     tileColumns: _tileColumns,
     onSettings: () => unawaited(_web.openSettings()),
@@ -83,7 +91,7 @@ extension _WebLauncher on _ClipboardLauncherState {
               onPressed: () => Navigator.pop(context, engine),
               child: Row(
                 spacing: 12,
-                children: [LauncherKeycap(engine.keyword), Text(engine.label)],
+                children: [RemyaKeycap(engine.keyword), Text(engine.label)],
               ),
             ),
           if (_web.engines.isEmpty)

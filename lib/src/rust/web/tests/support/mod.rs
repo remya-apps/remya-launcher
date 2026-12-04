@@ -1,7 +1,7 @@
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -104,6 +104,8 @@ impl TestEnv {
             .env("XDG_STATE_HOME", &self.state_home)
             .env("XDG_CACHE_HOME", &self.cache_home)
             .env("XDG_RUNTIME_DIR", &self.runtime_dir)
+            .env_remove("CHROME_CONFIG_HOME")
+            .env_remove("CHROME_USER_DATA_DIR")
             .env("PATH", path);
     }
 
@@ -373,6 +375,28 @@ pub fn wait_for_profile_status(
         std::thread::sleep(Duration::from_millis(50));
     }
     panic!("timed out waiting for profile status {wanted_statuses:?}");
+}
+
+pub fn wait_for_path(path: &Path) {
+    for _ in 0..20 {
+        if path.exists() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    panic!("timed out waiting for {}", path.display());
+}
+
+pub fn wait_for_file_contains(path: &Path, needle: &str) -> String {
+    for _ in 0..20 {
+        if let Ok(text) = fs::read_to_string(path)
+            && text.contains(needle)
+        {
+            return text;
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    panic!("timed out waiting for {needle:?} in {}", path.display());
 }
 
 pub fn recent_prtime_us() -> i64 {

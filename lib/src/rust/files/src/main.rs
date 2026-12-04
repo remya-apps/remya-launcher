@@ -56,7 +56,8 @@ fn service(
         "action" => {
             let opening = matches!(action, "open" | "openWith" | "editor");
             let operation = request["operationId"].as_str().unwrap_or_default();
-            if opening {
+            let terminal_pick = action == "terminal" && request.get("operationId").is_some();
+            if opening || terminal_pick {
                 if operation.is_empty() || operation.len() > 128 {
                     return Err("Invalid operation ID.".into());
                 }
@@ -69,9 +70,10 @@ fn service(
                 opened.push_back(operation.to_owned());
             }
             let mut data = actions.perform(&path, request, |p| policy.allowed(p))?;
-            if opening && data["dispatched"] == true {
+            if terminal_pick || (opening && data["dispatched"] == true) {
+                let query = request["query"].as_str().unwrap_or_default();
                 data["history"] =
-                    history::record(prefs, &policy, &path, operation, action == "editor")
+                    history::record(prefs, &policy, &path, operation, query, action == "editor")
                         .unwrap_or_else(|e| json!({"error":e}));
             }
             if let (Some(before), Some(after)) =
@@ -92,7 +94,7 @@ fn main() -> io::Result<()> {
         .nth(1)
         .is_some_and(|s| s == "--preview-image")
     {
-        preview::image_worker();
+        remya_preview::image_worker(256);
     }
     // A GIO-launched desktop application can inherit fd 0 and 1 and print arbitrary text.
     let input = File::from(rustix::io::fcntl_dupfd_cloexec(io::stdin(), 3)?);

@@ -1,8 +1,12 @@
 #include "launcher_window.h"
 
+#include <cerrno>
+#include <fcntl.h>
 #include <gtk-layer-shell.h>
 #include <initializer_list>
 #include <memory>
+#include <stdio.h>
+#include <unistd.h>
 
 namespace {
 
@@ -16,8 +20,47 @@ const char kSessionOpen[] = "remya-launcher-session-open";
 const char kPendingOpen[] = "remya-launcher-pending-open";
 const char kPreparingOpen[] = "remya-launcher-preparing-open";
 const char kDismissWindows[] = "remya-launcher-dismiss-windows";
+const char kPressedKeys[] = "remya-launcher-pressed-keys";
 const char kFileDrag[] = "remya-launcher-file-drag";
 const char kDragUri[] = "remya-launcher-drag-uri";
+
+gboolean track_key(GtkWidget *, GdkEventKey *key, gpointer data) {
+  if (key->send_event) return GDK_EVENT_PROPAGATE;
+  auto *keys = static_cast<GHashTable *>(data);
+  auto *code = GUINT_TO_POINTER(key->hardware_keycode);
+  if (key->type == GDK_KEY_PRESS) {
+    g_hash_table_replace(keys, code,
+                         gdk_event_copy(reinterpret_cast<GdkEvent *>(key)));
+  } else {
+    g_hash_table_remove(keys, code);
+  }
+  return GDK_EVENT_PROPAGATE;
+}
+
+void release_pressed_keys(GtkWindow *window) {
+  auto *view = gtk_bin_get_child(GTK_BIN(window));
+  if (view == nullptr || !gtk_widget_get_mapped(view)) return;
+  auto *keys = static_cast<GHashTable *>(
+      g_object_get_data(G_OBJECT(view), kPressedKeys));
+  if (keys == nullptr || g_hash_table_size(keys) == 0) return;
+
+  // Wayland can stop delivering releases as soon as the overlay loses focus.
+  auto *keymap = gdk_keymap_get_for_display(gtk_widget_get_display(view));
+  const auto locks = gdk_keymap_get_modifier_state(keymap) &
+                     (GDK_LOCK_MASK | GDK_MOD2_MASK);
+  GHashTableIter iter;
+  g_hash_table_iter_init(&iter, keys);
+  gpointer value;
+  while (g_hash_table_iter_next(&iter, nullptr, &value)) {
+    auto *event = static_cast<GdkEvent *>(value);
+    event->key.type = GDK_KEY_RELEASE;
+    event->key.send_event = TRUE;
+    event->key.time = GDK_CURRENT_TIME;
+    event->key.state = locks;
+    gtk_widget_event(view, event);
+    g_hash_table_iter_remove(&iter);
+  }
+}
 
 struct FileDragState {
   GdkEvent *press_event = nullptr;
@@ -198,6 +241,7 @@ void dismiss_monitor_removed(GdkDisplay *, GdkMonitor *monitor,
 }
 
 gboolean on_focus_out(GtkWidget *window, GdkEvent *, gpointer) {
+  release_pressed_keys(GTK_WINDOW(window));
   if (is_file_drag_active(window)) {
     return GDK_EVENT_PROPAGATE;
   }
@@ -217,6 +261,7 @@ void hide_launcher(GtkWindow *window) {
     gtk_drag_cancel(state->active_context);
   }
   g_object_set_data(G_OBJECT(widget), kHiding, GINT_TO_POINTER(TRUE));
+  release_pressed_keys(window);
   gtk_widget_hide(widget);
   gdk_display_sync(gtk_widget_get_display(widget));
 }
@@ -287,6 +332,14 @@ void save_file(GtkWindow *window, FlMethodCall *call, const gchar *filename) {
   g_autoptr(FlValue) value =
       path == nullptr ? nullptr : fl_value_new_string(path);
   fl_method_call_respond_success(call, value, nullptr);
+}
+
+bool publish_new_image(const char *staged, const char *destination) {
+  if (renameat2(AT_FDCWD, staged, AT_FDCWD, destination, RENAME_NOREPLACE) == 0)
+    return true;
+  if (errno != ENOSYS && errno != EINVAL && errno != EOPNOTSUPP)
+    return false;
+  return link(staged, destination) == 0;
 }
 
 void open_with(GtkWindow *window, FlMethodCall *call, const gchar *path) {
@@ -506,6 +559,22 @@ void window_method(FlMethodChannel *, FlMethodCall *call, gpointer data) {
   } else if (g_str_equal(method, "resolveAppIcon")) {
     resolve_app_icon(widget, call, args);
     return;
+  } else if (g_str_equal(method, "publishNewImage")) {
+    if (fl_value_get_type(args) != FL_VALUE_TYPE_LIST ||
+        fl_value_get_length(args) != 2 ||
+        fl_value_get_type(fl_value_get_list_value(args, 0)) != FL_VALUE_TYPE_STRING ||
+        fl_value_get_type(fl_value_get_list_value(args, 1)) != FL_VALUE_TYPE_STRING) {
+      fl_method_call_respond_error(call, "invalid-arguments",
+                                   "Expected staging and destination paths",
+                                   nullptr, nullptr);
+      return;
+    }
+    if (!publish_new_image(fl_value_get_string(fl_value_get_list_value(args, 0)),
+                           fl_value_get_string(fl_value_get_list_value(args, 1)))) {
+      fl_method_call_respond_error(call, "save-failed", g_strerror(errno),
+                                   nullptr, nullptr);
+      return;
+    }
   } else if (g_str_equal(method, "saveFile") ||
              g_str_equal(method, "openWith")) {
     if (fl_value_get_type(args) != FL_VALUE_TYPE_STRING) {
@@ -636,6 +705,17 @@ void configure_settings_window(GtkWindow *window) {
 void register_launcher_window(FlView *view, GtkWindow *window) {
   auto *window_widget = GTK_WIDGET(window);
   auto *view_widget = GTK_WIDGET(view);
+  if (dismiss_windows(window_widget) != nullptr) {
+    auto *keys = g_hash_table_new_full(
+        g_direct_hash, g_direct_equal, nullptr,
+        [](gpointer data) { gdk_event_free(static_cast<GdkEvent *>(data)); });
+    g_object_set_data_full(G_OBJECT(view), kPressedKeys, keys,
+                           [](gpointer data) {
+                             g_hash_table_unref(static_cast<GHashTable *>(data));
+                           });
+    g_signal_connect(view, "key-press-event", G_CALLBACK(track_key), keys);
+    g_signal_connect(view, "key-release-event", G_CALLBACK(track_key), keys);
+  }
   g_signal_connect(window, "destroy", G_CALLBACK(+[](GtkWidget *widget, gpointer) {
     g_object_set_data(G_OBJECT(widget), kPreparingOpen, nullptr);
   }), nullptr);

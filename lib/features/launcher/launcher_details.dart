@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import 'launcher_controls.dart';
 
@@ -54,7 +55,7 @@ class LauncherAnswerCard extends StatelessWidget {
                         spacing: 6,
                         children: [
                           Text('Copy', style: TextStyle(fontSize: 12)),
-                          LauncherKeycap('↵'),
+                          RemyaKeycap('↵'),
                         ],
                       ),
                     ),
@@ -371,7 +372,7 @@ class _ActionRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                  for (final key in action.keys) LauncherKeycap(key),
+                  for (final key in action.keys) RemyaKeycap(key),
                 ],
               ),
             ),

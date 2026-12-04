@@ -3,14 +3,14 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/preview_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../files/file_icon_tile.dart';
-import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_results.dart';
 import 'clipboard_client.dart';
 import 'clipboard_color.dart';
 import 'clipboard_live_preview.dart';
-import 'clipboard_svg.dart';
 
 class ClipboardHistory extends StatelessWidget {
   const ClipboardHistory({
@@ -125,7 +125,7 @@ class ClipboardHistory extends StatelessWidget {
         row.heading!,
         height: row.height,
         trailing: row.heading == 'PINNED'
-            ? const LauncherKeyHint(['Ctrl', 'D'], label: 'pin / unpin')
+            ? const RemyaKeyHint(['Ctrl', 'D'], label: 'pin / unpin')
             : null,
       );
     }
@@ -322,7 +322,7 @@ class _EntryLeadingState extends State<_EntryLeading> {
         return FutureBuilder<String?>(
           future: _svgPath,
           builder: (context, snapshot) => switch (snapshot.data) {
-            final path? => ClipboardSvgFile(
+            final path? => RemyaSvgFile(
               path: path,
               fit: .cover,
               excludeFromSemantics: true,

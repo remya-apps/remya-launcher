@@ -59,6 +59,52 @@ extension _LauncherDialogs on _ClipboardLauncherState {
       builder: (context) => _EditDialog(initial),
     );
   }
+
+  String? _shownCommandPreviewFor(ClipboardEntry entry) =>
+      mounted && _inClipboard && _selectedId == entry.id
+      ? _shownCommandPreview
+      : null;
+
+  Future<bool> _confirmCommand(String command, {required bool escaped}) async {
+    if (!mounted) return false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        insetPadding: const .symmetric(horizontal: 16, vertical: 24),
+        title: const Text('Review clipboard command'),
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            crossAxisAlignment: .stretch,
+            mainAxisSize: .min,
+            spacing: 12,
+            children: [
+              if (escaped)
+                const Text('Invisible characters and backslashes are escaped.'),
+              SelectableText(
+                command,
+                style: RemyaFonts.of(context).monospace,
+                textDirection: .ltr,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Run in terminal'),
+          ),
+        ],
+      ),
+    );
+    return mounted && confirmed == true;
+  }
 }
 
 class _WorkspaceDialog extends StatefulWidget {

@@ -6,8 +6,12 @@
 - Keep general shell command execution out of the Launcher search field.
 - Clipboard history and its settings pages belong to Remya Launcher. Clipboard policy is registered with and read/written only through Remya Core app preferences. Keep example data separate from reusable controls. Add system integrations only when requested.
 - Keep application composition in `lib/app.dart`, startup in `lib/main.dart`, and feature code under `lib/features/<feature>/`. Extract shared widgets only when multiple call sites need them.
-- Keep the Flutter project and Cargo workspace at the repository root. Place Rust crates in `lib/src/rust/<crate>/` and keep the core crate empty until it has a concrete responsibility. Keep any future generated bridge code separate from handwritten code.
+- Keep the Flutter project and Cargo workspace at the repository root. Place Rust crates in `lib/src/rust/<crate>/`. The core crate owns the shared search relevance model; keep it free of I/O and dependencies. Keep any future generated bridge code separate from handwritten code.
 - Use the public remya_client and remya_ui packages from Remya Core for shared integrations.
+
+## Coding & UI
+
+- Build settings controls from `remya_ui` as specified in Core's `docs/settings-controls.md` (choices, `SettingsButton` variants, sliders, number fields, metrics). Do not use Material `SegmentedButton`, dropdowns or `OutlinedButton` in settings rows.
 
 ## Validation and delivery
 
@@ -23,6 +27,11 @@
 - License & dependencies: PolyForm Noncommercial License 1.0.0 (`LICENSE`). Check dependency license compatibility before adding code or libraries and preserve third-party notices. Prefer permissive licenses (`MIT`, `BSD`, `Apache-2.0`, `ISC`, `Zlib`, `Unlicense`). Keep `LGPL` libraries dynamically linked or in separate processes; never introduce `GPL`, `AGPL`, `SSPL`, or incompatible strong-copyleft code. Reuse existing helpers/packages.
 - Validation hygiene: Keep durable tests for non-trivial logic and regressions; remove obsolete, duplicate, or temporary UI-inspection tests before committing. Validate configuration input, preserve the last valid state on errors, and use atomic persistence.
 - Git workflow: Develop and validate on a separate branch `<type>/<short-description>` (lowercase words and hyphens). Use small, focused stacked commits when appropriate. Follow Conventional Commits: `<type>(<scope>): <description>` (lowercase imperative description without a final period; mark breaking changes with `!` or `BREAKING CHANGE:`). Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Inspect diffs, stage only intended paths, and preserve unrelated changes. Commit approval is mandatory: show completed changes and validation results before requesting explicit user approval to run `git commit`. Approval to commit also authorizes merging ready branches into `main`, deleting fully merged local branches (and clean worktrees), pushing `main` to `origin`, and verifying remote refs.
+- Audience & UX: Target keyboard-centric, CLI-native Linux desktop users. Make flows keyboard navigable, fast and consistent.
+- Avoid using the middle dot (`·`) as a separator in UI text unless it clearly suits the context. Use parentheses, spaces, or another natural separator where appropriate.
+- Resource use: Keep the CPU and memory footprint low; avoid unnecessary polling and heavy background watchers.
+- Libraries & refactoring: Prefer mature, well-maintained libraries over reinventing the wheel where appropriate. Refactor unreasonable existing abstractions or coupling proactively.
+- Delegation: Use subagents where appropriate during implementation. For backend implementation, invoke one or more Codex `sol-6.2` workers (medium or high effort) in parallel. Give Codex an explicit code design; Codex implements that design and does not make independent architectural or design decisions.
 
 ### Source Length Check
 

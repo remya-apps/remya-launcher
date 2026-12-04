@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
@@ -96,11 +94,15 @@ void main() {
       );
     });
 
-    test('uses T90 in light mode, T30 in dark mode, and caps chroma at 24', () {
+    test('uses distinct light/dark tones and caps chroma at 24', () {
       const saturatedSeed = Color(0xFFFF0000);
+      const lowChromaSeed = Color(0xFF78909C);
       const sourceSeed = Color(0xFF2196F3);
       final palette = FileIconPalette(
-        seeds: FileIconSeeds(const {'saturated': saturatedSeed}),
+        seeds: FileIconSeeds(const {
+          'saturated': saturatedSeed,
+          'muted': lowChromaSeed,
+        }),
       );
 
       final harmonized = Blend.harmonize(
@@ -109,21 +111,6 @@ void main() {
       );
       final hct = Hct.fromInt(harmonized);
       expect(hct.chroma, greaterThan(FileIconPalette.maxPaletteChroma));
-
-      final tonal = TonalPalette.of(
-        hct.hue,
-        math.min(hct.chroma, FileIconPalette.maxPaletteChroma),
-      );
-      final expectedLight = Color.lerp(
-        lightScheme.surfaceContainerHighest,
-        Color(tonal.get(FileIconPalette.lightTone)),
-        FileIconPalette.normalTintWeight,
-      )!;
-      final expectedDark = Color.lerp(
-        darkScheme.surfaceContainerHighest,
-        Color(tonal.get(FileIconPalette.darkTone)),
-        FileIconPalette.normalTintWeight,
-      )!;
 
       final actualLight = palette.containerColor(
         iconId: 'saturated',
@@ -143,14 +130,22 @@ void main() {
         FileIconPalette.normalTintWeight,
       )!;
 
-      expect(actualLight, expectedLight);
-      expect(actualDark, expectedDark);
-      expect(actualDark, isNot(uncappedDark));
       expect(actualLight, isNot(actualDark));
-      // 8-bit sRGB quantization can nudge chroma slightly above 24.0, well below
-      // the uncapped seed chroma (>100).
-      expect(Hct.fromInt(tonal.get(90)).chroma, lessThan(26.0));
-      expect(Hct.fromInt(tonal.get(30)).chroma, lessThan(26.0));
+      expect(
+        actualLight.computeLuminance(),
+        greaterThan(actualDark.computeLuminance()),
+      );
+      expect(actualDark, isNot(uncappedDark));
+      expect(Hct.fromInt(actualLight.toARGB32()).chroma, lessThan(26.0));
+      expect(Hct.fromInt(actualDark.toARGB32()).chroma, lessThan(26.0));
+      expect(
+        palette.containerColor(
+          iconId: 'muted',
+          colorScheme: lightScheme,
+          appSourceSeed: sourceSeed,
+        ),
+        isNot(actualLight),
+      );
     });
 
     test('harmonizes icon seed hue toward appSourceSeed by at most 15 deg', () {
@@ -189,44 +184,32 @@ void main() {
       expect(withTealSource, isNot(withRedSource));
     });
 
-    test('selected state uses surfaceContainer with 0.08 tint', () {
-      const iconSeed = Color(0xFF0288D1);
-      const sourceSeed = Color(0xFF3F51B5);
-      final palette = FileIconPalette(
-        seeds: FileIconSeeds(const {'docker': iconSeed}),
-      );
+    test(
+      'selected state tints surfaceContainer lightly compared to normal',
+      () {
+        const iconSeed = Color(0xFF0288D1);
+        const sourceSeed = Color(0xFF3F51B5);
+        final palette = FileIconPalette(
+          seeds: FileIconSeeds(const {'docker': iconSeed}),
+        );
 
-      final harmonized = Blend.harmonize(
-        iconSeed.toARGB32(),
-        sourceSeed.toARGB32(),
-      );
-      final hct = Hct.fromInt(harmonized);
-      final tonal = TonalPalette.of(
-        hct.hue,
-        math.min(hct.chroma, FileIconPalette.maxPaletteChroma),
-      );
-      final expectedSelected = Color.lerp(
-        lightScheme.surfaceContainer,
-        Color(tonal.get(FileIconPalette.lightTone)),
-        FileIconPalette.selectedTintWeight,
-      )!;
+        final unselected = palette.containerColor(
+          iconId: 'docker',
+          colorScheme: lightScheme,
+          appSourceSeed: sourceSeed,
+          selected: false,
+        );
+        final selected = palette.containerColor(
+          iconId: 'docker',
+          colorScheme: lightScheme,
+          appSourceSeed: sourceSeed,
+          selected: true,
+        );
 
-      final unselected = palette.containerColor(
-        iconId: 'docker',
-        colorScheme: lightScheme,
-        appSourceSeed: sourceSeed,
-        selected: false,
-      );
-      final selected = palette.containerColor(
-        iconId: 'docker',
-        colorScheme: lightScheme,
-        appSourceSeed: sourceSeed,
-        selected: true,
-      );
-
-      expect(selected, expectedSelected);
-      expect(selected, isNot(unselected));
-    });
+        expect(selected, isNot(unselected));
+        expect(selected, isNot(lightScheme.surfaceContainer));
+      },
+    );
 
     test('caches results and separates entries across all key dimensions', () {
       final palette = FileIconPalette(

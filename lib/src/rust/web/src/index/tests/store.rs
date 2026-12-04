@@ -39,6 +39,44 @@ fn opening_the_index_waits_for_a_rollback_journal_writer() {
 }
 
 #[test]
+fn replace_preserves_unchanged_rows_and_reindexes_changed_titles() {
+    let (_dir, mut idx) = open_test_index();
+    let profile = make_profile("profile", "chromium", "Chromium", "Default");
+    idx.set_enabled(&profile.id, true).unwrap();
+
+    let mut entry = make_entry("1", true, "https://example.org/", "Original", 0, None, &[]);
+    idx.replace(&profile, vec![entry.clone()]).unwrap();
+    idx.replace(&profile, vec![entry.clone()]).unwrap();
+
+    let generations = |idx: &Index| {
+        idx.conn
+            .query_row(
+                "SELECT seen_generation, generation FROM entries JOIN sync_generations USING (profile_id)",
+                [],
+                |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
+            )
+            .unwrap()
+    };
+    assert_eq!(generations(&idx), (1, 2));
+
+    entry.title = "Replacement".into();
+    idx.replace(&profile, vec![entry]).unwrap();
+    assert_eq!(generations(&idx), (3, 3));
+
+    let title_matches = |title: &str| -> i64 {
+        idx.conn
+            .query_row(
+                "SELECT COUNT(*) FROM entries_fts WHERE title MATCH ?1",
+                [title],
+                |row| row.get(0),
+            )
+            .unwrap()
+    };
+    assert_eq!(title_matches("Replacement"), 1);
+    assert_eq!(title_matches("Original"), 0);
+}
+
+#[test]
 fn deletion_reconciliation_and_disable_race() {
     let (_dir, mut idx) = open_test_index();
     let fx = make_profile("fx-1", "firefox", "Firefox", "Default");
@@ -57,28 +95,33 @@ fn deletion_reconciliation_and_disable_race() {
                 &[],
             ),
             make_entry("2", false, "https://b.example/", "Beta", 2, Some(2000), &[]),
+            make_entry("3", false, "https://c.example/", "Gamma", 0, None, &[]),
         ],
     )
     .unwrap();
 
     assert!(idx.has_url(&fx.id, "https://b.example/").unwrap());
 
-    // Reconciliation removes deleted row "2"
+    // Reconciliation removes absent rows and rows whose URL becomes invalid.
     idx.replace(
         &fx,
-        vec![make_entry(
-            "1",
-            false,
-            "https://a.example/",
-            "Alpha Updated",
-            3,
-            Some(3000),
-            &[],
-        )],
+        vec![
+            make_entry(
+                "1",
+                false,
+                "https://a.example/",
+                "Alpha Updated",
+                3,
+                Some(3000),
+                &[],
+            ),
+            make_entry("3", false, "file:///invalid", "Gamma", 0, None, &[]),
+        ],
     )
     .unwrap();
 
     assert!(!idx.has_url(&fx.id, "https://b.example/").unwrap());
+    assert!(!idx.has_url(&fx.id, "https://c.example/").unwrap());
     assert!(idx.has_url(&fx.id, "https://a.example/").unwrap());
     let search_b = idx
         .search_at(
@@ -96,7 +139,7 @@ fn deletion_reconciliation_and_disable_race() {
 
     // Record non-private open, then disable profile -> purges rows + scoped usage.
     let a_url = Url::parse("https://a.example/").unwrap();
-    idx.record_open_at(&a_url, Some(&fx.id), "ev-1", 4000)
+    idx.record_open_at(&a_url, Some(&fx.id), "ev-1", "", 4000)
         .unwrap();
 
     idx.set_enabled(&fx.id, false).unwrap();
@@ -120,7 +163,7 @@ fn deletion_reconciliation_and_disable_race() {
     assert!(!idx.has_url(&fx.id, "https://a.example/").unwrap());
 
     // Recording open on disabled profile is ignored.
-    idx.record_open_at(&a_url, Some(&fx.id), "ev-2", 6000)
+    idx.record_open_at(&a_url, Some(&fx.id), "ev-2", "", 6000)
         .unwrap();
     let open_count: i64 = idx
         .conn
@@ -165,7 +208,7 @@ fn hide_page_and_site_across_enabled_profiles_and_clear() {
     .unwrap();
 
     let open_u = Url::parse(secret1).unwrap();
-    idx.record_open_at(&open_u, Some(&fx.id), "open-1", 10_500)
+    idx.record_open_at(&open_u, Some(&fx.id), "open-1", "", 10_500)
         .unwrap();
 
     assert_eq!(idx.hide("non-existent-id", false).unwrap(), 0);
@@ -218,10 +261,10 @@ fn record_open_age_and_count_capping() {
     let base_ms: i64 = 1_700_000_000_000;
 
     // Aged event older than OPEN_RETENTION_MS is pruned when newer event arrives.
-    idx.record_open_at(&url, Some(&fx.id), "old-evt", base_ms)
+    idx.record_open_at(&url, Some(&fx.id), "old-evt", "", base_ms)
         .unwrap();
     let after_retention_ms = base_ms + OPEN_RETENTION_MS + 1_000;
-    idx.record_open_at(&url, Some(&fx.id), "new-evt", after_retention_ms)
+    idx.record_open_at(&url, Some(&fx.id), "new-evt", "", after_retention_ms)
         .unwrap();
 
     let remaining_old: i64 = idx
@@ -240,6 +283,7 @@ fn record_open_age_and_count_capping() {
             &url,
             Some(&fx.id),
             &format!("cap-{i}"),
+            "",
             after_retention_ms + i + 1,
         )
         .unwrap();
@@ -484,4 +528,68 @@ fn consent_token_and_cross_process_replace_race_guard() {
         idx_b.consent_token(&fx.id).unwrap().as_deref(),
         Some(token2.as_str())
     );
+}
+
+#[test]
+fn migration_v3_preserves_opens_and_new_queries_are_normalized_and_utf8_bounded() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("index.sqlite");
+    let now = 1_700_000_000_000i64;
+    {
+        let legacy = Connection::open(&path).unwrap();
+        legacy
+            .execute_batch(
+                "CREATE TABLE launcher_opens (
+               event_id TEXT PRIMARY KEY, profile_id TEXT, normalized_url TEXT NOT NULL,
+               host TEXT NOT NULL, opened_ms INTEGER NOT NULL
+             );
+             PRAGMA user_version = 3;",
+            )
+            .unwrap();
+        legacy.execute(
+            "INSERT INTO launcher_opens VALUES ('legacy', NULL, 'https://sample.example/', 'sample.example', ?1)",
+            [now],
+        ).unwrap();
+    }
+
+    let mut idx = Index::open(&path).unwrap();
+    let old = idx
+        .conn
+        .query_row(
+            "SELECT normalized_url, opened_ms, query FROM launcher_opens WHERE event_id = 'legacy'",
+            [],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            },
+        )
+        .unwrap();
+    assert_eq!(old, ("https://sample.example/".into(), now, String::new()));
+    let version = idx
+        .conn
+        .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
+        .unwrap();
+    assert_eq!(version, 4);
+
+    let target = Url::parse("https://sample.example/").unwrap();
+    idx.record_open_at(
+        &target,
+        None,
+        "new",
+        &format!("  EXAMPLE   {}", "界".repeat(100)),
+        now,
+    )
+    .unwrap();
+    let stored = idx
+        .conn
+        .query_row(
+            "SELECT query FROM launcher_opens WHERE event_id = 'new'",
+            [],
+            |row| row.get::<_, String>(0),
+        )
+        .unwrap();
+    assert_eq!(stored, format!("example {}", "界".repeat(82)));
 }

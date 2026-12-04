@@ -782,9 +782,17 @@ for line in sys.stdin:
 
     test('close interrupts request waiting in backoff without delay', () async {
       final harness = _FakeSidecarHarness();
+      final sleepStarted = Completer<void>();
+      final sleepAborted = Completer<void>();
       final client = harness.createClient(
         initialBackoff: const Duration(seconds: 30),
         maxBackoff: const Duration(seconds: 30),
+        sleeper: (_) {
+          if (!sleepStarted.isCompleted) {
+            sleepStarted.complete();
+          }
+          return sleepAborted.future;
+        },
       );
 
       harness.onRequest = (proc, req) {
@@ -819,7 +827,7 @@ for line in sys.stdin:
         ),
       );
 
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await sleepStarted.future;
       await client.close();
       await expectation;
     });

@@ -1,8 +1,9 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use remya_launcher_core::text::Query;
 use rusqlite::{Connection, ErrorCode, OptionalExtension, TransactionBehavior, params};
 use sha2::{Digest, Sha256};
 use url::Url;
@@ -14,7 +15,7 @@ use super::MAX_FREQUENT_SITES;
 use super::dto::EntryKind;
 use super::engines::{DEFAULT_ENGINE_ID, is_supported_default_engine, validate_url};
 use super::schema::{init_schema, purge_profile_data};
-use super::util::{current_time_ms, sanitize_text};
+use super::util::{current_time_ms, sanitize_text, truncate_utf8};
 
 const BUSY_TIMEOUT: Duration = Duration::from_millis(500);
 pub(super) const MAX_LAUNCHER_OPENS: i64 = 2048;
@@ -174,6 +175,15 @@ impl Index {
             |row| row.get(0),
         )?;
 
+        let mut remaining: HashMap<(String, String), i64> = {
+            let mut stmt =
+                tx.prepare("SELECT kind, source_id, rowid FROM entries WHERE profile_id = ?1")?;
+            stmt.query_map([&profile.id], |row| {
+                Ok(((row.get(0)?, row.get(1)?), row.get(2)?))
+            })?
+            .collect::<rusqlite::Result<_>>()?
+        };
+
         {
             let mut upsert = tx.prepare(
                 "INSERT INTO entries (
@@ -200,7 +210,19 @@ impl Index {
                    folder_path_text = excluded.folder_path_text,
                    visited_count = excluded.visited_count,
                    last_visited_ms = excluded.last_visited_ms,
-                   seen_generation = excluded.seen_generation",
+                   seen_generation = excluded.seen_generation
+                 WHERE entries.raw_url IS NOT excluded.raw_url
+                    OR entries.normalized_url IS NOT excluded.normalized_url
+                    OR entries.host IS NOT excluded.host
+                    OR entries.origin IS NOT excluded.origin
+                    OR entries.title IS NOT excluded.title
+                    OR entries.folder_path_json IS NOT excluded.folder_path_json
+                    OR entries.folder_path_text IS NOT excluded.folder_path_text
+                    OR entries.visited_count IS NOT excluded.visited_count
+                    OR entries.last_visited_ms IS NOT excluded.last_visited_ms
+                    OR entries.browser_id IS NOT excluded.browser_id
+                    OR entries.browser_label IS NOT excluded.browser_label
+                    OR entries.profile_label IS NOT excluded.profile_label",
             )?;
 
             for entry in entries {
@@ -247,13 +269,16 @@ impl Index {
                     entry.last_visited_ms,
                     generation,
                 ])?;
+                remaining.remove(&(kind.as_str().to_owned(), entry.source_id));
             }
         }
 
-        tx.execute(
-            "DELETE FROM entries WHERE profile_id = ?1 AND seen_generation <> ?2",
-            params![&profile.id, generation],
-        )?;
+        {
+            let mut delete = tx.prepare("DELETE FROM entries WHERE rowid = ?1")?;
+            for rowid in remaining.into_values() {
+                delete.execute([rowid])?;
+            }
+        }
         tx.execute(
             "DELETE FROM web_favicons
              WHERE profile_id = ?1 AND NOT EXISTS (
@@ -496,8 +521,9 @@ impl Index {
         url: &Url,
         profile_id: Option<&str>,
         event_id: &str,
+        query: &str,
     ) -> rusqlite::Result<()> {
-        self.record_open_at(url, profile_id, event_id, current_time_ms())
+        self.record_open_at(url, profile_id, event_id, query, current_time_ms())
     }
 
     pub(super) fn record_open_at(
@@ -505,6 +531,7 @@ impl Index {
         url: &Url,
         profile_id: Option<&str>,
         event_id: &str,
+        query: &str,
         now_ms: i64,
     ) -> rusqlite::Result<()> {
         let Some(validated) = validate_url(url.as_str()) else {
@@ -564,11 +591,12 @@ impl Index {
             }
         }
 
+        let query = Query::new(query);
         tx.execute(
-            "INSERT INTO launcher_opens (event_id, profile_id, normalized_url, host, opened_ms)
-             VALUES (?1, ?2, ?3, ?4, ?5)
+            "INSERT INTO launcher_opens (event_id, profile_id, normalized_url, host, opened_ms, query)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
              ON CONFLICT(event_id) DO NOTHING",
-            params![event_id, profile_id, normalized_url, host, now_ms],
+            params![event_id, profile_id, normalized_url, host, now_ms, truncate_utf8(query.phrase(), 256)],
         )?;
 
         let cutoff_ms = now_ms.saturating_sub(OPEN_RETENTION_MS);

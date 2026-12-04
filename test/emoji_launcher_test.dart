@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:remya_client/remya_client.dart';
 import 'package:remya_launcher/app.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_launcher.dart';
@@ -13,43 +12,10 @@ import 'package:remya_launcher/features/emoji/emoji_results.dart';
 import 'package:remya_launcher/features/emoji/emoji_search.dart';
 import 'package:remya_launcher/features/emoji/emoji_settings.dart';
 
+import 'helpers/launcher_test_helpers.dart';
+
 final _field = find.byType(TextFormField);
-
-class _Platform extends ClipboardPlatform {
-  const _Platform();
-
-  @override
-  Future<void> close() async {}
-}
-
-class _Clipboard extends ClipboardClient {
-  bool available = false;
-  final payloads = <String>[];
-
-  @override
-  Future<void> publishText(String text) async {
-    if (!available) {
-      throw const ClipboardServiceException('Clipboard service is unavailable');
-    }
-    payloads.add(text);
-  }
-}
-
-class _PastePlatform extends _Platform {
-  _PastePlatform(this.clipboard);
-
-  final _Clipboard clipboard;
-  final attempted = <String>[];
-
-  @override
-  bool get canPasteToPreviousWindow => true;
-
-  @override
-  Future<bool> pasteToPreviousWindow() async {
-    attempted.add(clipboard.payloads.last);
-    return false;
-  }
-}
+late EmojiCatalog _symbols;
 
 class _Recents extends EmojiRecents {
   var ids = ['U+1F469 U+200D U+1F4BB'];
@@ -62,33 +28,23 @@ class _Recents extends EmojiRecents {
       ids = [id, ...ids.where((entry) => entry != id)];
 }
 
-class _Settings extends SettingsClient {
-  @override
-  Future<Map<String, dynamic>> call(
-    String method, [
-    List<String> arguments = const [],
-  ]) async => {
-    'id': arguments.single,
-    'availability': 'available',
-    'value': false,
-  };
-}
-
 Future<void> _render(
   WidgetTester tester,
   Future<EmojiCatalog> Function() load, {
   ClipboardClient client = const ClipboardClient(),
-  ClipboardPlatform platform = const _Platform(),
+  ClipboardPlatform? platform,
   EmojiPreferences preferences = const EmojiPreferences(),
   EmojiRecents? recents,
+  Future<EmojiCatalog> Function()? symbols,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
         body: ClipboardLauncher(
           client: client,
-          platform: platform,
+          platform: platform ?? FakeClipboardPlatform(),
           loadEmojiCatalog: load,
+          loadSymbolCatalog: symbols ?? () async => _symbols,
           loadEmojiPreferences: () async => preferences,
           emojiRecents: recents,
         ),
@@ -104,26 +60,20 @@ Future<void> _waitForEmoji(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _ctrl(WidgetTester tester, LogicalKeyboardKey key) async {
-  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-  try {
-    await tester.sendKeyEvent(key);
-  } finally {
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late EmojiCatalog catalog;
-  setUpAll(() async => catalog = await EmojiCatalog.load());
+  setUpAll(() async {
+    catalog = await EmojiCatalog.load();
+    _symbols = await EmojiCatalog.loadSymbols();
+  });
 
   testWidgets('Ctrl+8 opens Chars with All, Emoji, and Symbols filters', (
     tester,
   ) async {
     await _render(tester, () async => catalog);
     expect(find.text('Find and copy emoji and symbols'), findsOneWidget);
-    await _ctrl(tester, LogicalKeyboardKey.digit8);
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.digit8, settle: false);
     await _waitForEmoji(tester);
 
     expect(find.text('Chars'), findsWidgets);
@@ -132,7 +82,7 @@ void main() {
       EmojiResultKind.emoji,
       EmojiResultKind.symbol,
     });
-    await _ctrl(tester, LogicalKeyboardKey.keyF);
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.keyF, settle: false);
     await _waitForEmoji(tester);
     expect(
       tester
@@ -147,7 +97,7 @@ void main() {
       tester.widget<EmojiResults>(find.byType(EmojiResults)).symbols,
       isTrue,
     );
-    await _ctrl(tester, LogicalKeyboardKey.digit1);
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.digit1, settle: false);
     await tester.pumpAndSettle();
     expect(find.byType(EmojiResults), findsNothing);
     expect(find.text('Launcher Settings'), findsOneWidget);
@@ -190,8 +140,14 @@ void main() {
     tester,
   ) async {
     final load = Completer<EmojiCatalog>();
-    final clipboard = _Clipboard()..available = true;
-    await _render(tester, () => load.future, client: clipboard);
+    final clipboard = StubClipboardClient();
+    final platform = FakeClipboardPlatform();
+    await _render(
+      tester,
+      () => load.future,
+      client: clipboard,
+      platform: platform,
+    );
     final payloads = <String>[];
     var failPlatformCopy = false;
     final messenger = tester.binding.defaultBinaryMessenger;
@@ -215,28 +171,29 @@ void main() {
     await _waitForEmoji(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
-    expect(clipboard.payloads, ['👩‍💻']);
+    expect(clipboard.publishedTexts, ['👩‍💻']);
     expect(payloads, isEmpty);
-    expect(find.text('Copied. Paste it in the target window.'), findsOneWidget);
+    expect(platform.closeCalls, 1);
 
     await tester.enterText(_field, '🫹');
     await _waitForEmoji(tester);
-    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
-    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.arrowRight);
     expect(find.text('Emoji variants'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Emoji variants'), findsNothing);
     expect(tester.widget<TextFormField>(_field).controller!.text, '🫹');
 
-    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
-    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.arrowRight);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
-    clipboard.available = false;
+    clipboard.publishAvailable = false;
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(payloads.last, '🫹🏻');
+    // A copy the clipboard service does not own keeps the launcher open.
+    expect(platform.closeCalls, 1);
+    expect(find.text('Copied. Paste it in the target window.'), findsOneWidget);
 
     failPlatformCopy = true;
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -244,7 +201,7 @@ void main() {
     expect(find.text('Could not copy the emoji.'), findsOneWidget);
     expect(payloads, ['🫹🏻']);
 
-    await _ctrl(tester, LogicalKeyboardKey.tab);
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.tab, settle: false);
     await tester.pump();
     expect(find.byType(EmojiResults), findsNothing);
   });
@@ -255,8 +212,8 @@ void main() {
     addTearDown(dispatcher.clearLocalesTestValue);
     await tester.pumpWidget(
       RemyaLauncherApp(
-        clipboardPlatform: const _Platform(),
-        settingsClient: _Settings(),
+        clipboardPlatform: FakeClipboardPlatform(),
+        settingsClient: FakeSettingsClient(defaultValue: false),
       ),
     );
     await tester.pumpAndSettle();
@@ -268,8 +225,12 @@ void main() {
   testWidgets('Only explicit paste sends the copied selection to the target', (
     tester,
   ) async {
-    final clipboard = _Clipboard()..available = true;
-    final platform = _PastePlatform(clipboard);
+    final clipboard = StubClipboardClient();
+    final attempted = <String>[];
+    final platform = FakeClipboardPlatform(
+      canPasteToPrevious: true,
+      onPaste: () => attempted.add(clipboard.publishedTexts.last),
+    );
     final recents = _Recents();
     await _render(
       tester,
@@ -285,27 +246,32 @@ void main() {
     expect(results.results.first.emoji, '👩‍💻');
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
-    expect(clipboard.payloads, ['👩‍💻']);
-    expect(platform.attempted, isEmpty);
+    expect(clipboard.publishedTexts, ['👩‍💻']);
+    expect(attempted, isEmpty);
+    expect(platform.closeCalls, 1);
 
     await tester.enterText(_field, '🫹');
     await _waitForEmoji(tester);
-    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
-    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.arrowRight);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
-    await _ctrl(tester, LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    expect(platform.attempted, ['🫹🏻']);
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.enter);
+    expect(attempted, ['🫹🏻']);
     expect(recents.ids, ['U+1FAF9 U+1F3FB', 'U+1F469 U+200D U+1F4BB']);
+    // A failed paste keeps the launcher open with the manual paste hint.
+    expect(platform.closeCalls, 1);
     expect(find.text('Copied. Paste it in the target window.'), findsOneWidget);
   });
 
   testWidgets('Symbols have their own results and preserve bare code points', (
     tester,
   ) async {
-    final clipboard = _Clipboard()..available = true;
-    final platform = _PastePlatform(clipboard);
+    final clipboard = StubClipboardClient();
+    final attempted = <String>[];
+    final platform = FakeClipboardPlatform(
+      canPasteToPrevious: true,
+      onPaste: () => attempted.add(clipboard.publishedTexts.last),
+    );
     final recents = _Recents();
     await _render(
       tester,
@@ -329,13 +295,28 @@ void main() {
     final results = tester.widget<EmojiResults>(find.byType(EmojiResults));
     expect(results.results.single.kind, EmojiResultKind.symbol);
     expect(results.results.single.emoji, '©');
-    await _ctrl(tester, LogicalKeyboardKey.enter);
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.enter, settle: false);
     await tester.pump();
-    expect(clipboard.payloads, isEmpty);
+    expect(clipboard.publishedTexts, isEmpty);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
-    expect(clipboard.payloads, ['©']);
-    expect(platform.attempted, isEmpty);
+    expect(clipboard.publishedTexts, ['©']);
+    expect(attempted, isEmpty);
+    expect(platform.closeCalls, 1);
     expect(recents.ids, ['U+1F469 U+200D U+1F4BB']);
+  });
+
+  testWidgets('Symbols still appear when the Emoji catalog fails to load', (
+    tester,
+  ) async {
+    await _render(tester, () async => throw const FormatException('broken'));
+    await tester.enterText(_field, ':arrow right double');
+    await _waitForEmoji(tester);
+    final results = tester.widget<EmojiResults>(find.byType(EmojiResults));
+    expect(results.results.first.emoji, '⇒');
+    expect(
+      results.results.every((result) => result.kind == EmojiResultKind.symbol),
+      isTrue,
+    );
   });
 }

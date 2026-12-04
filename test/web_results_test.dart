@@ -1,5 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_launcher/features/launcher/launcher_results.dart';
+import 'package:remya_launcher/features/launcher/markdown_link.dart';
 import 'package:remya_launcher/features/web/web_client.dart';
 import 'package:remya_launcher/features/web/web_results.dart';
 
@@ -31,6 +35,16 @@ const _history = WebResult(
 );
 
 void main() {
+  test('Markdown exports keep the page title literal and the URL intact', () {
+    expect(
+      markdownLink(
+        'Docs [v2]\n<tag> & *a* `b`',
+        'https://example.org/?x=1&copy;',
+      ),
+      r'[Docs \[v2\] \<tag\> \& \*a\* \`b\`](<https://example.org/?x=1&amp;copy;>)',
+    );
+  });
+
   testWidgets(
     'a typed query explains disabled history and keeps engine search',
     (tester) async {
@@ -79,8 +93,7 @@ void main() {
       final layout = WebResultLayout(
         const WebSearchResult(
           groups: [
-            WebGroup(kind: 'bookmarks', items: [_bookmark]),
-            WebGroup(kind: 'history', items: [_history]),
+            WebGroup(kind: 'pages', items: [_bookmark, _history]),
             WebGroup(kind: 'search', items: [_search, _alternative]),
           ],
           input: WebInput(
@@ -103,7 +116,7 @@ void main() {
     final layout = WebResultLayout(
       const WebSearchResult(
         groups: [
-          WebGroup(kind: 'history', items: [_history]),
+          WebGroup(kind: 'pages', items: [_history]),
           WebGroup(kind: 'search', items: [_alternative, _search]),
         ],
       ),
@@ -124,7 +137,7 @@ void main() {
       WebSearchResult(
         groups: [
           WebGroup(
-            kind: 'history',
+            kind: 'pages',
             items: List.generate(
               12,
               (i) => WebResult(
@@ -195,5 +208,50 @@ void main() {
     await tester.tap(find.text('Open'));
     expect(opened?.url, target);
     expect(tester.takeException(), isNull);
+  });
+
+  test('favicons render at 16 or 24 px without fractional upscaling', () {
+    Uint8List png(int width) {
+      final bytes = Uint8List(24)..setAll(0, [0x89, 0x50, 0x4e, 0x47]);
+      ByteData.sublistView(bytes).setUint32(16, width);
+      return bytes;
+    }
+
+    expect(webFaviconExtent(png(16), 1), 16);
+    expect(webFaviconExtent(png(32), 1), 24);
+    expect(webFaviconExtent(png(32), 2), 16);
+    expect(webFaviconExtent(png(64), 2), 24);
+    expect(webFaviconExtent(Uint8List.fromList([1, 2, 3]), 1), 16);
+  });
+
+  testWidgets('pages use the circle glyph and engine searches a command', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: WebResults(
+            layout: WebResultLayout(
+              const WebSearchResult(
+                groups: [
+                  WebGroup(kind: 'pages', items: [_history]),
+                  WebGroup(kind: 'search', items: [_search]),
+                ],
+              ),
+              query: 'hypr',
+            ),
+            selectedKey: null,
+            onOpen: (_) {},
+            onSelect: (_) {},
+            favicon: (_) async => null,
+            tileColumns: 6,
+            scrollable: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(LauncherCommandTile), findsOneWidget);
+    expect(find.text('H'), findsOneWidget);
   });
 }

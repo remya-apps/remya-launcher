@@ -123,6 +123,7 @@ class WebClient {
     String? browserId,
     String? profileId,
     String? eventId,
+    String? query,
   }) async {
     final isNavigation = action.startsWith('open.') || action == 'search';
     await _request('web.perform', {
@@ -131,6 +132,7 @@ class WebClient {
       'browserId': ?browserId,
       'profileId': ?profileId,
       'eventId': ?(eventId ?? (isNavigation ? _newEventId() : null)),
+      'query': ?query,
     });
   }
 
