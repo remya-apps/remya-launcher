@@ -49,7 +49,7 @@ yay -S remya-launcher-bin
 リリース用 flake を NixOS flake の inputs に追加します。
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.1/remya-launcher-0.1.1-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.2.0/remya-launcher-0.2.0-nix-x86_64.tar.gz";
 ```
 
 `inputs.remya-launcher.nixosModules.default` をシステムの `modules` リストに追加して再ビルドします。このモジュールは、対応する Remya Core `0.3.0` と一緒に Launcher をインストールします。
@@ -66,8 +66,8 @@ sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 展開してインストール
-tar --zstd -xf remya_launcher-0.1.1-linux-x86_64.tar.zst
-cd remya_launcher-0.1.1-linux-x86_64
+tar --zstd -xf remya_launcher-0.2.0-linux-x86_64.tar.zst
+cd remya_launcher-0.2.0-linux-x86_64
 python tool/install.py
 ```
 

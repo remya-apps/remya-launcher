@@ -49,7 +49,7 @@ yay -S remya-launcher-bin
 Añade el flake de la versión publicada a las entradas del flake de NixOS.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.1/remya-launcher-0.1.1-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.2.0/remya-launcher-0.2.0-nix-x86_64.tar.gz";
 ```
 
 Añade `inputs.remya-launcher.nixosModules.default` a la lista `modules` del sistema y reconstruye. El módulo instala Launcher junto con su Remya Core correspondiente `0.3.0`.
@@ -66,8 +66,8 @@ sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extraer e instalar
-tar --zstd -xf remya_launcher-0.1.1-linux-x86_64.tar.zst
-cd remya_launcher-0.1.1-linux-x86_64
+tar --zstd -xf remya_launcher-0.2.0-linux-x86_64.tar.zst
+cd remya_launcher-0.2.0-linux-x86_64
 python tool/install.py
 ```
 

@@ -49,7 +49,7 @@ yay -S remya-launcher-bin
 把發行用的 flake 加入 NixOS flake 輸入。
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.1.1/remya-launcher-0.1.1-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.2.0/remya-launcher-0.2.0-nix-x86_64.tar.gz";
 ```
 
 把 `inputs.remya-launcher.nixosModules.default` 加入系統的 `modules` 清單並重新建置。此模組會一併安裝 Launcher 與配套的 Remya Core `0.3.0`。
@@ -66,8 +66,8 @@ sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解壓縮並安裝
-tar --zstd -xf remya_launcher-0.1.1-linux-x86_64.tar.zst
-cd remya_launcher-0.1.1-linux-x86_64
+tar --zstd -xf remya_launcher-0.2.0-linux-x86_64.tar.zst
+cd remya_launcher-0.2.0-linux-x86_64
 python tool/install.py
 ```
 
