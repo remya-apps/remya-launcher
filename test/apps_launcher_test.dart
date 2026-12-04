@@ -144,7 +144,7 @@ void main() {
     Future<void> showIcon(String name) async {
       await tester.pumpWidget(
         MaterialApp(
-          home: AppsIcon(id: name, name: name, icon: 'missing-for-retry-test'),
+          home: AppsIcon(key: ValueKey(name), icon: 'missing-for-retry-test'),
         ),
       );
       await tester.pump();
@@ -155,7 +155,8 @@ void main() {
     addTearDown(() => AppsIcon.debugNow = DateTime.now);
 
     await showIcon('Alpha');
-    expect(find.text('A'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+    expect(find.byType(LauncherIcon), findsOneWidget);
     await showIcon('Beta');
     expect(requests, 1);
     now = now.add(const Duration(seconds: 3));

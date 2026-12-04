@@ -1,22 +1,18 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../launcher/launcher_controls.dart';
 import 'apps_client.dart';
 
-/// A themed desktop icon, or a monogram seeded by [id] when it cannot load.
+/// A themed desktop icon, or a bundled symbol when it cannot load. Neither has
+/// a container: apps own their silhouette, while squares, circles and cookies
+/// mark files, pages and commands.
 class AppsIcon extends StatelessWidget {
-  const AppsIcon({
-    required this.id,
-    required this.name,
-    this.icon,
-    this.size = 32,
-    super.key,
-  });
+  const AppsIcon({this.icon, this.size = 32, super.key});
 
   AppsIcon.app(LauncherAppEntry app, {double size = 32, Key? key})
-    : this(id: app.id, name: app.name, icon: app.icon, size: size, key: key);
+    : this(icon: app.icon, size: size, key: key);
 
-  final String id, name;
   final String? icon;
   final double size;
 
@@ -28,10 +24,14 @@ class AppsIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = _AppMonogram(id, name, size: size);
+    final fallback = ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: Center(child: LauncherIcon(.apps, size: size * 0.75)),
+      ),
+    );
     final icon = this.icon;
     if (icon == null || icon.isEmpty) return fallback;
-
     final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
       1,
       256,
@@ -92,46 +92,4 @@ class _IconLookup {
   DateTime? _expires;
 
   bool get expired => _expires?.isBefore(AppsIcon.debugNow()) ?? false;
-}
-
-class _AppMonogram extends StatelessWidget {
-  const _AppMonogram(this.id, this.name, {required this.size});
-
-  final String id, name;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final hash = id.codeUnits.fold(
-      0x811c9dc5,
-      (hash, code) => ((hash ^ code) * 0x01000193) & 0xffffffff,
-    );
-    final (background, foreground) = switch (hash % 3) {
-      0 => (colors.primaryContainer, colors.onPrimaryContainer),
-      1 => (colors.secondaryContainer, colors.onSecondaryContainer),
-      _ => (colors.tertiaryContainer, colors.onTertiaryContainer),
-    };
-    final letter = name.trim().characters.firstOrNull ?? '?';
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        alignment: .center,
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: .circular(size * 10 / 32),
-        ),
-        child: Text(
-          letter.toUpperCase(),
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: foreground,
-            fontSize: size * 15 / 32,
-            fontWeight: .w700,
-          ),
-        ),
-      ),
-    );
-  }
 }

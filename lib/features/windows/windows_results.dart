@@ -100,14 +100,7 @@ class _WindowRow extends StatelessWidget {
                 text: error,
                 style: TextStyle(color: colors.error),
               ),
-        leading: Align(
-          alignment: .centerLeft,
-          child: AppsIcon(
-            id: window.appId ?? window.windowClass,
-            name: name,
-            icon: window.icon,
-          ),
-        ),
+        leading: Center(child: AppsIcon(icon: window.icon)),
         trailing: Row(
           mainAxisSize: .min,
           spacing: 8,
