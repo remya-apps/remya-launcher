@@ -172,7 +172,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
         return .handled;
       }
       if (_search.text.trim().isEmpty && _calculator.selectedHistory != null) {
-        unawaited(_copyPlainText(_calculator.selectedHistory!.copyText));
+        unawaited(_copyCalculatorAnswer(_calculator.selectedHistory!.copyText));
         return .handled;
       }
       if (_calculator.isCopyableResult) {
@@ -181,7 +181,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       }
       if (_calculator.selectedCatalogEntry case final entry?) {
         if (entry.definition case final definition?) {
-          unawaited(_copyPlainText(definition));
+          unawaited(_copyCalculatorAnswer(definition));
         } else {
           _fillCalculatorQuery(entry.insertText);
         }
@@ -262,8 +262,11 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       copyFloatBits: copyFloatBits,
     );
     if (text == null || text.isEmpty) return;
-    await _copyPlainText(text);
+    await _copyCalculatorAnswer(text);
   }
+
+  Future<void> _copyCalculatorAnswer(String text) =>
+      _copyPlainText(text, closeOnPublish: true);
 
   void _openCalculatorActions() {
     if (!_calculator.canOpenActions) return;
@@ -280,7 +283,8 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
 
   List<CalculatorMenuAction> _currentCalculatorActions() =>
       _calculator.buildActions(
-        onCopyText: _copyPlainText,
+        onCopyAnswer: _copyCalculatorAnswer,
+        onCopyExpression: _copyPlainText,
         onCommitAndCopy: _copyCalculatorResult,
         onEditQuery: _fillCalculatorQuery,
         onSaveVariable: _promptSaveVariable,
@@ -414,7 +418,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
     controller: _calculator,
     compact: compact,
     onCopyResult: () => unawaited(_copyCalculatorResult()),
-    onCopyText: (text) => unawaited(_copyPlainText(text)),
+    onCopyText: (text) => unawaited(_copyCalculatorAnswer(text)),
     onApplyEdit: _applyCalculatorEdit,
     onFillQuery: _fillCalculatorQuery,
     onActions: _openCalculatorActions,

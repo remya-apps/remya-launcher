@@ -337,7 +337,7 @@ void main() {
     );
 
     testWidgets(
-      'enters Calc with Ctrl+5, cycles formats with Tab, copies with Enter',
+      'copies the selected format with Enter and closes the launcher',
       (tester) async {
         final calcClient = _FakeCalculatorClient((op, fields) async {
           if (op == 'historyList') {
@@ -389,6 +389,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(clipClient.publishedTexts, ['11.92 MiB/s']);
+        expect(platform.closeCalls, 1);
         final commitCall = calcClient.calls
             .where((c) => c.$1 == 'commit')
             .single;

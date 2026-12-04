@@ -1611,7 +1611,8 @@ class CalculatorController extends ChangeNotifier {
 
   /// Builds the context-aware actions list for the actions overlay.
   List<CalculatorMenuAction> buildActions({
-    required Future<void> Function(String text) onCopyText,
+    required Future<void> Function(String text) onCopyAnswer,
+    required Future<void> Function(String text) onCopyExpression,
     required Future<void> Function() onCommitAndCopy,
     required void Function(String query) onEditQuery,
     Future<void> Function(String expression)? onSaveVariable,
@@ -1632,7 +1633,7 @@ class CalculatorController extends ChangeNotifier {
           label: 'Copy retained result (${history.retainedResult})',
           icon: .copy,
           keys: const ['↵'],
-          run: () => onCopyText(history.copyText),
+          run: () => onCopyAnswer(history.copyText),
         ),
         CalculatorMenuAction(
           id: 'edit_history_query',
@@ -1683,7 +1684,7 @@ class CalculatorController extends ChangeNotifier {
           label: 'Copy expression',
           icon: .code,
           keys: const ['Ctrl', '↵'],
-          run: () => onCopyText(candidate.normalized),
+          run: () => onCopyExpression(candidate.normalized),
         ),
       if (onPasteResult != null && isCopyableResult)
         CalculatorMenuAction(
@@ -1714,7 +1715,7 @@ class CalculatorController extends ChangeNotifier {
                 formatIdOverride: format.id,
                 copyFloatBits: true,
               );
-              if (text != null) await onCopyText(text);
+              if (text != null) await onCopyAnswer(text);
             },
           ),
       for (final alt in candidates)

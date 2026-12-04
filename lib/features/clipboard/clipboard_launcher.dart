@@ -766,9 +766,16 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     }
   }
 
-  Future<void> _copyPlainText(String text) async {
+  Future<void> _copyPlainText(
+    String text, {
+    bool closeOnPublish = false,
+  }) async {
     if (text.isEmpty) return;
-    await _writePlainText(text);
+    final published = await _writePlainText(text);
+    if (published && closeOnPublish) {
+      await _dismiss();
+      return;
+    }
     if (mounted) {
       setState(() => _status = 'Copied $text to the clipboard.');
     }
