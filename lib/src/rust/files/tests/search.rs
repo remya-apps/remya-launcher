@@ -112,7 +112,7 @@ fn names_ignore_content_and_byte_ids() {
     }
     let out = request(
         home,
-        json!({"query":"ab","preferences":{"files-search":{"roots":[byte_root]}}}),
+        json!({"query":"in:~/byte-ids ab","preferences":{"files-search":{"roots":[byte_root]}}}),
     );
     let entries = out["entries"].as_array().unwrap();
     assert_eq!(entries.len(), 2, "{out}");
