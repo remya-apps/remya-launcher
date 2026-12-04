@@ -141,6 +141,7 @@ extension _LauncherEmoji on _ClipboardLauncherState {
     _emojiCopying = true;
     final kind = item.kind == .symbol ? 'symbol' : 'emoji';
     String message;
+    var close = false;
     try {
       final durable = await _writePlainText(item.emoji);
       message = 'Copied. Paste it in the target window.';
@@ -164,12 +165,16 @@ extension _LauncherEmoji on _ClipboardLauncherState {
         } on Object {
           // Retain the copy and manual paste status if the window disappeared.
         }
+      } else {
+        // The resident service owns a durable copy, so the window can go.
+        close = durable;
       }
     } on Object {
       message = 'Could not copy the $kind.';
     } finally {
       _emojiCopying = false;
     }
+    if (close) return _dismiss();
     if (!mounted || !_inEmoji || revision != _emojiRevision) return;
     _rebuild(() => _status = message);
     _searchFocus.requestFocus();

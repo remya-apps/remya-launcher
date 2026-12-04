@@ -141,7 +141,13 @@ void main() {
   ) async {
     final load = Completer<EmojiCatalog>();
     final clipboard = StubClipboardClient();
-    await _render(tester, () => load.future, client: clipboard);
+    final platform = FakeClipboardPlatform();
+    await _render(
+      tester,
+      () => load.future,
+      client: clipboard,
+      platform: platform,
+    );
     final payloads = <String>[];
     var failPlatformCopy = false;
     final messenger = tester.binding.defaultBinaryMessenger;
@@ -167,7 +173,7 @@ void main() {
     await tester.pump();
     expect(clipboard.publishedTexts, ['👩‍💻']);
     expect(payloads, isEmpty);
-    expect(find.text('Copied. Paste it in the target window.'), findsOneWidget);
+    expect(platform.closeCalls, 1);
 
     await tester.enterText(_field, '🫹');
     await _waitForEmoji(tester);
@@ -185,6 +191,9 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(payloads.last, '🫹🏻');
+    // A copy the clipboard service does not own keeps the launcher open.
+    expect(platform.closeCalls, 1);
+    expect(find.text('Copied. Paste it in the target window.'), findsOneWidget);
 
     failPlatformCopy = true;
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -239,6 +248,7 @@ void main() {
     await tester.pump();
     expect(clipboard.publishedTexts, ['👩‍💻']);
     expect(attempted, isEmpty);
+    expect(platform.closeCalls, 1);
 
     await tester.enterText(_field, '🫹');
     await _waitForEmoji(tester);
@@ -248,6 +258,8 @@ void main() {
     await sendCtrlShortcut(tester, LogicalKeyboardKey.enter);
     expect(attempted, ['🫹🏻']);
     expect(recents.ids, ['U+1FAF9 U+1F3FB', 'U+1F469 U+200D U+1F4BB']);
+    // A failed paste keeps the launcher open with the manual paste hint.
+    expect(platform.closeCalls, 1);
     expect(find.text('Copied. Paste it in the target window.'), findsOneWidget);
   });
 
@@ -290,6 +302,7 @@ void main() {
     await tester.pump();
     expect(clipboard.publishedTexts, ['©']);
     expect(attempted, isEmpty);
+    expect(platform.closeCalls, 1);
     expect(recents.ids, ['U+1F469 U+200D U+1F4BB']);
   });
 
