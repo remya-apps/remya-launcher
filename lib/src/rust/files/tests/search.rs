@@ -105,15 +105,20 @@ fn names_ignore_content_and_byte_ids() {
     assert_eq!(out["entries"][0]["hitCount"], 2);
     assert_eq!(out["entries"][0]["hits"][1]["line"], 2);
     assert_eq!(out["entries"][0]["hits"][1]["snippet"], "second needle");
+    let byte_root = home.join("byte-ids");
+    fs::create_dir(&byte_root).unwrap();
     for b in [0xfe, 0xff] {
-        fs::write(home.join(OsString::from_vec(vec![b'a', b'b', b])), []).unwrap();
+        fs::write(byte_root.join(OsString::from_vec(vec![b'a', b'b', b])), []).unwrap();
     }
-    let out = request(home, json!({"query":"ab","preferences":prefs}));
+    let out = request(
+        home,
+        json!({"query":"ab","preferences":{"files-search":{"roots":[byte_root]}}}),
+    );
     let entries = out["entries"].as_array().unwrap();
-    assert_eq!(entries.len(), 2);
+    assert_eq!(entries.len(), 2, "{out}");
     assert_eq!(entries[0]["path"], entries[1]["path"]);
     assert_ne!(entries[0]["id"], entries[1]["id"]);
-    assert!(entries[0]["completion"].is_null());
+    assert!(entries.iter().all(|entry| entry["completion"].is_null()));
 }
 
 #[test]
