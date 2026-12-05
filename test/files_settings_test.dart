@@ -657,8 +657,9 @@ void main() {
           'history.status',
         ]);
         expect(find.text('History is off'), findsNWidgets(2));
-        expect(find.text('Selected: Memy · Effective: None'), findsOne);
-        expect(find.text('Selected: Zoxide · Effective: None'), findsOne);
+        expect(find.text('Selected: Memy. Effective: None.'), findsOne);
+        expect(find.text('Selected: Zoxide. Effective: None.'), findsOne);
+        expect(find.textContaining('on GitHub'), findsNothing);
 
         // Enabling history and external providers reports actual effective status via history.status.
         await tester.ensureVisible(find.byKey(const ValueKey('enabled')));
@@ -681,6 +682,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(files.calls.where((c) => c.$1 == 'history.refresh'), isEmpty);
         expect(find.text('Available'), findsNWidgets(2));
+        expect(find.textContaining('on GitHub'), findsNothing);
 
         // Explicit Refresh invokes history.refresh and updates health/reason.
         files.directoryOverride = {
@@ -703,6 +705,25 @@ void main() {
         expect(find.text('Ready'), findsOne);
         expect(find.text('Unavailable'), findsOne);
         expect(find.textContaining('Provider is not installed'), findsOne);
+        expect(find.text('Zoxide on GitHub'), findsOne);
+        expect(find.text('Memy on GitHub'), findsNothing);
+
+        files.fileOverride = {
+          'selected': 'memy',
+          'effective': 'xbel',
+          'health': 'unavailable',
+          'reason': 'unsupported_version',
+        };
+        files.directoryOverride = {
+          'selected': 'xbel',
+          'effective': 'xbel',
+          'health': 'unavailable',
+          'reason': 'invalid_xbel',
+        };
+        await tester.tap(find.text('Refresh'));
+        await tester.pumpAndSettle();
+        expect(find.text('Memy on GitHub'), findsOne);
+        expect(find.textContaining('on GitHub'), findsOne);
 
         // Clear Launcher history requires explicit confirmation.
         await tester.ensureVisible(find.text('Clear history'));

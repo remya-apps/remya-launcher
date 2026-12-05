@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
@@ -9,6 +10,7 @@ import 'files_client.dart';
 import 'files_preferences.dart';
 
 part 'files_settings_fields.dart';
+part 'files_history_status.dart';
 
 const filesSettingsPageId = 'files';
 
@@ -588,17 +590,17 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
         SettingsSurface(
           padding: .zero,
           child: settingsRows([
-            _statusRow(
-              context,
-              'file-history-status',
-              'File history status',
-              _historyStatus?.file,
+            _HistoryStatusRow(
+              id: 'file-history-status',
+              title: 'File history status',
+              status: _historyStatus?.file,
+              busy: _statusBusy,
             ),
-            _statusRow(
-              context,
-              'directory-history-status',
-              'Directory history status',
-              _historyStatus?.directory,
+            _HistoryStatusRow(
+              id: 'directory-history-status',
+              title: 'Directory history status',
+              status: _historyStatus?.directory,
+              busy: _statusBusy,
             ),
           ]),
         ),
@@ -645,73 +647,6 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
       ],
     ),
   ];
-
-  SettingRow _statusRow(
-    BuildContext context,
-    String id,
-    String title,
-    _ProviderStatus? status,
-  ) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    if (status == null) {
-      return SettingRow(
-        id: id,
-        label: SettingLabel(title),
-        control: Text(_statusBusy ? 'Checking…' : 'Unavailable'),
-      );
-    }
-    final selected = _providerLabel(status.selected);
-    final effective = _providerLabel(status.effective);
-    final (badge, badgeColor, detail) = switch ((
-      status.health,
-      status.reason,
-    )) {
-      ('disabled', 'history_disabled') => (
-        'History is off',
-        colors.onSurfaceVariant,
-        'Selected: $selected · Effective: $effective',
-      ),
-      ('disabled', 'consent_required') => (
-        'External off',
-        colors.onSurfaceVariant,
-        'Selected: $selected · Effective: $effective · External providers are off',
-      ),
-      ('disabled', _) => (
-        'Disabled',
-        colors.onSurfaceVariant,
-        'Selected: $selected · Effective: $effective',
-      ),
-      ('ready', _) => (
-        'Ready',
-        colors.primary,
-        'Selected: $selected · Effective: $effective',
-      ),
-      ('available', _) => (
-        'Available',
-        colors.primary,
-        'Selected: $selected · Effective: $effective · Ready to query on refresh',
-      ),
-      ('unavailable', final reason) => (
-        'Unavailable',
-        colors.error,
-        'Selected: $selected · Effective: $effective · ${_describeStatusReason(reason)}',
-      ),
-      (final health, _) => (
-        health,
-        colors.onSurfaceVariant,
-        'Selected: $selected · Effective: $effective',
-      ),
-    };
-    return SettingRow(
-      id: id,
-      label: SettingLabel(title, description: detail),
-      control: Text(
-        badge,
-        style: theme.textTheme.bodyMedium?.copyWith(color: badgeColor),
-      ),
-    );
-  }
 
   List<Widget> _buildPreview(Map<String, dynamic>? value) => [
     SettingsGroup(
@@ -768,26 +703,3 @@ _ProviderStatus? _parseProviderStatus(Object? raw) {
     reason: reason,
   );
 }
-
-String _providerLabel(String provider) => switch (provider) {
-  'memy' => 'Memy',
-  'zoxide' => 'Zoxide',
-  'xbel' => 'XBEL',
-  'none' => 'None',
-  _ => provider,
-};
-
-String _describeStatusReason(String reason) => switch (reason) {
-  'history_disabled' => 'History is off',
-  'consent_required' => 'External providers are off',
-  'invalid_xbel' => 'Local XBEL file is unreadable',
-  'not_installed' => 'Provider is not installed',
-  'spawn_failed' => 'Provider could not start',
-  'unsupported_version' => 'Unsupported provider version',
-  'timeout' => 'Provider timed out',
-  'output_too_large' => 'Provider output exceeded limit',
-  'provider_error' => 'Provider returned an error',
-  'invalid_output' => 'Provider returned invalid output',
-  '' => 'Provider is unavailable',
-  _ => reason,
-};
