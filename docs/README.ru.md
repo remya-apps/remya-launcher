@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
@@ -157,7 +157,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 ### Стек и архитектура
 
-- **Flutter**: Зафиксирован на `3.50.0` через FVM, вместе с Material Design 3 Expressive (`material_ui`) и общими элементами управления и типографикой `remya_ui`.
+- **Flutter**: Зафиксирован на `3.50.2` через FVM, вместе с Material Design 3 Expressive (`material_ui`) и общими элементами управления и типографикой `remya_ui`.
 - **Rust**: Редакция `2024`, рабочее пространство Cargo в корне репозитория, набор инструментов задаёт `rust-toolchain.toml`.
 - **Сопроводительные процессы и службы**: Нативные двоичные файлы Rust общаются с Flutter через локальные сокеты Unix и структурированный IPC по stdio; `remya-launcher-clipboard` и `remya-launcher-apps` работают как постоянные пользовательские службы systemd, а `calculator`, `files` и `web` запускаются по запросу.
 - **Wayland**: Нативный запускатель GTK, динамически скомпонованный с `gtk-layer-shell`, для плавающей панели, обработки IME и окна `--settings` без оформления.

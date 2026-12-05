@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
@@ -157,7 +157,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 ### 技術スタックとアーキテクチャ
 
-- **Flutter**: FVM で `3.50.0` に固定し、Material Design 3 Expressive（`material_ui`）と、共有の `remya_ui` コントロールおよびタイポグラフィを組み合わせます。
+- **Flutter**: FVM で `3.50.2` に固定し、Material Design 3 Expressive（`material_ui`）と、共有の `remya_ui` コントロールおよびタイポグラフィを組み合わせます。
 - **Rust**: `2024` edition。リポジトリルートの Cargo ワークスペースとして管理し、`rust-toolchain.toml` を使います。
 - **サイドカーとサービス**: ネイティブの Rust バイナリは、ローカルの Unix ソケットと構造化された stdio IPC で Flutter と通信します。`remya-launcher-clipboard` と `remya-launcher-apps` は常駐の systemd ユーザーサービスとして動き、`calculator`、`files`、`web` は必要時に起動します。
 - **Wayland**: ネイティブの GTK ランナーを `gtk-layer-shell` に動的リンクし、浮遊オーバーレイ、IME 処理、装飾のない `--settings` ウィンドウを担います。

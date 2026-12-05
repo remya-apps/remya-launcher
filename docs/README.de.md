@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
@@ -157,7 +157,7 @@ Ein eigenes Einstellungsfenster umfasst den Startmodus (bei Bedarf oder schnelle
 
 ### Technologiestapel und Architektur
 
-- **Flutter**: Über FVM auf `3.50.0` festgelegt, zusammen mit Material Design 3 Expressive (`material_ui`) und den gemeinsamen Steuerelementen und der Typografie von `remya_ui`.
+- **Flutter**: Über FVM auf `3.50.2` festgelegt, zusammen mit Material Design 3 Expressive (`material_ui`) und den gemeinsamen Steuerelementen und der Typografie von `remya_ui`.
 - **Rust**: Edition `2024`, als Cargo-Workspace im Wurzelverzeichnis des Repositories verwaltet, mit `rust-toolchain.toml`.
 - **Sidecars und Dienste**: Native Rust-Binärdateien sprechen mit Flutter über lokale Unix-Sockets und strukturiertes stdio-IPC; `remya-launcher-clipboard` und `remya-launcher-apps` laufen als dauerhafte systemd-Benutzerdienste, während `calculator`, `files` und `web` bei Bedarf starten.
 - **Wayland**: Nativer GTK-Runner, dynamisch gegen `gtk-layer-shell` gelinkt, für das schwebende Overlay, die IME-Behandlung und das undekorierte Fenster `--settings`.

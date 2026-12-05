@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
@@ -157,7 +157,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 ### 技術堆疊與架構
 
-- **Flutter**：透過 FVM 固定為 `3.50.0`，搭配 Material Design 3 Expressive（`material_ui`），以及共用的 `remya_ui` 控制項和排版。
+- **Flutter**：透過 FVM 固定為 `3.50.2`，搭配 Material Design 3 Expressive（`material_ui`），以及共用的 `remya_ui` 控制項和排版。
 - **Rust**：`2024` edition，在儲存庫根目錄以 Cargo 工作區管理，工具鏈由 `rust-toolchain.toml` 指定。
 - **附屬行程與服務**：原生 Rust 二進位透過本機 Unix 套接字和結構化 stdio IPC 與 Flutter 通訊；`remya-launcher-clipboard` 和 `remya-launcher-apps` 作為常駐 systemd 使用者服務執行，`calculator`、`files` 和 `web` 依需求啟動。
 - **Wayland**：原生 GTK 執行器動態連結 `gtk-layer-shell`，用於懸浮面板、輸入法處理，以及無裝飾的 `--settings` 視窗。

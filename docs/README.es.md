@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.50.0-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
@@ -157,7 +157,7 @@ Una ventana de ajustes propia cubre el modo de arranque (bajo demanda o arranque
 
 ### Pila tecnológica y arquitectura
 
-- **Flutter**: Fijado en `3.50.0` mediante FVM, junto con Material Design 3 Expressive (`material_ui`) y los controles y la tipografía compartidos de `remya_ui`.
+- **Flutter**: Fijado en `3.50.2` mediante FVM, junto con Material Design 3 Expressive (`material_ui`) y los controles y la tipografía compartidos de `remya_ui`.
 - **Rust**: Edición `2024`, gestionado como un espacio de trabajo de Cargo en la raíz del repositorio mediante `rust-toolchain.toml`.
 - **Procesos auxiliares y servicios**: Los binarios nativos de Rust se comunican con Flutter por sockets Unix locales e IPC estructurado por stdio; `remya-launcher-clipboard` y `remya-launcher-apps` se ejecutan como servicios de usuario de systemd residentes, mientras que `calculator`, `files` y `web` se lanzan bajo demanda.
 - **Wayland**: Ejecutor nativo de GTK enlazado dinámicamente con `gtk-layer-shell` para el panel flotante, el manejo del IME y la ventana sin decoración `--settings`.
