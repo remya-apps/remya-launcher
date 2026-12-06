@@ -1,15 +1,15 @@
 {
   "lib/features/calculator/calculator_controller.dart": {
     "reason": "Calculator action callbacks share the controller\u2019s query revisions and selection state.",
-    "sha256": "e75b463529511f0fa9258b6778c6e6eecfd42c7b64b3faf88245f00233b7cdd2"
+    "sha256": "75fdf3c7f6e31c48d8a0921ee754b37928a81df25878aa236fb117d81abfc517"
   },
   "lib/features/calculator/calculator_results.dart": {
     "reason": "Full and inline calculator results share private display components. The result and history actions use their existing widgets and selection state.",
-    "sha256": "b73a888f13f6d8a16d312d809e5bf65cef83f1b462fd1b3500cc3ecc2bad3640"
+    "sha256": "5c1931fae8ce7c62f8e944b3aa9b6e3996c6ba1c2c892b939de6646b3f0b0cf6"
   },
   "lib/features/clipboard/clipboard_launcher.dart": {
     "reason": "Launcher state binds shared clipboard writing and dismissal to the same window lifecycle. The Chars catalogs (Emoji and Symbols) are cached on the same state.",
-    "sha256": "79075c3f41ea1b7bbd425dd8da789d7774389358231ef45551949a71802af60f"
+    "sha256": "479134cf7698be702e5739a2372e78eaa8577ffe8553ca96462e64015f6ada24"
   },
   "lib/features/files/files_preview.dart": {
     "reason": "Keeps the private renderers and shared layout for the Files preview in one feature file.",

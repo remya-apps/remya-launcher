@@ -10,12 +10,12 @@ use url::Url;
 
 use crate::browsers::{Entry, Profile};
 
-use super::Index;
 use super::MAX_FREQUENT_SITES;
 use super::dto::EntryKind;
 use super::engines::{DEFAULT_ENGINE_ID, is_supported_default_engine, validate_url};
 use super::schema::{init_schema, purge_profile_data};
 use super::util::{current_time_ms, sanitize_text, truncate_utf8};
+use super::{Index, OPEN_TARGETS, is_supported_open_target};
 
 const BUSY_TIMEOUT: Duration = Duration::from_millis(500);
 pub(super) const MAX_LAUNCHER_OPENS: i64 = 2048;
@@ -659,6 +659,37 @@ impl Index {
              VALUES (1, ?1)
              ON CONFLICT(id) DO UPDATE SET default_engine_id = excluded.default_engine_id",
             params![engine_id],
+        )?;
+        tx.commit()
+    }
+
+    /// Reads where web pages open (`current_workspace` or `browser_window`).
+    pub fn open_target(&self) -> rusqlite::Result<String> {
+        let stored: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT open_target FROM web_preferences WHERE id = 1",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+        // The column's CHECK constraint keeps stored values valid.
+        Ok(stored.unwrap_or_else(|| OPEN_TARGETS[0].to_owned()))
+    }
+
+    /// Persists where web pages open.
+    pub fn set_open_target(&mut self, target: &str) -> rusqlite::Result<()> {
+        if !is_supported_open_target(target) {
+            return Err(rusqlite::Error::InvalidParameterName(target.to_owned()));
+        }
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute(
+            "INSERT INTO web_preferences (id, default_engine_id, open_target)
+             VALUES (1, ?1, ?2)
+             ON CONFLICT(id) DO UPDATE SET open_target = excluded.open_target",
+            params![DEFAULT_ENGINE_ID, target],
         )?;
         tx.commit()
     }

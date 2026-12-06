@@ -56,6 +56,10 @@ class EmojiCatalog {
   static const emojiAsset = 'assets/emoji/catalog.json';
   static const symbolsAsset = 'assets/emoji/symbols.json';
 
+  // Bundled catalogs are parsed once per process; a resident Launcher
+  // rebuilds its widget tree for every session.
+  static final _cache = <String, Future<EmojiCatalog>>{};
+
   static Future<EmojiCatalog> load({AssetBundle? bundle}) =>
       _load(bundle, emojiAsset, .emoji);
 
@@ -67,8 +71,28 @@ class EmojiCatalog {
     AssetBundle? bundle,
     String asset,
     EmojiResultKind kind,
+  ) {
+    if (bundle != null) return _parseAsset(bundle, asset, kind);
+    if (_cache[asset] case final cached?) return cached;
+    final loading = _parseAsset(rootBundle, asset, kind);
+    _cache[asset] = loading;
+    // Forget a failed load so the next open retries.
+    loading.then<void>((_) {}, onError: (Object _) => _cache.remove(asset));
+    return loading;
+  }
+
+  /// Parses the bundled catalogs ahead of the first Chars open.
+  static void prewarm() {
+    load().ignore();
+    loadSymbols().ignore();
+  }
+
+  static Future<EmojiCatalog> _parseAsset(
+    AssetBundle bundle,
+    String asset,
+    EmojiResultKind kind,
   ) async {
-    final data = await (bundle ?? rootBundle).load(asset);
+    final data = await bundle.load(asset);
     return compute(_parse, (Uint8List.sublistView(data), kind));
   }
 

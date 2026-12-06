@@ -47,7 +47,6 @@ class FilesActionsMenu extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Material(
-      elevation: 8,
       clipBehavior: .antiAlias,
       color: colors.surfaceContainerHigh,
       borderRadius: .circular(24),

@@ -297,8 +297,8 @@ extension _FilesLauncher on _ClipboardLauncherState {
           'action': action,
           ...arguments,
         });
-        await Clipboard.setData(ClipboardData(text: data['path'] as String));
-        _files.report('Path copied');
+        _closeFilesMenu();
+        await _copyPlainText(data['path'] as String);
         return;
       }
       if (action == 'rename') {
@@ -328,8 +328,9 @@ extension _FilesLauncher on _ClipboardLauncherState {
       }
       switch (action) {
         case 'copyFile':
-          _files.report('File copied');
-          break;
+          // wl-copy keeps serving the file after the window closes.
+          await _dismiss();
+          return;
         case 'pin':
         case 'unpin':
         case 'forget':
@@ -481,7 +482,8 @@ extension _FilesLauncher on _ClipboardLauncherState {
     onActivate: _activateFileChoice,
     onActions: (entry) => unawaited(_openFilesMenu(entry)),
     onDrag: (entry) => unawaited(_beginFileDrag(entry)),
-    preview: all || !_files.showPreview
+    // The actions sidebar takes the preview's place while it is open.
+    preview: all || !_files.showPreview || _filesMenuEntry != null
         ? null
         : FilesPreview(
             choice: _files.selected,

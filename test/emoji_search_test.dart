@@ -63,6 +63,14 @@ void main() {
       catalog = await EmojiCatalog.load();
     });
 
+    test('bundled catalogs are parsed once per process', () async {
+      expect(await EmojiCatalog.load(), same(catalog));
+      expect(
+        await EmojiCatalog.loadSymbols(),
+        same(await EmojiCatalog.loadSymbols()),
+      );
+    });
+
     for (final (query, locale, emoji) in queries) {
       test('finds $emoji for "$query" ($locale)', () {
         final results = catalog.search(query, locale: locale, limit: 5);

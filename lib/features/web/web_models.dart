@@ -292,3 +292,7 @@ class WebCapabilities {
   final bool localIndex, networkIcons, nativeHistory, defaultPrivate;
   final List<WebBrowser> browsers;
 }
+
+/// Web service preferences; [openTarget] is `current_workspace` or
+/// `browser_window`.
+typedef WebPrefs = ({String defaultEngine, String openTarget});

@@ -10,10 +10,10 @@ use super::state::remove_profiles_meta;
 impl WebService {
     pub(super) fn prefs_get(&self) -> Result<Value, ApiError> {
         let idx = self.index.lock().unwrap();
-        let default_engine_id = idx
-            .default_engine_id()
-            .map_err(|_| ApiError::internal("Failed to read web preferences."))?;
-        Ok(prefs_json(&default_engine_id))
+        let read_error = |_| ApiError::internal("Failed to read web preferences.");
+        let default_engine_id = idx.default_engine_id().map_err(read_error)?;
+        let open_target = idx.open_target().map_err(read_error)?;
+        Ok(prefs_json(&default_engine_id, &open_target))
     }
 
     pub(super) fn prefs_set(&self, values: Value) -> Result<Value, ApiError> {
@@ -24,6 +24,7 @@ impl WebService {
         };
 
         let mut next_default_engine_id: Option<&str> = None;
+        let mut next_open_target: Option<&str> = None;
 
         for (key, val) in map {
             match key.as_str() {
@@ -69,6 +70,15 @@ impl WebService {
                     }
                     next_default_engine_id = Some(engine_id);
                 }
+                "openTarget" => {
+                    let Some(target) = val.as_str().filter(|t| index::is_supported_open_target(t))
+                    else {
+                        return Err(ApiError::invalid_request(
+                            "openTarget must be 'current_workspace' or 'browser_window'.",
+                        ));
+                    };
+                    next_open_target = Some(target);
+                }
                 _ => {
                     return Err(ApiError::operation_unsupported(
                         "Unsupported web preference key.",
@@ -77,11 +87,16 @@ impl WebService {
             }
         }
 
-        if let Some(engine_id) = next_default_engine_id {
+        if next_default_engine_id.is_some() || next_open_target.is_some() {
             let _mut_guard = self.shared.mutation_lock.lock().unwrap();
             let mut idx = self.index.lock().unwrap();
-            idx.set_default_engine_id(engine_id)
-                .map_err(|_| ApiError::internal("Failed to persist web preferences."))?;
+            let write_error = |_| ApiError::internal("Failed to persist web preferences.");
+            if let Some(engine_id) = next_default_engine_id {
+                idx.set_default_engine_id(engine_id).map_err(write_error)?;
+            }
+            if let Some(target) = next_open_target {
+                idx.set_open_target(target).map_err(write_error)?;
+            }
         }
 
         self.prefs_get()
@@ -126,12 +141,13 @@ impl WebService {
     }
 }
 
-fn prefs_json(default_engine_id: &str) -> Value {
+fn prefs_json(default_engine_id: &str, open_target: &str) -> Value {
     json!({
         "localIndex": true,
         "networkIcons": false,
         "nativeHistory": false,
         "syncIntervalSecs": 60,
         "defaultEngineId": default_engine_id,
+        "openTarget": open_target,
     })
 }

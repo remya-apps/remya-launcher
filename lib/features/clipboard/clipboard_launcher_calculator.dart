@@ -265,8 +265,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
     await _copyCalculatorAnswer(text);
   }
 
-  Future<void> _copyCalculatorAnswer(String text) =>
-      _copyPlainText(text, closeOnPublish: true);
+  Future<void> _copyCalculatorAnswer(String text) => _copyPlainText(text);
 
   void _openCalculatorActions() {
     if (!_calculator.canOpenActions) return;

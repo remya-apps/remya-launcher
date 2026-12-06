@@ -121,9 +121,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     client: widget.client,
     platform: widget.platform,
     onPasted: _finishPaste,
-    onCopied: () {
-      if (mounted) setState(() => _status = 'Copied to the clipboard.');
-    },
+    onCopied: _dismiss,
     onChanged: () async {
       await _refresh();
       _scrollToSelection();
@@ -150,6 +148,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
   late final _web = WebSearchController(
     client: widget.webClient,
     onClose: _dismiss,
+    onCopy: _copyPlainText,
     onSearchFocus: _searchFocus.requestFocus,
     confirmForget: _confirmWebForget,
   );
@@ -769,13 +768,10 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     }
   }
 
-  Future<void> _copyPlainText(
-    String text, {
-    bool closeOnPublish = false,
-  }) async {
+  // Copying is a terminal action: close once the resident service owns the text.
+  Future<void> _copyPlainText(String text) async {
     if (text.isEmpty) return;
-    final published = await _writePlainText(text);
-    if (published && closeOnPublish) {
+    if (await _writePlainText(text)) {
       await _dismiss();
       return;
     }

@@ -695,5 +695,53 @@ void main() {
       expect(widths, [32, 64]);
       expect(find.text('bitwise · u64'), findsOneWidget);
     });
+
+    testWidgets('bit-width overflow keeps the bit-width bar usable', (
+      tester,
+    ) async {
+      final calcClient = _FakeCalculatorClient((op, fields) async {
+        if (op == 'status') {
+          return _envelope({
+            'programmer': {'bitWidth': 8, 'signed': false, 'overflow': 'error'},
+          });
+        }
+        if (op != 'preview') return _envelope({'entries': const []});
+        return _envelope({
+          'status': 'invalid',
+          'diagnostics': [
+            {
+              'code': 'numeric_overflow',
+              'severity': 'error',
+              'parameters': {
+                'bitWidth': 8,
+                'signed': false,
+                'value': '4660',
+                'min': '0',
+                'max': '255',
+              },
+            },
+          ],
+        }, revision: fields['revision'] as int?);
+      });
+
+      await tester.pumpWidget(
+        buildApp(
+          calcClient: calcClient,
+          clipClient: StubClipboardClient(),
+          platform: FakeClipboardPlatform(),
+        ),
+      );
+      await tester.enterText(find.byType(TextFormField), '=0x1234');
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.text("Doesn't fit in u8 (0–255)"), findsOneWidget);
+      await tester.tap(find.text('u16'));
+      await tester.pumpAndSettle();
+
+      final saved = calcClient.calls.where((c) => c.$1 == 'preferencesSet');
+      expect(saved.last.$2['key'], 'programmer');
+      expect((saved.last.$2['value'] as Map)['bitWidth'], 16);
+    });
   });
 }

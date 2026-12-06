@@ -16,12 +16,14 @@ class WebSearchController extends ChangeNotifier {
   WebSearchController({
     required this.client,
     required this.onClose,
+    required this.onCopy,
     required this.onSearchFocus,
     required this.confirmForget,
   });
 
   final WebClient? client;
   final Future<void> Function() onClose;
+  final Future<void> Function(String text) onCopy;
   final VoidCallback onSearchFocus;
   final Future<bool> Function(WebChoice choice, bool site) confirmForget;
   final menuFocus = FocusNode();
@@ -323,8 +325,7 @@ class WebSearchController extends ChangeNotifier {
         final text = action == 'copy.url'
             ? choice.url
             : markdownLink(choice.title, choice.url);
-        await Clipboard.setData(ClipboardData(text: text));
-        status = action == 'copy.url' ? 'Copied URL.' : 'Copied Markdown link.';
+        await onCopy(text);
         return;
       }
 

@@ -76,6 +76,11 @@ class CalculatorResults extends StatelessWidget {
               }
             },
           ),
+        // A bit-width overflow must not hide the control that fixes it.
+        if (showError &&
+            controller.errorDiagnostics.firstOrNull?.parameters['bitWidth'] !=
+                null)
+          _ProgrammerBar(controller: controller),
         if (!showError &&
             candidate != null &&
             candidate.kind != 'catalog_search') ...[

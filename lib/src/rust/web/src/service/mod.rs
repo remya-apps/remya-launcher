@@ -6,6 +6,7 @@ mod profiles;
 mod protocol;
 mod scanner;
 mod state;
+mod workspace;
 
 use std::collections::{HashMap, HashSet};
 use std::io::{self, BufReader, Read, Write};

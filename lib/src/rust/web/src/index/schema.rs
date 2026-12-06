@@ -1,6 +1,6 @@
 use rusqlite::{Transaction, params};
 
-const SCHEMA_VERSION: i64 = 4;
+const SCHEMA_VERSION: i64 = 5;
 
 pub(super) fn init_schema(tx: &Transaction<'_>) -> rusqlite::Result<()> {
     let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -29,6 +29,21 @@ pub(super) fn init_schema(tx: &Transaction<'_>) -> rusqlite::Result<()> {
         )?
     {
         tx.execute("ALTER TABLE launcher_opens ADD COLUMN query TEXT NOT NULL DEFAULT ''", [])?;
+    }
+
+    if (1..=4).contains(&version)
+        && tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'web_preferences')
+                AND NOT EXISTS(SELECT 1 FROM pragma_table_info('web_preferences') WHERE name = 'open_target')",
+            [],
+            |row| row.get::<_, bool>(0),
+        )?
+    {
+        tx.execute(
+            "ALTER TABLE web_preferences ADD COLUMN open_target TEXT NOT NULL DEFAULT 'current_workspace'
+               CHECK(open_target IN ('current_workspace', 'browser_window'))",
+            [],
+        )?;
     }
 
     tx.execute_batch(
@@ -155,7 +170,9 @@ pub(super) fn init_schema(tx: &Transaction<'_>) -> rusqlite::Result<()> {
 
          CREATE TABLE IF NOT EXISTS web_preferences (
            id INTEGER PRIMARY KEY CHECK(id = 1),
-           default_engine_id TEXT NOT NULL CHECK(default_engine_id IN ('duckduckgo', 'google'))
+           default_engine_id TEXT NOT NULL CHECK(default_engine_id IN ('duckduckgo', 'google')),
+           open_target TEXT NOT NULL DEFAULT 'current_workspace'
+             CHECK(open_target IN ('current_workspace', 'browser_window'))
          );",
     )?;
 

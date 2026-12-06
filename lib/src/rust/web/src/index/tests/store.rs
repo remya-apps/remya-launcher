@@ -572,7 +572,7 @@ fn migration_v3_preserves_opens_and_new_queries_are_normalized_and_utf8_bounded(
         .conn
         .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
         .unwrap();
-    assert_eq!(version, 4);
+    assert_eq!(version, 5);
 
     let target = Url::parse("https://sample.example/").unwrap();
     idx.record_open_at(
@@ -592,4 +592,47 @@ fn migration_v3_preserves_opens_and_new_queries_are_normalized_and_utf8_bounded(
         )
         .unwrap();
     assert_eq!(stored, format!("example {}", "界".repeat(82)));
+}
+
+#[test]
+fn migration_v4_adds_open_target_and_keeps_default_engine() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("index.sqlite");
+    {
+        let legacy = Connection::open(&path).unwrap();
+        legacy
+            .execute_batch(
+                "CREATE TABLE web_preferences (
+                   id INTEGER PRIMARY KEY CHECK(id = 1),
+                   default_engine_id TEXT NOT NULL CHECK(default_engine_id IN ('duckduckgo', 'google'))
+                 );
+                 INSERT INTO web_preferences VALUES (1, 'google');
+                 PRAGMA user_version = 4;",
+            )
+            .unwrap();
+    }
+
+    let mut idx = Index::open(&path).unwrap();
+    assert_eq!(idx.default_engine_id().unwrap(), "google");
+    assert_eq!(idx.open_target().unwrap(), "current_workspace");
+
+    idx.set_open_target("browser_window").unwrap();
+    assert_eq!(idx.open_target().unwrap(), "browser_window");
+    assert_eq!(idx.default_engine_id().unwrap(), "google");
+    assert!(idx.set_open_target("elsewhere").is_err());
+    assert!(
+        idx.conn
+            .execute("UPDATE web_preferences SET open_target = 'elsewhere'", [])
+            .is_err()
+    );
+}
+
+#[test]
+fn open_target_defaults_and_persists_without_engine_row() {
+    let dir = tempdir().unwrap();
+    let mut idx = Index::open(&dir.path().join("index.sqlite")).unwrap();
+    assert_eq!(idx.open_target().unwrap(), "current_workspace");
+    idx.set_open_target("browser_window").unwrap();
+    assert_eq!(idx.open_target().unwrap(), "browser_window");
+    assert_eq!(idx.default_engine_id().unwrap(), "duckduckgo");
 }

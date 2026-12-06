@@ -169,6 +169,31 @@ void main() {
     },
   );
 
+  testWidgets('Copy URL publishes through the service and closes', (
+    tester,
+  ) async {
+    final web = _Web();
+    final clipboard = StubClipboardClient();
+    final platform = FakeClipboardPlatform();
+    await tester.binding.setSurfaceSize(const Size(900, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      RemyaLauncherApp(
+        webClient: web,
+        clipboardClient: clipboard,
+        clipboardPlatform: platform,
+      ),
+    );
+    await tester.pump();
+    await _type(tester, '?');
+    await _type(tester, 'docs');
+    expect(find.text('Launcher documentation'), findsOneWidget);
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.keyC);
+    await tester.pumpAndSettle();
+    expect(clipboard.publishedTexts, ['https://docs.example.org/launcher']);
+    expect(platform.closeCalls, 1);
+  });
+
   testWidgets(
     'Engine keyword enters Web, Tab cycles, Backspace removes token',
     (tester) async {

@@ -277,7 +277,6 @@ class LauncherActionsMenu extends StatelessWidget {
     return Material(
       color: colors.surfaceContainerHigh,
       borderRadius: .circular(24),
-      elevation: 8,
       child: Padding(
         padding: const .all(8),
         child: Column(

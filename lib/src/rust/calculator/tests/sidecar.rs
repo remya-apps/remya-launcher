@@ -176,6 +176,15 @@ fn protocol_bounds_stale_frames_and_shutdown() {
     assert_eq!(catalog["catalogEntries"][0]["canonicalSymbol"], "c");
     let bounded = sidecar.ok(preview(10, "1e-2147483648 kg to g"));
     assert_eq!(bounded["diagnostics"][0]["code"], "numeric_overflow");
+    let radix = sidecar.ok(json!({"op":"preview","scope":"all","query":"0x1234","revision":11}));
+    assert_eq!(radix["status"], "ready");
+    assert!(
+        radix["candidates"][0]["formats"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|format| format["copyText"] == "4660")
+    );
 
     sidecar.ok(json!({"op":"shutdown"}));
     assert!(sidecar.child.wait().unwrap().success());

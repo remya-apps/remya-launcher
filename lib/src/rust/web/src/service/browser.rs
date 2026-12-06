@@ -13,6 +13,7 @@ use gio::prelude::*;
 use crate::browsers::{Family, Profile};
 
 use super::protocol::ApiError;
+use super::workspace::{Placement, place};
 
 #[derive(Clone, Copy)]
 pub(super) struct BrowserDef {
@@ -227,6 +228,7 @@ pub(super) fn dispatch_default_browser(
     url: &url::Url,
     explicit_profile: Option<&Profile>,
     is_private: bool,
+    here: bool,
 ) -> Result<(), ApiError> {
     let default_info = default_uri_handler(url.scheme())
         .or_else(|| default_uri_handler("https"))
@@ -251,12 +253,27 @@ pub(super) fn dispatch_default_browser(
                 "Requested profile does not belong to the default browser.",
             ));
         }
-        return dispatch_allowlisted_browser(handler, url, explicit_profile, is_private);
+        return dispatch_allowlisted_browser(handler, url, explicit_profile, is_private, here);
     }
 
     // Standard non-private, non-profile default open via trusted GIO AppInfo.
     // Always verify non-shell executable before invoking GIO.
     validate_gio_app_non_shell(&default_info, default_id.as_deref())?;
+
+    if here {
+        if let Some(handler) = matched_allowlisted {
+            return dispatch_allowlisted_browser(handler, url, None, false, true);
+        }
+        // Unknown browser: only an existing window on this workspace can be reused.
+        let wm_class = default_info
+            .downcast_ref::<DesktopAppInfo>()
+            .and_then(|info| info.startup_wm_class());
+        place(
+            wm_class.as_deref(),
+            default_id.as_deref().unwrap_or(""),
+            None,
+        );
+    }
 
     let ctx = gio::AppLaunchContext::new();
     default_info
@@ -269,6 +286,7 @@ pub(super) fn dispatch_allowlisted_browser(
     url: &url::Url,
     explicit_profile: Option<&Profile>,
     is_private: bool,
+    here: bool,
 ) -> Result<(), ApiError> {
     if let Some(profile) = explicit_profile {
         if profile.browser_id != handler.def.browser_id {
@@ -289,9 +307,20 @@ pub(super) fn dispatch_allowlisted_browser(
         ));
     }
 
+    // Wrapped entries (Flatpak, Snap, DBus activation) keep the GIO open: their Exec line
+    // cannot be extended reliably.
+    let new_window = here
+        && !is_private
+        && place(
+            handler.desktop_info.startup_wm_class().as_deref(),
+            handler.desktop_id,
+            Some(handler.def.family),
+        ) == Placement::NewWindow
+        && (explicit_profile.is_some() || handler.supports_profile_routing);
+
     // Normal browser open without explicit profile or private mode uses the trusted GIO handler,
     // which safely supports native, Flatpak, Snap, and DBusActivatable desktop entries.
-    if explicit_profile.is_none() && !is_private {
+    if explicit_profile.is_none() && !is_private && !new_window {
         let ctx = gio::AppLaunchContext::new();
         return handler
             .desktop_info
@@ -314,6 +343,9 @@ pub(super) fn dispatch_allowlisted_browser(
         argv.extend(flags.iter().map(|s| (*s).to_owned()));
     }
 
+    if new_window {
+        argv.push("--new-window".to_owned());
+    }
     argv.push(url.as_str().to_owned());
     spawn_detached(&argv)
 }
