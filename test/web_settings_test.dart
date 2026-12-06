@@ -11,12 +11,18 @@ class _WebClient extends WebClient {
   int clears = 0;
   int refreshes = 0;
   String engine = 'duckduckgo';
+  String openTarget = 'current_workspace';
 
   @override
-  Future<String> defaultEngine() async => engine;
+  Future<WebPrefs> prefs() async =>
+      (defaultEngine: engine, openTarget: openTarget);
 
   @override
-  Future<String> setDefaultEngine(String engineId) async => engine = engineId;
+  Future<WebPrefs> setPrefs({String? defaultEngine, String? openTarget}) {
+    engine = defaultEngine ?? engine;
+    this.openTarget = openTarget ?? this.openTarget;
+    return prefs();
+  }
 
   @override
   Future<WebSyncStatus> syncStatus() async {
@@ -102,6 +108,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(client.engine, 'google');
       expect(find.text('Google'), findsOne);
+      await tester.tap(find.text('Current workspace'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Browser window').last);
+      await tester.pumpAndSettle();
+      expect(client.openTarget, 'browser_window');
+      expect(client.engine, 'google');
       final switches = find.byType(Switch);
       expect(tester.widgetList<Switch>(switches).map((w) => w.value), [
         false,

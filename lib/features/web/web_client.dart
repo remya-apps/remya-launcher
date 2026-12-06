@@ -92,15 +92,20 @@ class WebClient {
     });
   }
 
-  Future<String> defaultEngine() =>
-      _call('web.prefs.get', const {}, _defaultEngineId);
+  Future<WebPrefs> prefs() => _call('web.prefs.get', const {}, _prefs);
 
-  Future<String> setDefaultEngine(String engineId) => _call('web.prefs.set', {
-    'values': {'defaultEngineId': engineId},
-  }, _defaultEngineId);
+  Future<WebPrefs> setPrefs({String? defaultEngine, String? openTarget}) =>
+      _call('web.prefs.set', {
+        'values': {
+          'defaultEngineId': ?defaultEngine,
+          'openTarget': ?openTarget,
+        },
+      }, _prefs);
 
-  static String _defaultEngineId(Map<String, dynamic> data) =>
-      data['defaultEngineId'] as String;
+  static WebPrefs _prefs(Map<String, dynamic> data) => (
+    defaultEngine: data['defaultEngineId'] as String,
+    openTarget: data['openTarget'] as String,
+  );
 
   Future<void> clear() async {
     await _request('web.prefs.clear', const {});

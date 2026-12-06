@@ -1341,6 +1341,7 @@ dependencies = [
  "pinyin",
  "quick-xml",
  "remya_launcher_core",
+ "remya_launcher_hyprland",
  "rustix",
  "ruzstd",
  "serde",
@@ -1411,6 +1412,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "remya_launcher_hyprland"
+version = "0.2.0"
+dependencies = [
+ "rustix",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "remya_launcher_web"
 version = "0.2.0"
 dependencies = [
@@ -1418,6 +1428,7 @@ dependencies = [
  "gio",
  "image",
  "remya_launcher_core",
+ "remya_launcher_hyprland",
  "rusqlite",
  "rustix",
  "serde",

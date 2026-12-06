@@ -21,6 +21,13 @@ pub(crate) use favicon::MAX_FAVICON_PNG_BYTES;
 
 pub(super) const MAX_FREQUENT_SITES: usize = 6;
 
+/// Where web pages open; the first value is the default.
+pub const OPEN_TARGETS: [&str; 2] = ["current_workspace", "browser_window"];
+
+pub fn is_supported_open_target(target: &str) -> bool {
+    OPEN_TARGETS.contains(&target)
+}
+
 /// Search parameters against the local launcher web index.
 #[derive(Debug, Clone, Copy)]
 pub struct Search<'a> {

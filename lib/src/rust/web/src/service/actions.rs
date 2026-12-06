@@ -4,7 +4,7 @@ use std::sync::atomic::Ordering;
 use serde_json::{Value, json};
 
 use crate::MAX_QUERY_BYTES;
-use crate::index::{self, Search};
+use crate::index::{self, OPEN_TARGETS, Search};
 
 use super::WebService;
 use super::browser::{
@@ -480,6 +480,13 @@ impl WebService {
 
         // Dispatch according to strict strategy rules (no implicit fallback).
         let installed = detect_installed_browsers();
+        let here = !is_private
+            && self
+                .index
+                .lock()
+                .unwrap()
+                .open_target()
+                .is_ok_and(|t| t == OPEN_TARGETS[0]);
         match action {
             "open.default" | "search" => {
                 if let Some(bid) = params.browser_id.as_deref() {
@@ -490,6 +497,7 @@ impl WebService {
                         &resolved_url,
                         explicit_profile.as_ref(),
                         is_private,
+                        here,
                     )?;
                 } else {
                     dispatch_default_browser(
@@ -497,6 +505,7 @@ impl WebService {
                         &resolved_url,
                         explicit_profile.as_ref(),
                         is_private,
+                        here,
                     )?;
                 }
             }
@@ -515,6 +524,7 @@ impl WebService {
                     &resolved_url,
                     explicit_profile.as_ref(),
                     is_private,
+                    here,
                 )?;
             }
             "open.private" => {
@@ -526,13 +536,14 @@ impl WebService {
                         &resolved_url,
                         explicit_profile.as_ref(),
                         true,
+                        false,
                     )?;
                 } else if let Some(ref prof) = explicit_profile {
                     let handler = find_installed_browser(&installed, &prof.browser_id)
                         .ok_or_else(ApiError::browser_not_installed)?;
-                    dispatch_allowlisted_browser(handler, &resolved_url, Some(prof), true)?;
+                    dispatch_allowlisted_browser(handler, &resolved_url, Some(prof), true, false)?;
                 } else {
-                    dispatch_default_browser(&installed, &resolved_url, None, true)?;
+                    dispatch_default_browser(&installed, &resolved_url, None, true, false)?;
                 }
             }
             _ => return Err(ApiError::operation_unsupported("Unsupported open action.")),

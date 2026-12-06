@@ -64,6 +64,21 @@ fn default_engine_preference_provider_order_and_persistence() {
     assert_eq!(updated["data"]["networkIcons"], false);
     assert_eq!(updated["data"]["nativeHistory"], false);
     assert_eq!(updated["data"]["syncIntervalSecs"], 60);
+    assert_eq!(updated["data"]["openTarget"], "current_workspace");
+
+    let bad_target = sidecar.request(json!({
+        "id": 100,
+        "op": "web.prefs.set",
+        "values": {"openTarget": "elsewhere"}
+    }));
+    assert_eq!(bad_target["error"]["code"], "INVALID_REQUEST");
+    let target = sidecar.request(json!({
+        "id": 101,
+        "op": "web.prefs.set",
+        "values": {"openTarget": "browser_window"}
+    }));
+    assert_eq!(target["data"]["openTarget"], "browser_window");
+    assert_eq!(target["data"]["defaultEngineId"], "google");
 
     assert_eq!(
         search_engine_ids(&mut sidecar, 8, json!({"query": "rust async"})),

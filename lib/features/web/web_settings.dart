@@ -24,7 +24,8 @@ class _WebSettings extends StatefulWidget {
 
 class _WebSettingsState extends State<_WebSettings> {
   WebSyncStatus? _status;
-  String? _error, _defaultEngine;
+  String? _error;
+  WebPrefs? _prefs;
   Timer? _poll;
   bool _busy = false;
 
@@ -65,17 +66,17 @@ class _WebSettingsState extends State<_WebSettings> {
     } on Object {
       error ??= 'Could not load browser profiles.';
     }
-    String? engine = _defaultEngine;
-    if (engine == null && status != null) {
+    var prefs = _prefs;
+    if (prefs == null && status != null) {
       try {
-        engine = await widget.client.defaultEngine();
+        prefs = await widget.client.prefs();
       } on Object {
-        error ??= 'Could not load the default search engine.';
+        error ??= 'Could not load Web preferences.';
       }
     }
     if (!mounted) return;
     setState(() {
-      _defaultEngine = engine;
+      _prefs = prefs;
       _status = status;
       _error = error;
       _busy = false;
@@ -164,7 +165,21 @@ class _WebSettingsState extends State<_WebSettings> {
     );
   }
 
-  Widget _searchSettings() => SettingsGroup(
+  void _setPrefs(String failure, {String? defaultEngine, String? openTarget}) =>
+      unawaited(
+        _update(
+          action: () async {
+            final prefs = await widget.client.setPrefs(
+              defaultEngine: defaultEngine,
+              openTarget: openTarget,
+            );
+            if (mounted) _prefs = prefs;
+          },
+          failure: failure,
+        ),
+      );
+
+  Widget _searchSettings(WebPrefs prefs) => SettingsGroup(
     title: 'Search',
     children: [
       SettingRow(
@@ -176,19 +191,36 @@ class _WebSettingsState extends State<_WebSettings> {
         ),
         control: SettingsChoice<String>(
           label: 'Default search engine',
-          selected: _defaultEngine,
+          selected: prefs.defaultEngine,
           choices: const {'duckduckgo': 'DuckDuckGo', 'google': 'Google'},
           onSelected: _busy
               ? null
-              : (engine) => unawaited(
-                  _update(
-                    action: () async {
-                      final defaultEngine = await widget.client
-                          .setDefaultEngine(engine);
-                      if (mounted) _defaultEngine = defaultEngine;
-                    },
-                    failure: 'Could not change the default search engine.',
-                  ),
+              : (engine) => _setPrefs(
+                  'Could not change the default search engine.',
+                  defaultEngine: engine,
+                ),
+        ),
+      ),
+      SettingRow(
+        id: 'open-target',
+        label: const SettingLabel(
+          'Open web pages in',
+          description:
+              'Current workspace reuses a browser window on it or opens a '
+              'new one there. Browser window follows the browser’s choice.',
+        ),
+        control: SettingsChoice<String>(
+          label: 'Open web pages in',
+          selected: prefs.openTarget,
+          choices: const {
+            'current_workspace': 'Current workspace',
+            'browser_window': 'Browser window',
+          },
+          onSelected: _busy
+              ? null
+              : (target) => _setPrefs(
+                  'Could not change where web pages open.',
+                  openTarget: target,
                 ),
         ),
       ),
@@ -217,8 +249,7 @@ class _WebSettingsState extends State<_WebSettings> {
             ),
           ),
         if (_busy && status == null) const RemyaLoadingBar(),
-        if (_defaultEngine == 'duckduckgo' || _defaultEngine == 'google')
-          _searchSettings(),
+        if (_prefs case final prefs?) _searchSettings(prefs),
         if (status != null) ...[
           SettingsGroup(
             title: 'Browser profiles',
