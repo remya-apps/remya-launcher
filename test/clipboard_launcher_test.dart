@@ -113,7 +113,7 @@ void main() {
       'mode': 'original',
     });
     expect(platform.pasteCalls, 0);
-    expect(find.text('Copied to the clipboard.'), findsOneWidget);
+    expect(platform.closeCalls, 1);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
