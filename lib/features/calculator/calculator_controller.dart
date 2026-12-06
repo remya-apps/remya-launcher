@@ -229,7 +229,16 @@ class CalculatorDiagnostic {
       'ambiguous_timezone' => 'Ambiguous timezone',
       'nonexistent_local_time' => 'Nonexistent local time (DST gap)',
       'ambiguous_local_time' => 'Ambiguous local time (DST fold)',
-      'numeric_overflow' => 'Numeric overflow',
+      'numeric_overflow' => switch ((
+        parameters['bitWidth'],
+        parameters['signed'],
+        parameters['min'],
+        parameters['max'],
+      )) {
+        (final width?, final bool signed, final min?, final max?) =>
+          "Doesn't fit in ${signed ? 'i' : 'u'}$width ($min–$max)",
+        _ => 'Numeric overflow',
+      },
       'resource_limit' => 'Expression exceeds complexity or size limit',
       'interrupted' => 'Calculation interrupted',
       'rate_unavailable' => 'Exchange rate unavailable',

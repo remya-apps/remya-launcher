@@ -102,6 +102,9 @@ pub(crate) fn admits_all(query: &str) -> bool {
     {
         return false;
     }
+    if is_radix_literal(query) {
+        return true;
+    }
     (query.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '(' | '-' | '+'))
         || query.starts_with("sqrt")
         || query.starts_with("pi ")
@@ -111,6 +114,22 @@ pub(crate) fn admits_all(query: &str) -> bool {
                 .split_whitespace()
                 .any(|token| matches!(token, "to" | "in" | "as")))
         && query.chars().any(|c| c.is_ascii_digit())
+}
+
+/// A lone `0x`/`0b`/`0o` literal is an unambiguous programmer query even without an operator.
+fn is_radix_literal(query: &str) -> bool {
+    let Some(prefix) = query.get(..2) else {
+        return false;
+    };
+    let radix = match prefix {
+        "0x" | "0X" => 16,
+        "0b" | "0B" => 2,
+        "0o" | "0O" => 8,
+        _ => return false,
+    };
+    let digits = &query[2..];
+    digits.chars().any(|c| c.is_digit(radix))
+        && digits.chars().all(|c| c == '_' || c.is_digit(radix))
 }
 
 fn fend_input(input: &str) -> (String, String) {
@@ -321,5 +340,15 @@ mod tests {
             preview("1+1", &context, &budget).unwrap_err().code,
             "interrupted"
         );
+    }
+
+    #[test]
+    fn all_scope_admits_lone_radix_literals() {
+        for query in ["0x1234", " 0XfF_00 ", "0b1010", "0o755"] {
+            assert!(admits_all(query), "{query}");
+        }
+        for query in ["0x", "0x_", "0xg1", "0b102", "0o8", "0x1234.png", "12"] {
+            assert!(!admits_all(query), "{query}");
+        }
     }
 }
