@@ -11,6 +11,10 @@
     "reason": "Launcher state binds shared clipboard writing and dismissal to the same window lifecycle. The Chars catalogs (Emoji and Symbols) are cached on the same state.",
     "sha256": "79075c3f41ea1b7bbd425dd8da789d7774389358231ef45551949a71802af60f"
   },
+  "lib/features/files/files_preview.dart": {
+    "reason": "Keeps the private renderers and shared layout for the Files preview in one feature file.",
+    "sha256": "ff44fbfd3863c034d72207b500ecca2d4d53ad044874a802a02fbeb18a57b269"
+  },
   "lib/features/files/files_results.dart": {
     "reason": "File result layout and its private row and content-hit renderers share sizing, selection, and interaction rules.",
     "sha256": "2d1675690d9802dedd6b8974d18ba29de6415adc3f7837d5b9fc5692a60b9aac"

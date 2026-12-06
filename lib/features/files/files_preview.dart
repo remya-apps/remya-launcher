@@ -366,6 +366,7 @@ class _LoadingOrMetadataPreview extends StatelessWidget {
               firstLine: math.max(1, entry.line ?? 1),
               highlightedLine: entry.line,
               showRemainder: false,
+              path: name,
             ),
           )
         else if (isDirectory && hasChildren)
@@ -455,6 +456,7 @@ class _TextPreview extends StatelessWidget {
               firstLine: startLine,
               highlightedLine: selectedLine,
               showRemainder: false,
+              path: name,
             ),
           )
         else

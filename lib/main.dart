@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_client/settings_contract.dart';
+import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
@@ -86,11 +88,13 @@ Future<void> main(List<String> arguments) async {
       selectedExample == null &&
       settingsPage == null;
   final onDemand = !resident && selectedExample == null && settingsPage == null;
-  final theme = SettingsThemeController.service();
+  final core = SettingsClient();
+  final theme = SettingsThemeController.service(client: core);
   await Future.wait([theme.start(), FileIconAssets.ensureLoaded()]);
   runApp(
     RemyaLauncherApp(
       theme: theme,
+      codeHighlighter: RemyaCodeHighlightController.service(core),
       example: selectedExample,
       settingsPage: settingsPage,
       resident: resident,

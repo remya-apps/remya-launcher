@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
+import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import 'features/apps/apps_client.dart';
@@ -28,6 +29,7 @@ class RemyaLauncherApp extends StatelessWidget {
     this.clipboardPlatform = const ClipboardPlatform(),
     this.theme,
     this.settingsClient,
+    this.codeHighlighter,
     this.appsClient,
     this.webClient,
     this.filesClient,
@@ -47,6 +49,9 @@ class RemyaLauncherApp extends StatelessWidget {
 
   /// Remya Core connection for app preferences; null connects on demand.
   final SettingsClient? settingsClient;
+
+  /// Colors code previews with the shared code theme; null keeps them plain.
+  final RemyaCodeHighlightController? codeHighlighter;
   final AppsClient? appsClient;
   final WebClient? webClient;
   final FilesClient? filesClient;
@@ -93,6 +98,13 @@ class RemyaLauncherApp extends StatelessWidget {
             ? _launcherTheme(shared.theme(.dark), shared.seedColor)
             : shared.theme(.dark),
         themeMode: shared.mode,
+        builder: switch (codeHighlighter) {
+          final controller? => (context, child) => RemyaCodeHighlighter(
+            controller: controller,
+            child: child!,
+          ),
+          null => null,
+        },
         home: _home(),
       );
     },
