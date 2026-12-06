@@ -8,6 +8,7 @@ import '../apps/apps_client.dart';
 import '../clipboard/clipboard_client.dart';
 import '../clipboard/clipboard_launcher.dart';
 import '../clipboard/clipboard_platform.dart';
+import '../emoji/emoji_search.dart';
 import '../emoji/emoji_settings.dart';
 import '../files/files_client.dart';
 import '../files/files_preferences.dart';
@@ -42,6 +43,8 @@ class _ResidentLauncherState extends State<ResidentLauncher> {
   _ResidentSession? _session;
   int _generation = 0;
   (LauncherScope, int)? _scopeRequest;
+  // Delay so parsing does not compete with startup and the first open.
+  Timer? _prewarm;
 
   @override
   void initState() {
@@ -52,6 +55,7 @@ class _ResidentLauncherState extends State<ResidentLauncher> {
     _watchStartupMode();
     _window.setMethodCallHandler(_handleRequest);
     unawaited(_window.invokeMethod<String>('readyForRequests'));
+    _prewarm = Timer(const Duration(seconds: 3), EmojiCatalog.prewarm);
   }
 
   void _watchStartupMode() {
@@ -96,6 +100,7 @@ class _ResidentLauncherState extends State<ResidentLauncher> {
 
   @override
   void dispose() {
+    _prewarm?.cancel();
     _window.setMethodCallHandler(null);
     unawaited(_startup?.cancel());
     unawaited(_coreAvailability?.cancel());
