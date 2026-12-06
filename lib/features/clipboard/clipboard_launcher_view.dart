@@ -80,24 +80,10 @@ extension _LauncherView on _ClipboardLauncherState {
                             !_inApps &&
                             !_inWindows &&
                             !_inEmoji,
-                        actionsBodyHeight: _filesMenuEntry != null
-                            ? 390
-                            : _web.menuChoice != null
-                            ? 420
-                            : _apps.menuApp == null
-                            ? 286
-                            : 408,
                         actionsWidth:
                             _web.menuChoice != null || _filesMenuEntry != null
                             ? 344
                             : 300,
-                        actionsEnd:
-                            _inFiles &&
-                                _files.showPreview &&
-                                constraints.maxWidth >= 610 &&
-                                height >= 510
-                            ? 269
-                            : 21,
                         onOverlay: true,
                         compact: compact,
                         search: LauncherSearchField(

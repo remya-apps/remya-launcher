@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
@@ -16,9 +18,7 @@ class LauncherPanel extends StatelessWidget {
     this.onOverlay = false,
     this.compact = false,
     this.actions,
-    this.actionsBodyHeight = 286,
     this.actionsWidth = 300,
-    this.actionsEnd = 21,
     super.key,
   });
 
@@ -33,7 +33,10 @@ class LauncherPanel extends StatelessWidget {
   final bool onOverlay;
   final bool compact;
   final Widget? actions;
-  final double actionsBodyHeight, actionsWidth, actionsEnd;
+  final double actionsWidth;
+
+  /// Panel width while the actions sidebar is open, matching the Files preview.
+  static const actionsPanelWidth = 880.0;
 
   @override
   Widget build(BuildContext context) {
@@ -48,56 +51,45 @@ class LauncherPanel extends StatelessWidget {
       enabledScopes: enabledScopes,
       compact: compact,
     );
-    final contents = Stack(
-      children: [
-        Padding(
-          padding: .all(padding),
-          child: Column(
-            mainAxisSize: .min,
-            crossAxisAlignment: .stretch,
-            spacing: compact ? 5 : 8,
-            children: [
-              search,
-              scopeStrip,
-              Flexible(
-                child: scrollBody
-                    ? SingleChildScrollView(
-                        child: actions == null
-                            ? body
-                            : ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: actionsBodyHeight,
-                                ),
-                                child: body,
-                              ),
-                      )
-                    : body,
+    final results = scrollBody ? SingleChildScrollView(child: body) : body;
+    final contents = Padding(
+      padding: .all(padding),
+      child: Column(
+        mainAxisSize: .min,
+        crossAxisAlignment: .stretch,
+        spacing: compact ? 5 : 8,
+        children: [
+          search,
+          scopeStrip,
+          Flexible(
+            child: switch (actions) {
+              null => results,
+              final actions => Row(
+                crossAxisAlignment: .start,
+                spacing: 8,
+                children: [
+                  Expanded(child: results),
+                  SizedBox(
+                    width: actionsWidth,
+                    child: SingleChildScrollView(child: actions),
+                  ),
+                ],
               ),
-              Divider(height: 1, thickness: 1, color: colors.outlineVariant),
-              footer,
-            ],
+            },
           ),
-        ),
-        if (actions case final actions?)
-          PositionedDirectional(
-            top: 53,
-            start: 21,
-            end: actionsEnd,
-            bottom: 18,
-            child: Align(
-              alignment: AlignmentDirectional.topEnd,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: actionsWidth),
-                child: SingleChildScrollView(child: actions),
-              ),
-            ),
-          ),
-      ],
+          Divider(height: 1, thickness: 1, color: colors.outlineVariant),
+          footer,
+        ],
+      ),
     );
+    final preferredWidth = (scopeStrip.preferredWidth(context) + 2 * padding)
+        .ceilToDouble();
     return SizedBox(
       width:
           width ??
-          (scopeStrip.preferredWidth(context) + 2 * padding).ceilToDouble(),
+          (actions == null
+              ? preferredWidth
+              : max(preferredWidth, actionsPanelWidth)),
       child: onOverlay
           ? DecoratedBox(
               decoration: BoxDecoration(
