@@ -9,7 +9,9 @@ import 'package:remya_launcher/app.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_color.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_platform.dart';
+import 'package:remya_launcher/features/clipboard/clipboard_preview.dart';
 import 'package:remya_launcher/features/files/file_icon_tile.dart';
+import 'package:remya_launcher/features/launcher/launcher_panel.dart';
 
 import 'helpers/launcher_test_helpers.dart';
 
@@ -164,15 +166,20 @@ void main() {
     expect(find.text('Clipboard history cleared.'), findsOneWidget);
   });
 
-  testWidgets('compact overlay leaves space for results and preview', (
+  testWidgets('clipboard uses the shared width and stacks on compact screens', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(246, 380));
+    await tester.binding.setSurfaceSize(const Size(1000, 780));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final clipboard = _TestClipboard([_entry('text', 'text', 'Compact note')]);
     await tester.pumpWidget(
       RemyaLauncherApp(initialScope: .clipboard, clipboardClient: clipboard),
     );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(LauncherPanel)).width, 960);
+    expect(tester.getSize(find.byType(ClipboardPreview)).width, 344);
+
+    await tester.binding.setSurfaceSize(const Size(246, 380));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Paste').hitTestable(), findsOneWidget);
     final note = find.text('Compact note').hitTestable();

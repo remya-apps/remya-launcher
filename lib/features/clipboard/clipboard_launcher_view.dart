@@ -66,11 +66,7 @@ extension _LauncherView on _ClipboardLauncherState {
                         _all,
                       ]),
                       builder: (context, _) => LauncherPanel(
-                        width: _inClipboard
-                            ? 960
-                            : _inFiles && _files.showPreview
-                            ? 880
-                            : null,
+                        wide: _inClipboard || (_inFiles && _files.showPreview),
                         scope: _scope,
                         enabledScopes: _activeScopes.toSet(),
                         onScopeSelected: _setScope,
@@ -80,10 +76,6 @@ extension _LauncherView on _ClipboardLauncherState {
                             !_inApps &&
                             !_inWindows &&
                             !_inEmoji,
-                        actionsWidth:
-                            _web.menuChoice != null || _filesMenuEntry != null
-                            ? 344
-                            : 300,
                         onOverlay: true,
                         compact: compact,
                         search: LauncherSearchField(
@@ -188,6 +180,14 @@ extension _LauncherView on _ClipboardLauncherState {
                             : _inEmoji
                             ? _emojiBody()
                             : _shellBody(),
+                        preview:
+                            _inFiles &&
+                                _files.showPreview &&
+                                _files.groups.any(
+                                  (group) => group.choices.isNotEmpty,
+                                )
+                            ? _filesPreview()
+                            : null,
                         actions: _filesMenuEntry != null
                             ? _filesMenu(_filesMenuEntry!)
                             : _web.menuChoice != null

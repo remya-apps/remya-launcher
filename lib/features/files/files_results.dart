@@ -9,10 +9,6 @@ import 'file_icon_tile.dart';
 import 'files_models.dart';
 
 const _maxScrollHeight = 390.0;
-const _previewWidth = 248.0;
-const _previewGap = 8.0;
-const _previewMinWidth = 550.0;
-const _minPreviewHeight = 280.0;
 
 /// Formats a byte count into a compact human-readable size string.
 String filesSize(int bytes) {
@@ -50,7 +46,7 @@ typedef _ResultBlock = ({
   Widget Function() build,
 });
 
-/// Presentational results and optional preview pane for launcher file search.
+/// Presentational results for launcher file search.
 class FilesResults extends StatefulWidget {
   const FilesResults({
     required this.groups,
@@ -64,7 +60,6 @@ class FilesResults extends StatefulWidget {
     this.loading = false,
     this.diagnostic,
     this.createWritable = true,
-    this.preview,
     this.onRetry,
     this.onDrag,
     this.onActions,
@@ -82,7 +77,6 @@ class FilesResults extends StatefulWidget {
   final bool loading;
   final String? diagnostic;
   final bool createWritable;
-  final Widget? preview;
   final VoidCallback? onRetry;
   final void Function(FileEntry)? onDrag;
   final ValueChanged<FileEntry>? onActions;
@@ -246,9 +240,7 @@ class _FilesResultsState extends State<FilesResults> {
           );
         }
 
-        final maxHeight = constraints.hasBoundedHeight
-            ? math.max(0.0, math.min(_maxScrollHeight, constraints.maxHeight))
-            : _maxScrollHeight;
+        final maxHeight = constraints.constrainHeight(_maxScrollHeight);
         if (maxHeight <= 0) return const SizedBox.shrink();
 
         if (!hasChoices) {
@@ -283,15 +275,9 @@ class _FilesResultsState extends State<FilesResults> {
           );
         }
 
-        final showPreview =
-            widget.preview != null && availableWidth >= _previewMinWidth;
-        final listWidth = showPreview
-            ? math.max(0.0, availableWidth - _previewWidth - _previewGap)
-            : availableWidth;
-
         final blocks = _buildBlocks(
           context,
-          listWidth: listWidth,
+          listWidth: availableWidth,
           diagnostic: hasDiagnostic ? diagnostic : null,
         );
         _blocks = blocks;
@@ -301,14 +287,6 @@ class _FilesResultsState extends State<FilesResults> {
         final contentHeight =
             blocks.fold<double>(0, (sum, block) => sum + block.height) +
             progressHeight;
-        final minPreview = showPreview
-            ? math.min(_minPreviewHeight, maxHeight)
-            : 0.0;
-        final targetHeight = math.min(
-          maxHeight,
-          math.max(contentHeight, minPreview),
-        );
-
         final listView = ListView.builder(
           controller: _scroll,
           padding: .zero,
@@ -318,7 +296,9 @@ class _FilesResultsState extends State<FilesResults> {
         );
 
         return SizedBox(
-          height: targetHeight,
+          height: constraints.constrainHeight(
+            math.min(maxHeight, contentHeight),
+          ),
           child: Column(
             crossAxisAlignment: .stretch,
             children: [
@@ -327,18 +307,7 @@ class _FilesResultsState extends State<FilesResults> {
                   minHeight: 2,
                   semanticsLabel: 'Searching files',
                 ),
-              Expanded(
-                child: showPreview
-                    ? Row(
-                        crossAxisAlignment: .stretch,
-                        spacing: _previewGap,
-                        children: [
-                          Expanded(child: listView),
-                          SizedBox(width: _previewWidth, child: widget.preview),
-                        ],
-                      )
-                    : listView,
-              ),
+              Expanded(child: listView),
             ],
           ),
         );

@@ -247,7 +247,7 @@ class LauncherExampleView extends StatelessWidget {
   );
 
   Widget _files({bool showActions = false}) => LauncherPanel(
-    width: 880,
+    wide: true,
     scope: .files,
     search: const LauncherSearchField(
       scope: .files,
@@ -255,84 +255,95 @@ class LauncherExampleView extends StatelessWidget {
       autofocus: true,
       trailing: RemyaKeyHint(['→'], label: 'complete'),
     ),
-    body: LauncherSplitBody(
-      previewWidth: 248,
-      results: _Sections(
-        children: [
-          const LauncherSectionHeader(
-            '~/proj/remya-bar (sample)',
-            height: 26,
-            trailing: _Meta('4 items', size: 11),
-          ),
-          _fileRow(
-            'docs/',
-            '~/proj/remya-bar/docs',
-            isDirectory: true,
-            match: 'do',
-            action: 'Open',
-          ),
-          _fileRow(
-            'dock-layout.qml',
-            '~/proj/remya-bar/src/bar',
-            isDirectory: false,
-            match: 'do',
-            meta: '6.2 KB · 3 h ago',
-          ),
-          _fileRow(
-            'docker-compose.yml',
-            '~/proj/remya-bar',
-            isDirectory: false,
-            match: 'do',
-            meta: '812 B · last week',
-          ),
-          _fileRow(
-            'file_icon_tile.dart',
-            '~/proj/remya-launcher/lib/features/files',
-            isDirectory: false,
-            meta: '4.8 KB · 1 h ago',
-          ),
-          const LauncherSectionHeader(
-            'ALSO MATCHING (SAMPLE)',
-            height: 26,
-            trailing: _Meta('static preview', size: 11),
-          ),
-          _fileRow(
-            'lib.rs',
-            '~/proj/remya-core/crates/service/src',
-            isDirectory: false,
-            meta: '3.1 KB · yesterday',
-          ),
-          _fileRow(
-            'fuse_attention.py',
-            '~/proj/ml/kernels',
-            isDirectory: false,
-            meta: '1.9 KB · 2 days ago',
-          ),
-          _fileRow(
-            '.editorconfig',
-            '~/proj/remya-bar',
-            isDirectory: false,
-            meta: '268 B · last month',
-          ),
-          _fileRow(
-            'dock-preview.png',
-            '~/Pictures/Screenshots',
-            isDirectory: false,
-            match: 'do',
-            meta: '1.4 MB · today',
-          ),
-        ],
-      ),
-      preview: Opacity(
-        opacity: showActions ? .35 : 1,
-        child: const LauncherFilePreview(
-          title: 'docs',
-          summary: '3 items · modified 2 h ago',
-          path: '~/proj/remya-bar/docs',
-          entries: ['launcher-spec.md', 'keyboard-map.md', 'ai-quota.md'],
+    body: _Sections(
+      children: [
+        const LauncherSectionHeader(
+          '~/proj/remya-bar (sample)',
+          height: 26,
+          trailing: _Meta('4 items', size: 11),
         ),
-      ),
+        _fileRow(
+          'docs/',
+          '~/proj/remya-bar/docs',
+          isDirectory: true,
+          match: 'do',
+          action: 'Open',
+        ),
+        _fileRow(
+          'dock-layout.qml',
+          '~/proj/remya-bar/src/bar',
+          isDirectory: false,
+          match: 'do',
+          meta: '6.2 KB · 3 h ago',
+        ),
+        _fileRow(
+          'docker-compose.yml',
+          '~/proj/remya-bar',
+          isDirectory: false,
+          match: 'do',
+          meta: '812 B · last week',
+        ),
+        _fileRow(
+          'file_icon_tile.dart',
+          '~/proj/remya-launcher/lib/features/files',
+          isDirectory: false,
+          meta: '4.8 KB · 1 h ago',
+        ),
+        const LauncherSectionHeader(
+          'ALSO MATCHING (SAMPLE)',
+          height: 26,
+          trailing: _Meta('static preview', size: 11),
+        ),
+        _fileRow(
+          'lib.rs',
+          '~/proj/remya-core/crates/service/src',
+          isDirectory: false,
+          meta: '3.1 KB · yesterday',
+        ),
+        _fileRow(
+          'fuse_attention.py',
+          '~/proj/ml/kernels',
+          isDirectory: false,
+          meta: '1.9 KB · 2 days ago',
+        ),
+        _fileRow(
+          '.editorconfig',
+          '~/proj/remya-bar',
+          isDirectory: false,
+          meta: '268 B · last month',
+        ),
+        _fileRow(
+          'dock-preview.png',
+          '~/Pictures/Screenshots',
+          isDirectory: false,
+          match: 'do',
+          meta: '1.4 MB · today',
+        ),
+      ],
     ),
+    preview: const LauncherFilePreview(
+      title: 'docs',
+      summary: '3 items · modified 2 h ago',
+      path: '~/proj/remya-bar/docs',
+      entries: ['launcher-spec.md', 'keyboard-map.md', 'ai-quota.md'],
+    ),
+    actions: showActions
+        ? const LauncherActionsMenu(
+            title: 'docs/',
+            actions: [
+              LauncherAction('Open', .openNew, ['↵']),
+              LauncherAction('Open terminal here', .terminal, ['Ctrl', '↵']),
+              LauncherAction('Reveal in file manager', .folder, ['Ctrl', 'O']),
+              LauncherAction('Copy path', .copy, ['Ctrl', 'C']),
+              LauncherAction('Open in editor', .code, ['Ctrl', 'E']),
+              LauncherAction('Pin to launcher', .star, ['Ctrl', 'D']),
+              LauncherAction('Move to trash', .trash, [
+                'Ctrl',
+                'Del',
+              ], destructive: true),
+            ],
+          )
+        : null,
     footer: showActions
         ? const LauncherFooter(
             leading: [
@@ -352,23 +363,6 @@ class LauncherExampleView extends StatelessWidget {
               RemyaKeyHint(['Ctrl', 'Space'], label: 'Preview'),
             ],
           ),
-    actions: showActions
-        ? const LauncherActionsMenu(
-            title: 'docs/',
-            actions: [
-              LauncherAction('Open', .openNew, ['↵']),
-              LauncherAction('Open terminal here', .terminal, ['Ctrl', '↵']),
-              LauncherAction('Reveal in file manager', .folder, ['Ctrl', 'O']),
-              LauncherAction('Copy path', .copy, ['Ctrl', 'C']),
-              LauncherAction('Open in editor', .code, ['Ctrl', 'E']),
-              LauncherAction('Pin to launcher', .star, ['Ctrl', 'D']),
-              LauncherAction('Move to trash', .trash, [
-                'Ctrl',
-                'Del',
-              ], destructive: true),
-            ],
-          )
-        : null,
   );
 
   Widget _web() => LauncherPanel(
@@ -431,7 +425,7 @@ class LauncherExampleView extends StatelessWidget {
   );
 
   Widget _clipboard() => LauncherPanel(
-    width: 960,
+    wide: true,
     scope: .clipboard,
     search: const LauncherSearchField(
       scope: .clipboard,
@@ -440,7 +434,6 @@ class LauncherExampleView extends StatelessWidget {
       trailing: _Meta('31 items'),
     ),
     body: LauncherSplitBody(
-      previewWidth: 320,
       results: _Sections(
         children: [
           const LauncherFilters(

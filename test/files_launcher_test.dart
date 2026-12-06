@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,8 +8,11 @@ import 'package:remya_launcher/features/clipboard/clipboard_launcher.dart';
 import 'helpers/launcher_test_helpers.dart';
 
 import 'package:remya_launcher/features/files/files_client.dart';
+import 'package:remya_launcher/features/files/files_actions_menu.dart';
 import 'package:remya_launcher/features/files/files_preferences.dart';
+import 'package:remya_launcher/features/files/files_preview.dart';
 import 'package:remya_launcher/features/files/files_query.dart';
+import 'package:remya_launcher/features/launcher/launcher_panel.dart';
 
 const _folder = {
   'id': 'folder',
@@ -101,6 +105,13 @@ class _Files extends FilesClient {
         'createPath': '/home/test/Work/new',
         'createDirectoryOnly': true,
       },
+      (_, 'crowded') => {
+        'mode': 'names',
+        'entries': [
+          for (var i = 0; i < 16; i++)
+            {..._file, 'id': 'file-$i', 'name': 'Entry $i'},
+        ],
+      },
       (_, final text) when text.startsWith('~/') || text.startsWith('/') => {
         'mode': 'path',
         'entries': [_file],
@@ -158,6 +169,78 @@ Future<void> _type(WidgetTester tester, String value) async {
 }
 
 void main() {
+  testWidgets('Files preview and menu share the results viewport height', (
+    tester,
+  ) async {
+    await _render(tester, _Files(), FakeClipboardPlatform());
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.digit3);
+    await _type(tester, 'crowded');
+    final panel = find.byType(LauncherPanel);
+    final preview = find.byType(FilesPreview);
+    final actions = find.byType(FilesActionsMenu);
+    final results = find.byType(ListView);
+    ScrollPosition positionOf(Finder scrollView) => tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: scrollView,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Scrollable && widget.axisDirection == .down,
+            ),
+          ),
+        )
+        .position;
+
+    for (final width in [1000.0, 680.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 780));
+      await tester.pumpAndSettle();
+      final expectedPanel = tester.getRect(panel);
+      final expectedPreview = tester.getRect(preview);
+      final expectedResults = tester.getRect(results);
+      expect(expectedPanel.width, width == 1000 ? 960 : 648);
+      expect(expectedPreview.width, width == 1000 ? 344 : 314);
+      expect(expectedPreview.bottom, expectedResults.bottom);
+      expect(expectedResults.height, greaterThan(390));
+
+      await sendCtrlShortcut(tester, LogicalKeyboardKey.keyK);
+      expect(preview, findsNothing);
+      expect(tester.getRect(panel), expectedPanel);
+      final menuScroll = find.ancestor(
+        of: actions,
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(tester.getRect(menuScroll), expectedPreview);
+      expect(tester.getRect(results), expectedResults);
+      final menuOffset = positionOf(menuScroll).pixels;
+      final listOffset = positionOf(results).pixels;
+      final scrollDown = listOffset < positionOf(results).maxScrollExtent;
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: tester.getCenter(results),
+          scrollDelta: Offset(0, scrollDown ? 200 : -200),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(positionOf(results).pixels, isNot(listOffset));
+      expect(positionOf(menuScroll).pixels, menuOffset);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(preview), expectedPreview);
+    }
+
+    await tester.binding.setSurfaceSize(const Size(340, 440));
+    await tester.pumpAndSettle();
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.keyK);
+    expect(tester.getRect(actions).width, tester.getRect(panel).width - 16);
+    final lastAction = find.text('Move to trash…');
+    expect(lastAction.hitTestable(), findsNothing);
+    for (var i = 0; i < 12; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+    }
+    expect(lastAction.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'filter tokens leave exact path whitespace and invalid filters editable',
     () {

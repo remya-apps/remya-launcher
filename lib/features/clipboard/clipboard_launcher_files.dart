@@ -482,15 +482,13 @@ extension _FilesLauncher on _ClipboardLauncherState {
     onActivate: _activateFileChoice,
     onActions: (entry) => unawaited(_openFilesMenu(entry)),
     onDrag: (entry) => unawaited(_beginFileDrag(entry)),
-    // The actions sidebar takes the preview's place while it is open.
-    preview: all || !_files.showPreview || _filesMenuEntry != null
-        ? null
-        : FilesPreview(
-            choice: _files.selected,
-            result: _files.result,
-            data: _files.preview,
-            loading: _files.previewLoading,
-          ),
+  );
+
+  Widget _filesPreview() => FilesPreview(
+    choice: _files.selected,
+    result: _files.result,
+    data: _files.preview,
+    loading: _files.previewLoading,
   );
 
   Future<void> _beginFileDrag(FileEntry entry) async {

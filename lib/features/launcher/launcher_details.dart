@@ -313,13 +313,47 @@ class LauncherActionsMenu extends StatelessWidget {
               if (action.destructive &&
                   (index == 0 || !actions[index - 1].destructive))
                 Divider(height: 6, color: colors.outlineVariant),
-              _ActionRow(action, selected: index == selectedIndex),
+              LauncherActionVisibility(
+                selected: index == selectedIndex,
+                child: _ActionRow(action, selected: index == selectedIndex),
+              ),
             ],
           ],
         ),
       ),
     );
   }
+}
+
+class LauncherActionVisibility extends StatefulWidget {
+  const LauncherActionVisibility({
+    required this.selected,
+    required this.child,
+    super.key,
+  });
+
+  final bool selected;
+  final Widget child;
+
+  @override
+  State<LauncherActionVisibility> createState() =>
+      _LauncherActionVisibilityState();
+}
+
+class _LauncherActionVisibilityState extends State<LauncherActionVisibility> {
+  @override
+  void didUpdateWidget(covariant LauncherActionVisibility oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected || !widget.selected) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.selected) return;
+      Scrollable.ensureVisible(context, alignmentPolicy: .keepVisibleAtStart);
+      Scrollable.ensureVisible(context, alignmentPolicy: .keepVisibleAtEnd);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _ActionRow extends StatelessWidget {

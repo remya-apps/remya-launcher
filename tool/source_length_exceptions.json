@@ -17,7 +17,7 @@
   },
   "lib/features/files/files_results.dart": {
     "reason": "File result layout and its private row and content-hit renderers share sizing, selection, and interaction rules.",
-    "sha256": "2d1675690d9802dedd6b8974d18ba29de6415adc3f7837d5b9fc5692a60b9aac"
+    "sha256": "c20d241ea1a523b6389093e80e4ebe072296c2c2d472415d13e21499d2a99143"
   },
   "lib/src/rust/apps/src/desktop.rs": {
     "reason": "Desktop entry discovery, parsing, and change watching maintain one catalog. This change only shortens the search fields it derives.",

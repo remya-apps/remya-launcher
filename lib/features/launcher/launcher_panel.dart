@@ -11,14 +11,14 @@ class LauncherPanel extends StatelessWidget {
     required this.scope,
     required this.body,
     required this.footer,
-    this.width,
+    this.wide = false,
     this.onScopeSelected,
     this.enabledScopes,
     this.scrollBody = true,
     this.onOverlay = false,
     this.compact = false,
+    this.preview,
     this.actions,
-    this.actionsWidth = 300,
     super.key,
   });
 
@@ -26,17 +26,14 @@ class LauncherPanel extends StatelessWidget {
   final LauncherScope scope;
   final Widget body;
   final LauncherFooter footer;
-  final double? width;
+  final bool wide;
   final ValueChanged<LauncherScope>? onScopeSelected;
   final Set<LauncherScope>? enabledScopes;
   final bool scrollBody;
   final bool onOverlay;
   final bool compact;
+  final Widget? preview;
   final Widget? actions;
-  final double actionsWidth;
-
-  /// Panel width while the actions sidebar is open, matching the Files preview.
-  static const actionsPanelWidth = 880.0;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +49,10 @@ class LauncherPanel extends StatelessWidget {
       compact: compact,
     );
     final results = scrollBody ? SingleChildScrollView(child: body) : body;
+    final menu = actions;
+    final sidebar = menu == null
+        ? preview
+        : SingleChildScrollView(primary: false, child: menu);
     final contents = Padding(
       padding: .all(padding),
       child: Column(
@@ -62,20 +63,13 @@ class LauncherPanel extends StatelessWidget {
           search,
           scopeStrip,
           Flexible(
-            child: switch (actions) {
-              null => results,
-              final actions => Row(
-                crossAxisAlignment: .start,
-                spacing: 8,
-                children: [
-                  Expanded(child: results),
-                  SizedBox(
-                    width: actionsWidth,
-                    child: SingleChildScrollView(child: actions),
+            child: sidebar == null
+                ? results
+                : _LauncherPaneBody(
+                    results: results,
+                    sidebar: sidebar,
+                    stackOnNarrow: menu != null,
                   ),
-                ],
-              ),
-            },
           ),
           Divider(height: 1, thickness: 1, color: colors.outlineVariant),
           footer,
@@ -85,11 +79,9 @@ class LauncherPanel extends StatelessWidget {
     final preferredWidth = (scopeStrip.preferredWidth(context) + 2 * padding)
         .ceilToDouble();
     return SizedBox(
-      width:
-          width ??
-          (actions == null
-              ? preferredWidth
-              : max(preferredWidth, actionsPanelWidth)),
+      width: wide || sidebar != null
+          ? max(preferredWidth, LauncherSplitBody.panelWidth)
+          : preferredWidth,
       child: onOverlay
           ? DecoratedBox(
               decoration: BoxDecoration(
@@ -116,6 +108,46 @@ class LauncherPanel extends StatelessWidget {
             ),
     );
   }
+}
+
+class _LauncherPaneBody extends StatelessWidget {
+  const _LauncherPaneBody({
+    required this.results,
+    required this.sidebar,
+    required this.stackOnNarrow,
+  });
+
+  final Widget results;
+  final Widget sidebar;
+  final bool stackOnNarrow;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final narrow = constraints.maxWidth < LauncherSplitBody.minSplitWidth;
+      if (narrow && !stackOnNarrow) return results;
+
+      // The viewport owns the height of both panes so each can scroll all the
+      // way to the footer, including when actions replace a file preview.
+      return SizedBox(
+        height: constraints.constrainHeight(448),
+        child: narrow
+            ? Column(
+                crossAxisAlignment: .stretch,
+                spacing: LauncherSplitBody.gap,
+                children: [
+                  Expanded(child: results),
+                  Expanded(child: sidebar),
+                ],
+              )
+            : LauncherSplitBody.sideBySide(
+                width: constraints.maxWidth,
+                results: results,
+                sidebar: sidebar,
+              ),
+      );
+    },
+  );
 }
 
 class _ScopeStrip extends StatelessWidget {
@@ -203,32 +235,46 @@ class LauncherSplitBody extends StatelessWidget {
   const LauncherSplitBody({
     required this.results,
     required this.preview,
-    required this.previewWidth,
     super.key,
   });
 
+  static const panelWidth = 960.0;
+  static const gap = 8.0;
+  static const minSplitWidth = 550.0;
+
+  static double sidebarWidthFor(double width) => min(344.0, width - gap - 300);
+
+  static Widget sideBySide({
+    required double width,
+    required Widget results,
+    required Widget sidebar,
+  }) => Row(
+    crossAxisAlignment: .stretch,
+    spacing: gap,
+    children: [
+      Expanded(child: results),
+      SizedBox(width: sidebarWidthFor(width), child: sidebar),
+    ],
+  );
+
   final Widget results;
   final Widget preview;
-  final double previewWidth;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      if (constraints.maxWidth < previewWidth + 330) {
+      if (constraints.maxWidth < minSplitWidth) {
         return Column(
           crossAxisAlignment: .stretch,
-          spacing: 8,
+          spacing: gap,
           children: [results, preview],
         );
       }
       return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: .stretch,
-          spacing: 8,
-          children: [
-            Expanded(child: results),
-            SizedBox(width: previewWidth, child: preview),
-          ],
+        child: sideBySide(
+          width: constraints.maxWidth,
+          results: results,
+          sidebar: preview,
         ),
       );
     },

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../launcher/launcher_details.dart';
+
 class FileMenuItem {
   const FileMenuItem(
     this.label,
@@ -97,10 +99,13 @@ class FilesActionsMenu extends StatelessWidget {
             for (final (i, item) in items.indexed) ...[
               if (item.danger && i > 0 && !items[i - 1].danger)
                 const Divider(height: 1),
-              _FileMenuRow(
-                item,
+              LauncherActionVisibility(
                 selected: selected == i,
-                index: indexes && i < 9 ? i + 1 : null,
+                child: _FileMenuRow(
+                  item,
+                  selected: selected == i,
+                  index: indexes && i < 9 ? i + 1 : null,
+                ),
               ),
             ],
             if (items.isEmpty && !loading)
