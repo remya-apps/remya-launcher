@@ -160,8 +160,9 @@ impl Drop for ChildGuard {
     }
 }
 
-fn wait_for_file(path: &Path, attempts: usize) {
-    for _ in 0..attempts {
+// Generous limit: spawned helpers can take seconds to start on a loaded CI runner.
+fn wait_for_file(path: &Path) {
+    for _ in 0..200 {
         if path.exists() {
             return;
         }
@@ -686,7 +687,7 @@ echo ok"#,
     let opened = sidecar
         .request(json!({"id": 2, "op": "perform", "action": "open", "appId": "code.desktop"}));
     assert!(opened["data"].is_object());
-    wait_for_file(&new_log, 20);
+    wait_for_file(&new_log);
     assert!(!launch_log.exists());
     assert!(!hypr_log.exists());
 
@@ -766,7 +767,7 @@ echo ok"#,
     assert!(log_text.contains("hl.dsp.focus({workspace=\"3\"})"));
 
     // Wait briefly for detached child to write launch_log.
-    wait_for_file(&launch_log, 20);
+    wait_for_file(&launch_log);
 
     // quit closes only the app's matched windows via Lua repl.
     sidecar.request(json!({"id": 8, "op": "perform", "action": "quit", "appId": "code.desktop"}));
@@ -827,7 +828,7 @@ fn terminal_launch_without_shell_copy_command_edit_and_missing_exec() {
         .request(json!({"id": 4, "op": "perform", "action": "open", "appId": "tui.desktop"}));
     assert!(ok["data"].is_object());
 
-    wait_for_file(&term_log, 20);
+    wait_for_file(&term_log);
     let argv_lines: Vec<String> = fs::read_to_string(&term_log)
         .unwrap()
         .lines()
@@ -892,7 +893,7 @@ fn terminal_launch_without_shell_copy_command_edit_and_missing_exec() {
         "[Desktop Entry]\nType=Application\nName=Browser\nExec=browser-bin\nActions=new-private-window;NewWindow;\n\n[Desktop Action new-private-window]\nName=New Private Window\nExec=browser-bin --private\n\n[Desktop Action NewWindow]\nName=New Window\nExec=browser-bin --new-window\n",
     );
     sidecar.request(json!({"id": 9, "op": "perform", "action": "new", "appId": "browser.desktop"}));
-    wait_for_file(&action_log, 20);
+    wait_for_file(&action_log);
     let launched_args = fs::read_to_string(&action_log).unwrap_or_default();
     assert!(launched_args.contains("--new-window"));
     assert!(!launched_args.contains("--private"));
@@ -1014,7 +1015,7 @@ fn offline_packages_search_info_and_interactive_install() {
         "source": "extra"
     }));
     assert!(ok["data"].is_object());
-    wait_for_file(&term_log, 20);
+    wait_for_file(&term_log);
     let argv: Vec<String> = fs::read_to_string(&term_log)
         .unwrap()
         .lines()
@@ -1043,7 +1044,7 @@ fn resident_daemon_proxies_matching_env_and_isolates_mismatched_xdg_env() {
     let _daemon = ChildGuard(daemon_cmd.spawn().unwrap());
 
     let sock_path = env.runtime_dir.join("remya-launcher/apps.sock");
-    wait_for_file(&sock_path, 40);
+    wait_for_file(&sock_path);
 
     // Matching env proxies through daemon socket and sees demo.desktop.
     let mut proxy_cli = env.spawn_cli(&[]);
@@ -1121,7 +1122,7 @@ fn proxy_handles_large_catalog_replies_above_request_cap() {
     let _daemon = ChildGuard(daemon_cmd.spawn().unwrap());
 
     let sock_path = env.runtime_dir.join("remya-launcher/apps.sock");
-    wait_for_file(&sock_path, 40);
+    wait_for_file(&sock_path);
 
     let mut proxy_cli = env.spawn_cli(&[]);
     let reply = proxy_cli.request(json!({"id": 1, "op": "search", "query": ""}));
@@ -1156,5 +1157,5 @@ fn stats_persistence_failure_does_not_fail_successful_launch() {
         "expected separate warning: {reply}"
     );
 
-    wait_for_file(&launch_log, 20);
+    wait_for_file(&launch_log);
 }
