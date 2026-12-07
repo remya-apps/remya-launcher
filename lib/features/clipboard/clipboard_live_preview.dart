@@ -89,14 +89,19 @@ class ClipboardLivePreview extends StatelessWidget {
     final color = clipboardColor(entry.color);
     return switch (entry.kind) {
       .text => RemyaPreviewContent(child: _TextLines(text)),
-      .command => RemyaPreviewContent(child: _TextLines(text, mono: true)),
-      .code => RemyaPreviewContent(child: RemyaPreviewCode(text)),
-      .link => RemyaPreviewContent(
-        child: Text(
-          text,
-          style: remyaPreviewMono(context)
-              .copyWith(color: Theme.of(context).colorScheme.primary),
-        ),
+      .command => RemyaPreviewCode(
+        text,
+        language: 'shell',
+        lineNumbers: false,
+        wrap: true,
+      ),
+      .code => RemyaPreviewCode(text),
+      // Plain Text: the code theme's card and text color, no token colors.
+      .link => RemyaPreviewCode(
+        text,
+        language: 'txt',
+        lineNumbers: false,
+        wrap: true,
       ),
       .image => _ImagePreview(detail, thumbnailOnly: entry.thumbnailOnly),
       .color when color != null => _ColorPreview(

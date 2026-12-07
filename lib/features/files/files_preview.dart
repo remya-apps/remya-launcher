@@ -360,14 +360,12 @@ class _LoadingOrMetadataPreview extends StatelessWidget {
             semanticsLabel: 'Loading preview',
           ),
         if (showSnippet)
-          RemyaPreviewContent(
-            child: RemyaPreviewCode(
-              snippet,
-              firstLine: math.max(1, entry.line ?? 1),
-              highlightedLine: entry.line,
-              showRemainder: false,
-              path: name,
-            ),
+          RemyaPreviewCode(
+            snippet,
+            firstLine: math.max(1, entry.line ?? 1),
+            highlightedLine: entry.line,
+            showRemainder: false,
+            path: name,
           )
         else if (isDirectory && hasChildren)
           _DirectoryEntriesList(
@@ -450,14 +448,12 @@ class _TextPreview extends StatelessWidget {
           subtitle: subtitleParts.join(' · '),
         ),
         if (text.isNotEmpty)
-          RemyaPreviewContent(
-            child: RemyaPreviewCode(
-              text,
-              firstLine: startLine,
-              highlightedLine: selectedLine,
-              showRemainder: false,
-              path: name,
-            ),
+          RemyaPreviewCode(
+            text,
+            firstLine: startLine,
+            highlightedLine: selectedLine,
+            showRemainder: false,
+            path: name,
           )
         else
           RemyaPreviewContent(
