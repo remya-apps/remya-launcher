@@ -233,12 +233,10 @@ class _WebSettingsState extends State<_WebSettings> {
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        const SettingsSurface(
-          child: Text(
-            'Turn on a browser profile to search its recent history and '
-            'bookmarks. Launcher keeps the index on this device and removes '
-            'a profile’s indexed data when you turn it off.',
-          ),
+        const Text(
+          'Turn on a browser profile to search its recent history and '
+          'bookmarks. Launcher keeps the index on this device and removes '
+          'a profile’s indexed data when you turn it off.',
         ),
         if (_error case final error?)
           Padding(

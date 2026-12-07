@@ -437,6 +437,14 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
     return Column(
       crossAxisAlignment: .stretch,
       children: [
+        if (widget.sectionId == FilesPreferences.historyId)
+          const Text(
+            'Files history stays on this computer and lets frequently used '
+            'files and folders rank first, including folders outside the '
+            'search roots. File history and directory history use independent '
+            'providers. External providers are only read unless you change the '
+            'write mode.',
+          ),
         if (_loading) const RemyaLoadingBar(),
         if (_readError case final error?)
           SettingsErrorCard(
@@ -501,14 +509,6 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
   ];
 
   List<Widget> _buildHistory(Map<String, dynamic>? value) => [
-    const SettingsSurface(
-      child: Text(
-        'Files history stays on this computer and lets frequently used files '
-        'and folders rank first, including folders outside the search roots. '
-        'File history and directory history use independent providers. '
-        'External providers are only read unless you change the write mode.',
-      ),
-    ),
     SettingsGroup(
       title: 'Privacy and sources',
       children: [
@@ -568,17 +568,7 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
         ),
       ],
     ),
-    if (_statusError case final error?)
-      Padding(
-        padding: const .only(top: 20),
-        child: SettingsErrorCard(
-          message: 'Could not check Files history status.\n$error',
-          onRetry: _statusBusy || value == null
-              ? null
-              : () => _loadHistoryStatus(),
-        ),
-      ),
-    SettingsGroup(
+    SettingsSection(
       title: 'Provider status',
       trailing: TextButton.icon(
         onPressed: _statusBusy || value == null
@@ -588,17 +578,29 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
         label: Text(_statusBusy ? 'Refreshing…' : 'Refresh'),
       ),
       children: [
-        _statusRow(
-          context,
-          'file-history-status',
-          'File history status',
-          _historyStatus?.file,
-        ),
-        _statusRow(
-          context,
-          'directory-history-status',
-          'Directory history status',
-          _historyStatus?.directory,
+        if (_statusError case final error?)
+          SettingsErrorCard(
+            message: 'Could not check Files history status.\n$error',
+            onRetry: _statusBusy || value == null
+                ? null
+                : () => _loadHistoryStatus(),
+          ),
+        SettingsSurface(
+          padding: .zero,
+          child: settingsRows([
+            _statusRow(
+              context,
+              'file-history-status',
+              'File history status',
+              _historyStatus?.file,
+            ),
+            _statusRow(
+              context,
+              'directory-history-status',
+              'Directory history status',
+              _historyStatus?.directory,
+            ),
+          ]),
         ),
       ],
     ),
@@ -615,29 +617,29 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
         ),
       ],
     ),
-    if (_clearError case final error?)
-      Padding(
-        padding: const .only(top: 20),
-        child: SettingsErrorCard(
-          message: 'Could not clear Launcher files history.\n$error',
-          actionLabel: null,
-        ),
-      ),
-    SettingsGroup(
+    SettingsSection(
       title: 'Local history',
       children: [
-        SettingRow(
-          id: 'clear-launcher-history',
-          label: const SettingLabel(
-            'Clear Launcher history',
-            description:
-                'Remove Launcher’s saved recent files and folders. System '
-                'recent files and external providers are not changed.',
+        if (_clearError case final error?)
+          SettingsErrorCard(
+            message: 'Could not clear Launcher files history.\n$error',
+            actionLabel: null,
           ),
-          control: SettingsButton(
-            variant: .destructive,
-            onPressed: _clearBusy ? null : _clearHistory,
-            label: 'Clear history',
+        SettingsSurface(
+          padding: .zero,
+          child: SettingRow(
+            id: 'clear-launcher-history',
+            label: const SettingLabel(
+              'Clear Launcher history',
+              description:
+                  'Remove Launcher’s saved recent files and folders. System '
+                  'recent files and external providers are not changed.',
+            ),
+            control: SettingsButton(
+              variant: .destructive,
+              onPressed: _clearBusy ? null : _clearHistory,
+              label: 'Clear history',
+            ),
           ),
         ),
       ],

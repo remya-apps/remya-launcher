@@ -112,21 +112,24 @@ class _StartupSettingsState extends State<_StartupSettings> {
           message: message,
           onRetry: _resident == null ? _retry : null,
         ),
-      SettingRow(
-        id: residentStartupKey,
-        label: const SettingLabel(
-          'Startup mode',
-          description:
-              'On demand exits when closed. Fast startup keeps Launcher '
-              'in memory and preloads it at sign-in.',
-        ),
-        control: SettingsSegmentedButton<bool>(
-          segments: const [
-            SettingsSegment(false, 'On demand'),
-            SettingsSegment(true, 'Fast startup'),
-          ],
-          selected: _resident,
-          onSelected: _resident == null || _saving ? null : _save,
+      SettingsSurface(
+        padding: .zero,
+        child: SettingRow(
+          id: residentStartupKey,
+          label: const SettingLabel(
+            'Startup mode',
+            description:
+                'On demand exits when closed. Fast startup keeps Launcher '
+                'in memory and preloads it at sign-in.',
+          ),
+          control: SettingsSegmentedButton<bool>(
+            segments: const [
+              SettingsSegment(false, 'On demand'),
+              SettingsSegment(true, 'Fast startup'),
+            ],
+            selected: _resident,
+            onSelected: _resident == null || _saving ? null : _save,
+          ),
         ),
       ),
     ],
