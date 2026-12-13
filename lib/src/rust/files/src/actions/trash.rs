@@ -1,5 +1,5 @@
-use crate::preview::{checked_file, fd_path, version};
 use gio::prelude::*;
+use remya_preview::{checked_file, fd_path, version};
 use rustix::fs::{AtFlags, Mode, OFlags, RenameFlags, openat, renameat_with, unlinkat};
 use std::ffi::OsString;
 use std::fs::{self, File, Metadata};

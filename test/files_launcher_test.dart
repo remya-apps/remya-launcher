@@ -13,6 +13,7 @@ import 'package:remya_launcher/features/files/files_preferences.dart';
 import 'package:remya_launcher/features/files/files_preview.dart';
 import 'package:remya_launcher/features/files/files_query.dart';
 import 'package:remya_launcher/features/launcher/launcher_panel.dart';
+import 'package:remya_ui/preview_ui.dart';
 
 const _folder = {
   'id': 'folder',
@@ -196,6 +197,7 @@ void main() {
       final expectedPanel = tester.getRect(panel);
       final expectedPreview = tester.getRect(preview);
       final expectedResults = tester.getRect(results);
+      expect(tester.getRect(find.byType(RemyaFilePreview)), expectedPreview);
       expect(expectedPanel.width, width == 1000 ? 960 : 648);
       expect(expectedPreview.width, width == 1000 ? 344 : 314);
       expect(expectedPreview.bottom, expectedResults.bottom);
@@ -229,6 +231,7 @@ void main() {
 
     await tester.binding.setSurfaceSize(const Size(340, 440));
     await tester.pumpAndSettle();
+    expect(find.byType(RemyaFilePreview), findsNothing);
     await sendCtrlShortcut(tester, LogicalKeyboardKey.keyK);
     expect(tester.getRect(actions).width, tester.getRect(panel).width - 16);
     final lastAction = find.text('Move to trash…');

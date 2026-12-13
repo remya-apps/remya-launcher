@@ -1,4 +1,7 @@
-use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use base64::{
+    Engine,
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
+};
 use serde_json::{Value, json};
 use std::ffi::OsString;
 use std::fs;
@@ -74,6 +77,50 @@ fn path_and_content_search_report_pin_state() {
     send(home, json!({"op":"history.unpin","entryId":id}));
     let result = request(home, json!({"query":"rg needle"}));
     assert!(result["entries"][0].get("pinned").is_none());
+}
+
+#[test]
+fn preview_keeps_search_line_controls_and_decodes_webp() {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
+    let text = home.join("report.txt");
+    fs::write(&text, format!("{}needle\n", "line\n".repeat(9))).unwrap();
+    let result = request(home, json!({"query":"rg needle"}));
+    let hit = &result["entries"][0];
+    let mut preview = json!({
+        "op":"preview", "entryId": hit["id"], "version": hit["version"], "line": hit["line"]
+    });
+    let selected = send(home, preview.clone());
+    assert_eq!(selected["kind"], "text");
+    assert_eq!(selected["startLine"], 7);
+    assert_eq!(selected["selectedLine"], 10);
+    assert_eq!(selected["version"], hit["version"]);
+    preview["preferences"]["files-preview"]["show_preview"] = json!(false);
+    assert_eq!(send(home, preview.clone())["kind"], "metadata");
+    preview["preferences"]["files-preview"] = json!({"text_max_bytes":1});
+    assert_eq!(send(home, preview.clone())["kind"], "metadata");
+    fs::write(&text, "changed").unwrap();
+    assert_eq!(
+        replies(home, preview)[0]["error"],
+        "File changed. Refresh and try again."
+    );
+
+    let image = home.join("image.webp");
+    let webp = STANDARD
+        .decode("UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAEAAgA0JaACdLoB+AADsAD+8MQL/yC5YXXI1/8gP+QH/ID/+PIAAAA=")
+        .unwrap();
+    fs::write(&image, webp).unwrap();
+    let preview = send(
+        home,
+        json!({"op":"preview", "entryId": URL_SAFE_NO_PAD.encode(image.as_os_str().as_encoded_bytes())}),
+    );
+    assert_eq!(preview["kind"], "image", "{preview}");
+    assert_eq!(preview["width"], 2);
+    assert_eq!(preview["height"], 1);
+    let png = STANDARD
+        .decode(preview["imageBase64"].as_str().unwrap())
+        .unwrap();
+    assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
 }
 
 #[test]

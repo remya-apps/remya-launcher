@@ -1,6 +1,7 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_file_icons/remya_file_icons.dart';
+import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../clipboard/clipboard_examples.dart';
@@ -321,11 +322,19 @@ class LauncherExampleView extends StatelessWidget {
         ),
       ],
     ),
-    preview: const LauncherFilePreview(
-      title: 'docs',
-      summary: '3 items · modified 2 h ago',
+    preview: const RemyaFilePreview(
+      name: 'docs',
       path: '~/proj/remya-bar/docs',
-      entries: ['launcher-spec.md', 'keyboard-map.md', 'ai-quota.md'],
+      isDirectory: true,
+      iconBuilder: FileIconTile.new,
+      data: {
+        'kind': 'directory',
+        'children': [
+          {'name': 'launcher-spec.md'},
+          {'name': 'keyboard-map.md'},
+          {'name': 'ai-quota.md'},
+        ],
+      },
     ),
     actions: showActions
         ? const LauncherActionsMenu(
@@ -433,7 +442,7 @@ class LauncherExampleView extends StatelessWidget {
       autofocus: true,
       trailing: _Meta('31 items'),
     ),
-    body: LauncherSplitBody(
+    body: RemyaSplitBody(
       results: _Sections(
         children: [
           const LauncherFilters(

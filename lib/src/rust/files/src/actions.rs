@@ -17,8 +17,8 @@ use serde_json::{Value, json};
 mod trash;
 
 use crate::model::path_id;
-pub use crate::preview::version;
-use crate::preview::{checked_file, fd_path};
+pub use remya_preview::version;
+use remya_preview::{checked_file, fd_path};
 
 type Outcome = Result<Value, String>;
 

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import 'launcher_controls.dart';
@@ -80,7 +81,7 @@ class LauncherPanel extends StatelessWidget {
         .ceilToDouble();
     return SizedBox(
       width: wide || sidebar != null
-          ? max(preferredWidth, LauncherSplitBody.panelWidth)
+          ? max(preferredWidth, RemyaSplitBody.panelWidth)
           : preferredWidth,
       child: onOverlay
           ? DecoratedBox(
@@ -124,7 +125,7 @@ class _LauncherPaneBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final narrow = constraints.maxWidth < LauncherSplitBody.minSplitWidth;
+      final narrow = constraints.maxWidth < RemyaSplitBody.minSplitWidth;
       if (narrow && !stackOnNarrow) return results;
 
       // The viewport owns the height of both panes so each can scroll all the
@@ -134,13 +135,13 @@ class _LauncherPaneBody extends StatelessWidget {
         child: narrow
             ? Column(
                 crossAxisAlignment: .stretch,
-                spacing: LauncherSplitBody.gap,
+                spacing: RemyaSplitBody.gap,
                 children: [
                   Expanded(child: results),
                   Expanded(child: sidebar),
                 ],
               )
-            : LauncherSplitBody.sideBySide(
+            : RemyaSplitBody.sideBySide(
                 width: constraints.maxWidth,
                 results: results,
                 sidebar: sidebar,
@@ -228,55 +229,5 @@ class LauncherFooter extends StatelessWidget {
                 Wrap(spacing: 16, runSpacing: 6, children: trailing),
             ],
           ),
-  );
-}
-
-class LauncherSplitBody extends StatelessWidget {
-  const LauncherSplitBody({
-    required this.results,
-    required this.preview,
-    super.key,
-  });
-
-  static const panelWidth = 960.0;
-  static const gap = 8.0;
-  static const minSplitWidth = 550.0;
-
-  static double sidebarWidthFor(double width) => min(344.0, width - gap - 300);
-
-  static Widget sideBySide({
-    required double width,
-    required Widget results,
-    required Widget sidebar,
-  }) => Row(
-    crossAxisAlignment: .stretch,
-    spacing: gap,
-    children: [
-      Expanded(child: results),
-      SizedBox(width: sidebarWidthFor(width), child: sidebar),
-    ],
-  );
-
-  final Widget results;
-  final Widget preview;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      if (constraints.maxWidth < minSplitWidth) {
-        return Column(
-          crossAxisAlignment: .stretch,
-          spacing: gap,
-          children: [results, preview],
-        );
-      }
-      return IntrinsicHeight(
-        child: sideBySide(
-          width: constraints.maxWidth,
-          results: results,
-          sidebar: preview,
-        ),
-      );
-    },
   );
 }

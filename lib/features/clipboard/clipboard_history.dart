@@ -7,7 +7,6 @@ import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
-import '../launcher/launcher_panel.dart';
 import '../launcher/launcher_results.dart';
 import 'clipboard_client.dart';
 import 'clipboard_color.dart';
@@ -90,7 +89,7 @@ class ClipboardHistory extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= LauncherSplitBody.minSplitWidth;
+        final wide = constraints.maxWidth >= RemyaSplitBody.minSplitWidth;
         final rowsHeight = rows.fold(
           36.0,
           (height, row) => height + row.height,
@@ -98,14 +97,14 @@ class ClipboardHistory extends StatelessWidget {
         return SizedBox(
           height: wide ? math.min(math.max(300.0, rowsHeight), 595.0) : 595,
           child: wide
-              ? LauncherSplitBody.sideBySide(
+              ? RemyaSplitBody.sideBySide(
                   width: constraints.maxWidth,
                   results: list,
                   sidebar: preview,
                 )
               : Column(
                   crossAxisAlignment: .stretch,
-                  spacing: LauncherSplitBody.gap,
+                  spacing: RemyaSplitBody.gap,
                   children: [
                     Expanded(flex: 3, child: list),
                     Expanded(flex: 2, child: preview),

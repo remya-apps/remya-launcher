@@ -1,11 +1,11 @@
 mod actions;
 mod history;
 mod model;
-mod preview;
 mod query;
 mod search;
 
 use model::{Policy, decode_id};
+use remya_preview::PreviewOptions;
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::fs::File;
@@ -52,7 +52,25 @@ fn service(
         decode_id(request["entryId"].as_str().ok_or("Select a file first.")?)?
     };
     match op {
-        "preview" => preview::read(&path, request, |p| policy.allowed(p)),
+        "preview" => {
+            let settings = &prefs["files-preview"];
+            let defaults = PreviewOptions::default();
+            let options = PreviewOptions {
+                show_preview: settings["show_preview"] != false,
+                show_hidden: prefs["files-search"]["show_hidden"]
+                    .as_bool()
+                    .unwrap_or(false),
+                text_max_bytes: settings["text_max_bytes"]
+                    .as_u64()
+                    .unwrap_or(defaults.text_max_bytes),
+                image_max_bytes: settings["image_max_bytes"]
+                    .as_u64()
+                    .unwrap_or(defaults.image_max_bytes),
+                version: request["version"].as_str(),
+                line: request["line"].as_u64(),
+            };
+            remya_preview::read(&path, &options, |p| policy.allowed(p))
+        }
         "action" => {
             let opening = matches!(action, "open" | "openWith" | "editor");
             let operation = request["operationId"].as_str().unwrap_or_default();
@@ -94,7 +112,7 @@ fn main() -> io::Result<()> {
         .nth(1)
         .is_some_and(|s| s == "--preview-image")
     {
-        remya_preview::image_worker(256);
+        remya_preview::image_worker(remya_preview::THUMBNAIL_EDGE);
     }
     // A GIO-launched desktop application can inherit fd 0 and 1 and print arbitrary text.
     let input = File::from(rustix::io::fcntl_dupfd_cloexec(io::stdin(), 3)?);

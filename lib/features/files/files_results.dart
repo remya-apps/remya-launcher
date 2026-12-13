@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_file_icons/remya_file_icons.dart';
+import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
@@ -9,36 +10,6 @@ import '../launcher/launcher_results.dart';
 import 'files_models.dart';
 
 const _maxScrollHeight = 390.0;
-
-/// Formats a byte count into a compact human-readable size string.
-String filesSize(int bytes) {
-  if (bytes < 0) return '0 B';
-  if (bytes < 1024) return '$bytes B';
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  var value = bytes / 1024;
-  var unitIndex = 0;
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex++;
-  }
-  return '${value.toStringAsFixed(1)} ${units[unitIndex]}';
-}
-
-/// Formats a Unix timestamp in seconds into a concise relative modification time.
-String filesModified(int unixSeconds) {
-  if (unixSeconds <= 0 || unixSeconds > 8640000000000) return '';
-  final time = DateTime.fromMillisecondsSinceEpoch(unixSeconds * 1000);
-  final elapsed = DateTime.now().difference(time);
-  if (elapsed.isNegative || elapsed.inMinutes < 1) return 'just now';
-  if (elapsed.inMinutes < 60) return '${elapsed.inMinutes} min ago';
-  if (elapsed.inHours < 24) return '${elapsed.inHours} h ago';
-  if (elapsed.inDays < 2) return 'yesterday';
-  if (elapsed.inDays < 7) return '${elapsed.inDays} days ago';
-  if (elapsed.inDays < 14) return 'last week';
-  final month = time.month.toString().padLeft(2, '0');
-  final day = time.day.toString().padLeft(2, '0');
-  return '${time.year}-$month-$day';
-}
 
 typedef _ResultBlock = ({
   double height,
