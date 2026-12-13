@@ -11,7 +11,8 @@ dependencies:
     sdk: flutter
   emoji_picker_i18n: 1.1.0
   flutter_svg: ^2.3.2
-  material_color_utilities: ^0.13.0
+  remya_file_icons:
+    path: ../remya-core/packages/remya_file_icons
   remya_client:
     path: ../remya-core/packages/remya_client
   remya_ui:
@@ -32,8 +33,3 @@ flutter:
     - assets/icons/
     - assets/preview/
     - assets/licenses/
-    - assets/material_icon_theme/manifest.json
-    - assets/material_icon_theme/seeds.json
-    - assets/material_icon_theme/metadata.json
-    - assets/material_icon_theme/LICENSE
-    - assets/material_icon_theme/icons/

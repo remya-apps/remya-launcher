@@ -1,10 +1,10 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../clipboard/clipboard_examples.dart';
 import '../clipboard/clipboard_preview.dart';
-import '../files/file_icon_tile.dart';
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
 import '../launcher/launcher_filters.dart';
@@ -285,7 +285,7 @@ class LauncherExampleView extends StatelessWidget {
         ),
         _fileRow(
           'file_icon_tile.dart',
-          '~/proj/remya-launcher/lib/features/files',
+          '~/proj/remya-core/packages/remya_file_icons/lib/src',
           isDirectory: false,
           meta: '4.8 KB · 1 h ago',
         ),

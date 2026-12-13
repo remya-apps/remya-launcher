@@ -45,6 +45,6 @@ Flutter 引擎的 GTK 尺寸同步逻辑设定了 100 ms 截止时间，等待�
 
 当前最有证据的原生方向是降低点击捕获层的初始缓冲成本，同时保留主屏外点击关闭和拖放穿透。三块屏幕的 GTK 点击捕获层在一条 DP-1 基线中分别分配了约 25.6 MB、18.7 MB 和 47.8 MB 的首个 RGBA 缓冲。移除这些层能测到约百毫秒的收益，但复测结果不稳定。小透明缓冲配合 Wayland viewport 可以保留全屏输入范围，是可验证的下一种实现。提交前需查每屏点击关闭、跨屏拖放、热插拔及层级。
 
-应用侧可以保留首次正确的主题，同时并行查询 Clipboard 回贴目标，利用 `FileIconTile` 已有的按需缓存。它能缩短 Dart 启动门槛，整段首帧收益相对有限，验证时需覆盖 Files 初次展示图标和真实回贴。 [按需缓存](../lib/features/files/file_icon_tile.dart)
+应用侧可以保留首次正确的主题，同时并行查询 Clipboard 回贴目标，利用 `FileIconTile` 已有的按需缓存。它能缩短 Dart 启动门槛，整段首帧收益相对有限，验证时需覆盖 Files 初次展示图标和真实回贴。 [按需缓存](https://github.com/remya-apps/remya-core/blob/main/packages/remya_file_icons/lib/src/file_icon_tile.dart)
 
 实验使用独立二进制和临时改动。覆盖的是进程冷启动及首内容帧，重启后文件缓存全冷、首次输入、IME、热插拔和全套交互的性能仍待测。

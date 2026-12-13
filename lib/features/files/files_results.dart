@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_results.dart';
-import 'file_icon_tile.dart';
 import 'files_models.dart';
 
 const _maxScrollHeight = 390.0;

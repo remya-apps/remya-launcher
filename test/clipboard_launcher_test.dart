@@ -5,12 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_launcher/app.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_color.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_platform.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_preview.dart';
-import 'package:remya_launcher/features/files/file_icon_tile.dart';
 import 'package:remya_launcher/features/launcher/launcher_panel.dart';
 
 import 'helpers/launcher_test_helpers.dart';
@@ -449,6 +449,8 @@ void main() {
         .where(
           (svg) =>
               svg.bytesLoader is SvgAssetLoader &&
+              (svg.bytesLoader as SvgAssetLoader).packageName ==
+                  'remya_file_icons' &&
               (svg.bytesLoader as SvgAssetLoader).assetName ==
                   'assets/material_icon_theme/icons/video.svg',
         );

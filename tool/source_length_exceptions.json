@@ -13,11 +13,11 @@
   },
   "lib/features/files/files_preview.dart": {
     "reason": "Keeps the private renderers and shared layout for the Files preview in one feature file.",
-    "sha256": "ff44fbfd3863c034d72207b500ecca2d4d53ad044874a802a02fbeb18a57b269"
+    "sha256": "7aca5b5c4d5d3bd2629cafd4299643e7cd1a6ded697990e60dcc413b16725b26"
   },
   "lib/features/files/files_results.dart": {
     "reason": "File result layout and its private row and content-hit renderers share sizing, selection, and interaction rules.",
-    "sha256": "c20d241ea1a523b6389093e80e4ebe072296c2c2d472415d13e21499d2a99143"
+    "sha256": "f578d80bd4d8b5c33a5fbf231c74a26cf68ae658d7d31a672fdacfb25b3d76e5"
   },
   "lib/src/rust/apps/src/desktop.rs": {
     "reason": "Desktop entry discovery, parsing, and change watching maintain one catalog. This change only shortens the search fields it derives.",

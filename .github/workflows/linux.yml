@@ -51,7 +51,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: remya-apps/remya-core
-          ref: 2e242a37ece8b08263a713ea9f03331c03e8cbac
+          ref: 0846941884b2135d4eb505333dcd362667fea988
           path: source/remya-core
           persist-credentials: false
 
@@ -105,6 +105,7 @@ jobs:
           test -x build/linux/x64/release/bundle/remya-launcher-files
           test -f build/linux/x64/release/bundle/data/flutter_assets/assets/emoji/catalog.json
           test -f build/linux/x64/release/bundle/data/flutter_assets/assets/emoji/THIRD_PARTY_NOTICES.txt
+          test -f build/linux/x64/release/bundle/data/flutter_assets/packages/remya_file_icons/assets/material_icon_theme/LICENSE
           commit=$(git rev-parse HEAD)
           archive="remya-launcher-linux-x86_64-${commit:0:12}.tar.zst"
           mkdir -p candidate
@@ -116,8 +117,7 @@ jobs:
             linux/packaging \
             tool/install.py \
             assets/icons/app_icon.svg \
-            assets/licenses \
-            assets/material_icon_theme/LICENSE
+            assets/licenses
           cd candidate
           sha256sum "$archive" > SHA256SUMS
           sha256sum --check SHA256SUMS

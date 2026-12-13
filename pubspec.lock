@@ -398,7 +398,7 @@ packages:
     source: hosted
     version: "0.12.20"
   material_color_utilities:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: material_color_utilities
       sha256: "9c337007e82b1889149c82ed242ed1cb24a66044e30979c44912381e9be4c48b"
@@ -521,6 +521,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../remya-core/packages/remya_client"
+      relative: true
+    source: path
+    version: "0.4.0"
+  remya_file_icons:
+    dependency: "direct main"
+    description:
+      path: "../remya-core/packages/remya_file_icons"
       relative: true
     source: path
     version: "0.4.0"

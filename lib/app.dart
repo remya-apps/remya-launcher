@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
+import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
@@ -10,7 +11,6 @@ import 'features/clipboard/clipboard_platform.dart';
 import 'features/clipboard/clipboard_settings.dart';
 import 'features/emoji/emoji_results.dart';
 import 'features/emoji/emoji_settings.dart';
-import 'features/files/file_icon_palette.dart';
 import 'features/files/files_client.dart';
 import 'features/files/files_preferences.dart';
 import 'features/launcher/launcher_controls.dart';

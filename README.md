@@ -157,7 +157,7 @@ A dedicated settings window covers startup mode (on-demand or fast prewarmed sta
 
 ### Tech Stack & Architecture
 
-- **Flutter**: Pinned to `3.50.2` via FVM, paired with Material Design 3 Expressive (`material_ui`) and shared `remya_ui` controls and typography.
+- **Flutter**: FVM pins Flutter to `3.50.2`. Launcher uses Material Design 3 Expressive (`material_ui`), shared controls and typography from `remya_ui`, and file and folder icons from `remya_file_icons`.
 - **Rust**: `2024` edition, managed as a Cargo workspace at the repository root using `rust-toolchain.toml`.
 - **Sidecars & Services**: Native Rust binaries communicate with Flutter over local Unix sockets and structured stdio IPC; `remya-launcher-clipboard` and `remya-launcher-apps` run as resident systemd user services while `calculator`, `files`, and `web` launch on demand.
 - **Wayland**: Native GTK runner dynamically linked against `gtk-layer-shell` for the floating overlay panel, IME handling, and the undecorated `--settings` window.
@@ -196,7 +196,7 @@ A dedicated settings window covers startup mode (on-demand or fast prewarmed sta
 
 - FVM with the Flutter SDK pinned in [`.fvmrc`](.fvmrc)
 - Rust toolchain (`2024` edition) managed via `rustup`
-- A sibling `../remya-core` checkout during development to provide `packages/remya_client` and `packages/remya_ui` (compiled release bundles do not require a sibling source checkout)
+- A sibling `../remya-core` checkout during development to provide `packages/remya_client`, `packages/remya_ui` and `packages/remya_file_icons` (compiled release bundles do not require a sibling source checkout)
 - **Remya Core** installed and enabled at runtime (providing `dbus-1/services/top.remya.Core1.service` and `top.remya.core.service`)
 - Arch Linux runtime and native build dependencies:
 

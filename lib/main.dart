@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/settings_contract.dart';
+import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
@@ -10,7 +11,6 @@ import 'app.dart';
 import 'features/apps/apps_client.dart';
 import 'features/clipboard/clipboard_platform.dart';
 import 'features/emoji/emoji_settings.dart';
-import 'features/files/file_icon_tile.dart';
 import 'features/files/files_client.dart';
 import 'features/files/files_preferences.dart';
 import 'features/launcher/launcher_controls.dart';
@@ -57,7 +57,7 @@ Future<void> main(List<String> arguments) async {
     ], await rootBundle.loadString('assets/licenses/material-symbols.txt'));
     yield LicenseEntryWithLineBreaks([
       'Material Icon Theme',
-    ], await rootBundle.loadString('assets/material_icon_theme/LICENSE'));
+    ], await rootBundle.loadString(FileIconAssets.licenseAsset));
   });
   final examples = {
     for (final example in LauncherExample.values) example.name: example,

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/remya_ui.dart';
 
-import '../files/file_icon_tile.dart';
 import '../launcher/launcher_controls.dart';
 import 'clipboard_preview.dart';
 
