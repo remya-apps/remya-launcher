@@ -80,7 +80,7 @@ fn path_and_content_search_report_pin_state() {
 }
 
 #[test]
-fn preview_keeps_search_line_controls_and_decodes_webp() {
+fn preview_keeps_search_line_controls() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path();
     let text = home.join("report.txt");
@@ -104,23 +104,34 @@ fn preview_keeps_search_line_controls_and_decodes_webp() {
         replies(home, preview)[0]["error"],
         "File changed. Refresh and try again."
     );
+}
 
-    let image = home.join("image.webp");
+#[test]
+fn preview_renders_raster_and_vector_files_with_the_same_limits() {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
     let webp = STANDARD
         .decode("UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAEAAgA0JaACdLoB+AADsAD+8MQL/yC5YXXI1/8gP+QH/ID/+PIAAAA=")
         .unwrap();
-    fs::write(&image, webp).unwrap();
-    let preview = send(
-        home,
-        json!({"op":"preview", "entryId": URL_SAFE_NO_PAD.encode(image.as_os_str().as_encoded_bytes())}),
-    );
-    assert_eq!(preview["kind"], "image", "{preview}");
-    assert_eq!(preview["width"], 2);
-    assert_eq!(preview["height"], 1);
-    let png = STANDARD
-        .decode(preview["imageBase64"].as_str().unwrap())
-        .unwrap();
-    assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+    let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"><rect width="2" height="1"/></svg>"#;
+    for (name, content) in [
+        ("image.webp", webp.as_slice()),
+        ("image.SVG", svg.as_slice()),
+    ] {
+        let image = home.join(name);
+        fs::write(&image, content).unwrap();
+        let mut request = json!({"op":"preview", "entryId": URL_SAFE_NO_PAD.encode(image.as_os_str().as_encoded_bytes())});
+        let preview = send(home, request.clone());
+        assert_eq!(preview["kind"], "image", "{preview}");
+        assert_eq!(preview["width"], 2);
+        assert_eq!(preview["height"], 1);
+        let png = STANDARD
+            .decode(preview["imageBase64"].as_str().unwrap())
+            .unwrap();
+        assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+        request["preferences"]["files-preview"]["image_max_bytes"] = json!(1);
+        assert_eq!(send(home, request)["kind"], "metadata");
+    }
 }
 
 #[test]
