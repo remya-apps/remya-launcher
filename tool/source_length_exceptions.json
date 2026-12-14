@@ -1,4 +1,8 @@
 {
+  "lib/features/calculator/calculator_client.dart": {
+    "reason": "The process handle, pending requests and retry state implement the same calculator transport lifecycle.",
+    "sha256": "842e9deb8aa1b5e4c5f91b87353fcf5aa943f24fe17aaaf19a23271db6ff4003"
+  },
   "lib/features/calculator/calculator_controller.dart": {
     "reason": "Calculator action callbacks share the controller\u2019s query revisions and selection state.",
     "sha256": "75fdf3c7f6e31c48d8a0921ee754b37928a81df25878aa236fb117d81abfc517"
@@ -19,8 +23,36 @@
     "reason": "Desktop entry discovery, parsing, and change watching maintain one catalog. This change only shortens the search fields it derives.",
     "sha256": "10740198deefb0f6689c24790049a3ad48ad0bb2193f6705cb3fc4b59401fae7"
   },
+  "lib/src/rust/apps/src/packages.rs": {
+    "reason": "Package source readers populate one search cache with common identity and installation checks.",
+    "sha256": "d7331734d2d8d57e45105676a8e28b75adda367412f45636689a61059fa3110c"
+  },
   "lib/src/rust/apps/tests/sidecar.rs": {
-    "reason": "End-to-end Apps sidecar scenarios share one process and desktop-entry fixture harness.",
-    "sha256": "4b2d9c712a8b8aa6c02ba46889d64a4f0346099fe4b7457bcf352716c1025e22"
+    "reason": "Apps sidecar scenarios share one process and desktop-entry fixture harness.",
+    "sha256": "c94df00817b50e5b374303d7b5de1f4ec4ceca0e81b18ddd67632dee800197fb"
+  },
+  "lib/src/rust/calculator/src/discovery.rs": {
+    "reason": "Token extraction, catalog ranking and match spans share one calculator completion model.",
+    "sha256": "8b93cf1ff5edc7bcbcaded53ad184433199e1e71f257ef2b0faac812dd6a7a60"
+  },
+  "lib/src/rust/calculator/src/float.rs": {
+    "reason": "Float parsing and rendering share the same bit format definitions and precision rules.",
+    "sha256": "0afd786aa0b48d6246e9c8f5c56ed2093d3d567fe6f8762d41f6fec36ab11c4c"
+  },
+  "lib/src/rust/calculator/src/fx.rs": {
+    "reason": "Currency conversion uses the same validated rate snapshot for freshness, diagnostics and calculation.",
+    "sha256": "66f234f67d28d4f255f97e31695dac9cd1b354be7b8223bbe0e587f8ca7a6d19"
+  },
+  "lib/src/rust/calculator/src/programmer.rs": {
+    "reason": "The programmer expression parser and evaluator share token spans and integer width semantics.",
+    "sha256": "3438abaefa06b06bb8bd427cf5d95f397ba9859978c754e30820b31c303a8733"
+  },
+  "lib/src/rust/calculator/src/units.rs": {
+    "reason": "Unit definitions and conversion rules share dimensional analysis and unit lookup semantics.",
+    "sha256": "399bcdde7e1638646ccfd1d6e85a7c601474c56d3934c65bef913e119ae9ec0d"
+  },
+  "test/calculator_client_test.dart": {
+    "reason": "The calculator transport scenarios exercise the same fake sidecar and client lifecycle.",
+    "sha256": "2ae14e055813698ab2fefb262bfeb50c377690e4ef3f595c49759f5a283b5a3b"
   }
 }

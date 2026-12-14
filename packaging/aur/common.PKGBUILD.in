@@ -11,6 +11,7 @@ depends=(
   'gtk-layer-shell>=0.6'
   'fontconfig'
   'ripgrep'
+  'xdg-utils'
   'wl-clipboard'
   'wayland'
   'libxkbcommon'
@@ -18,6 +19,12 @@ depends=(
   'gcc-libs'
 )
 optdepends=(
+  'flatpak: install Flatpak applications'
+  'sudo: install official repository packages with pacman'
+  'paru: search and install AUR packages with paru'
+  'yay: search and install AUR packages with yay'
+  'hyprland: paste into the active window and open results on the current workspace'
+  'git: filter file searches by Git changes'
   'inter-font: default display font'
   'ttf-jetbrains-mono: default monospace font'
   'noto-fonts-emoji: default emoji font'
