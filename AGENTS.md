@@ -15,6 +15,7 @@
 
 ## Validation and delivery
 
+- `benchmark/run.py` is the release benchmark and owns its limits; see `benchmark/README.md`. Put shared measuring code in Core's `tool/benchmark/`, and commit results only as `benchmark/results/<version>.json`.
 - The GUI runs on demand and the clipboard service runs with the graphical session. Use the [desktop testing skill](.agents/skills/launcher-desktop-testing/SKILL.md) for installed-bundle smoke checks and input or Wayland debugging.
 
 <!-- BEGIN:remya-shared profiles=base,source-length,rust,flutter-app,workstation-install -->
