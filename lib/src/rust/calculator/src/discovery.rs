@@ -965,13 +965,15 @@ struct RankedMatch {
     spans: Vec<MatchSpan>,
 }
 
-pub(crate) fn is_reserved(name: &str) -> bool {
+pub(crate) fn is_reserved(name: &str, creating: bool) -> bool {
     let trimmed = name.trim();
     if trimmed.is_empty() {
         return false;
     }
     let lower = trimmed.to_lowercase();
-    if RESERVED_KEYWORDS.contains(&lower.as_str()) {
+    if RESERVED_KEYWORDS.contains(&lower.as_str())
+        || (creating && crate::math::is_date_keyword(trimmed))
+    {
         return true;
     }
     for entry in CATALOG {
@@ -1668,17 +1670,16 @@ mod tests {
 
     #[test]
     fn reserved_names_checked_accurately() {
-        assert!(is_reserved("c"));
-        assert!(is_reserved("pi"));
-        assert!(is_reserved("sqrt"));
-        assert!(is_reserved("kg"));
-        assert!(is_reserved("MB"));
-        assert!(is_reserved("Mb"));
-        assert!(is_reserved("in"));
-        assert!(is_reserved("to"));
-        assert!(!is_reserved("rate"));
-        assert!(!is_reserved("fb"));
-        assert!(!is_reserved("my_var"));
-        assert!(!is_reserved(""));
+        for name in ["c", "pi", "sqrt", "kg", "MB", "Mb", "in", "to"] {
+            assert!(is_reserved(name, true));
+            assert!(is_reserved(name, false));
+        }
+        for name in ["today", "Tomorrow", "yesterday", "NOW"] {
+            assert!(is_reserved(name, true));
+            assert!(!is_reserved(name, false));
+        }
+        for name in ["rate", "fb", "my_var", ""] {
+            assert!(!is_reserved(name, true));
+        }
     }
 }

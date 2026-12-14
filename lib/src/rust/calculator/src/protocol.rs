@@ -21,6 +21,8 @@ pub(crate) enum Operation {
         revision: u64,
         scope: Scope,
         #[serde(default)]
+        mode: Mode,
+        #[serde(default)]
         settings: Option<ProgrammerSettings>,
         #[serde(default)]
         cursor_utf16: Option<usize>,
@@ -106,6 +108,31 @@ impl Operation {
 pub enum Scope {
     All,
     Calc,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Mode {
+    #[default]
+    Auto,
+    Math,
+    Units,
+    Currency,
+    Date,
+    Bits,
+}
+
+impl Mode {
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Math => "math",
+            Self::Units => "units",
+            Self::Currency => "currency",
+            Self::Date => "date",
+            Self::Bits => "bits",
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

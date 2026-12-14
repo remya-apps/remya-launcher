@@ -1,14 +1,15 @@
 use std::sync::atomic::AtomicU64;
 
 use jiff::Timestamp;
+use jiff::tz::TimeZone;
 use rusqlite::params;
 use serde_json::{Value, json};
 
 use crate::math::{self, Budget};
 use crate::programmer::ProgrammerSettings;
-use crate::protocol::{Candidate, Diagnostic, FRAME_LIMIT, Operation, Scope, VERSION};
+use crate::protocol::{Candidate, Diagnostic, FRAME_LIMIT, Mode, Operation, Scope, VERSION};
 use crate::storage::{self, Store, unavailable};
-use crate::{discovery, float, fx, programmer, time, units};
+use crate::{date, discovery, float, fx, programmer, time, units};
 
 mod transport;
 
@@ -30,6 +31,7 @@ struct Session {
 struct Preview {
     raw: String,
     revision: u64,
+    mode: Mode,
     candidates: Vec<Candidate>,
     ambiguous: bool,
 }
@@ -51,7 +53,7 @@ impl Session {
         match request.operation {
             Operation::Hello {} => Ok(json!({
                 "protocolVersion":VERSION,"engine":"remya-calculator","engineVersion":env!("CARGO_PKG_VERSION"),
-                "capabilities":["math","units","bases","catalog","completion","float","time","fx","history","variables","preferences"]
+                "capabilities":["math","units","bases","catalog","completion","float","time","date","fx","history","variables","preferences"]
             })),
             Operation::Status {} => {
                 let db = self.store().ok().map(|store| store.connection());
@@ -73,9 +75,18 @@ impl Session {
                 query,
                 revision,
                 scope,
+                mode,
                 settings,
                 cursor_utf16,
-            } => self.preview(query, revision, scope, settings, cursor_utf16, &budget),
+            } => self.preview(
+                query,
+                revision,
+                scope,
+                mode,
+                settings,
+                cursor_utf16,
+                &budget,
+            ),
             Operation::CatalogSearch { query, limit, .. } => {
                 math::normalize(&query, 4096)?;
                 budget.check()?;
@@ -172,7 +183,7 @@ impl Session {
                 expression,
                 idempotency_key,
             } => {
-                storage::variable_name(&name)?;
+                storage::variable_name(&name, true)?;
                 let expression = math::normalize(&expression, 512)?.trim().to_owned();
                 self.store()?.mutate(&idempotency_key, fingerprint, |tx| {
                     let mut definitions = storage::definitions(tx)?;
@@ -192,7 +203,7 @@ impl Session {
                 name,
                 idempotency_key,
             } => {
-                storage::variable_name(&name)?;
+                storage::variable_name(&name, false)?;
                 self.store()?.mutate(&idempotency_key, fingerprint, |tx| {
                     let changed = tx
                         .execute("DELETE FROM variables WHERE name=?1", [&name])
@@ -226,12 +237,22 @@ impl Session {
         raw: String,
         revision: u64,
         scope: Scope,
+        mode: Mode,
         settings: Option<ProgrammerSettings>,
         cursor_utf16: Option<usize>,
         budget: &Budget<'_>,
     ) -> Result<Value, Diagnostic> {
         budget.check()?;
         self.preview = None;
+        let map_error = |error: Diagnostic| {
+            if !matches!(mode, Mode::Auto | Mode::Math)
+                && matches!(error.code.as_str(), "invalid_syntax" | "unknown_identifier")
+            {
+                type_mismatch(mode)
+            } else {
+                error
+            }
+        };
         let shadow = math::normalize(
             &raw,
             if matches!(scope, Scope::All) {
@@ -239,17 +260,19 @@ impl Session {
             } else {
                 4096
             },
-        )?;
+        )
+        .map_err(map_error)?;
         let query = shadow.trim();
         if query.is_empty() || (matches!(scope, Scope::All) && !math::admits_all(query)) {
             return Ok(json!({"status":"empty","candidates":[],"completions":[],"diagnostics":[]}));
         }
         let calc = matches!(scope, Scope::Calc);
+        let discover = matches!(mode, Mode::Auto | Mode::Math | Mode::Units);
         let mut diagnostics = Vec::new();
         let mut completions = Vec::new();
         let mut catalog = Vec::new();
         let cursor = cursor_utf16.unwrap_or_else(|| raw.encode_utf16().count());
-        if calc && query.split_whitespace().count() > 1 {
+        if calc && discover && query.split_whitespace().count() > 1 {
             if query
                 .chars()
                 .all(|c| c.is_alphabetic() || c.is_whitespace() || c == '-')
@@ -318,27 +341,67 @@ impl Session {
         if !matches!(settings.bit_width, 8 | 16 | 32 | 64 | 128) {
             return Err(Diagnostic::error("invalid_request"));
         }
-        let result = float::preview(query)
-            .or_else(|| time::preview(query, now, &pinned))
-            .or_else(|| fx::preview(query, now, snapshot.as_ref(), preferred.as_deref()))
-            .or_else(|| units::preview(&shadow, &raw))
-            .or_else(|| programmer::preview(query, settings))
-            .unwrap_or_else(|| {
-                let context =
-                    match db
-                        .map(storage::definitions)
-                        .transpose()
-                        .and_then(|definitions| {
-                            storage::context(&definitions.unwrap_or_default(), budget)
-                        }) {
-                        Ok(context) => context,
-                        Err(error) => {
-                            diagnostics.push(error);
-                            fend_core::Context::new()
-                        }
-                    };
-                math::preview(query, &context, budget).map(|candidate| vec![candidate])
-            });
+        let mut math = || {
+            let context = match db
+                .map(storage::definitions)
+                .transpose()
+                .and_then(|definitions| storage::context(&definitions.unwrap_or_default(), budget))
+            {
+                Ok(context) => context,
+                Err(error) => {
+                    diagnostics.push(error);
+                    fend_core::Context::new()
+                }
+            };
+            math::preview(query, &context, budget)
+        };
+        let time = || time::preview(query, now, &pinned);
+        let date = || {
+            date::preview(
+                &shadow,
+                &now.to_zoned(TimeZone::system()),
+                mode == Mode::Date,
+            )
+        };
+        let fx = || fx::preview(query, now, snapshot.as_ref(), preferred.as_deref());
+        let units = || units::preview(&shadow, &raw);
+        let result = match mode {
+            Mode::Auto => Some(
+                float::preview(query)
+                    .or_else(time)
+                    .or_else(|| {
+                        let reading = date()?;
+                        Some(match reading.certainty {
+                            date::Certainty::Certain => reading.result.map(|value| vec![value]),
+                            certainty => match (reading.result, math()) {
+                                (Ok(date), Ok(math)) => {
+                                    Ok(if matches!(certainty, date::Certainty::Likely) {
+                                        vec![date, math]
+                                    } else {
+                                        vec![math, date]
+                                    })
+                                }
+                                (Ok(value), Err(_)) | (Err(_), Ok(value)) => Ok(vec![value]),
+                                (Err(_), Err(error)) => Err(error),
+                            },
+                        })
+                    })
+                    .or_else(fx)
+                    .or_else(units)
+                    .or_else(|| programmer::preview(query, settings, false))
+                    .unwrap_or_else(|| math().map(|value| vec![value])),
+            ),
+            Mode::Math => Some(math().map(|value| vec![value])),
+            Mode::Units => units(),
+            Mode::Currency => fx(),
+            Mode::Date => {
+                time().or_else(|| date().map(|reading| reading.result.map(|value| vec![value])))
+            }
+            Mode::Bits => float::preview(query)
+                .or_else(|| float::preview_decimal(query))
+                .or_else(|| programmer::preview(query, settings, true)),
+        }
+        .unwrap_or_else(|| Err(type_mismatch(mode)));
         budget.check()?;
         let (mut candidates, mut status) = match result {
             Ok(mut values) => {
@@ -358,10 +421,12 @@ impl Session {
                 (vec![], "empty")
             }
             Err(error) => {
-                if matches!(
-                    error.code.as_str(),
-                    "unknown_identifier" | "invalid_syntax" | "incomplete_input"
-                ) {
+                if discover
+                    && matches!(
+                        error.code.as_str(),
+                        "unknown_identifier" | "invalid_syntax" | "incomplete_input"
+                    )
+                {
                     completions = discovery::complete(&raw, cursor);
                     if query.starts_with(char::is_alphabetic)
                         && query
@@ -381,7 +446,7 @@ impl Session {
                     "invalid"
                 };
                 if matches!(status, "invalid" | "incomplete") {
-                    diagnostics.push(error);
+                    diagnostics.push(map_error(error));
                 }
                 (vec![], status)
             }
@@ -419,6 +484,7 @@ impl Session {
         self.preview = Some(Preview {
             raw,
             revision,
+            mode,
             ambiguous: candidates.len() > 1,
             candidates,
         });
@@ -461,7 +527,11 @@ impl Session {
         } else {
             None
         };
-        let query = preview.raw.clone();
+        let query = if preview.mode == Mode::Auto {
+            preview.raw.clone()
+        } else {
+            format!("{}:{}", preview.mode.name(), preview.raw)
+        };
         let payload = serde_json::to_string(candidate).map_err(unavailable)?;
         if payload.len() > 12000 {
             return Err(Diagnostic::error("resource_limit"));
@@ -521,6 +591,24 @@ fn refresh(session: &mut Session, token: &str, fingerprint: &str) -> Result<Valu
 }
 
 fn alias_key(raw: &str, candidates: &[Candidate]) -> Option<String> {
+    if let [first, second] = candidates
+        && matches!(
+            (first.kind.as_str(), second.kind.as_str()),
+            ("date", "math") | ("math", "date")
+        )
+    {
+        let shadow = math::normalize(raw, 4096).ok()?;
+        let style = if date::starts_with_iso_date(&shadow) {
+            "iso"
+        } else {
+            "loose"
+        };
+        let key: String = raw
+            .chars()
+            .filter(|c| !c.is_ascii_digit() && !c.is_whitespace())
+            .collect();
+        return (key.len() <= 128).then(|| format!("date_math:{style}:{key}"));
+    }
     if candidates.len() < 2
         || !matches!(candidates[0].kind.as_str(), "unit_conversion" | "currency")
     {
@@ -533,6 +621,12 @@ fn alias_key(raw: &str, candidates: &[Candidate]) -> Option<String> {
         .filter(|c| !c.is_ascii_digit() && *c != '.')
         .collect();
     (key.len() <= 128).then(|| format!("{}:{}", candidates[0].kind, key.trim()))
+}
+
+fn type_mismatch(mode: Mode) -> Diagnostic {
+    let mut error = Diagnostic::error("type_mismatch");
+    error.parameters = json!({"type":mode.name()});
+    error
 }
 
 fn actions(candidates: &[Candidate], diagnostics: &[Diagnostic]) -> Vec<Value> {

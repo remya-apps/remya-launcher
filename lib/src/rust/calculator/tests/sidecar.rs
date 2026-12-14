@@ -91,6 +91,15 @@ fn preview(revision: u64, query: &str) -> Value {
     json!({"op":"preview","scope":"calc","query":query,"revision":revision})
 }
 
+fn candidate_kinds(data: &Value) -> Vec<&str> {
+    data["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|candidate| candidate["kind"].as_str().unwrap())
+        .collect()
+}
+
 fn preview_commit(sidecar: &mut Sidecar, revision: u64, query: &str, token: &str) -> Value {
     let data = sidecar.ok(preview(revision, query));
     json!({
@@ -188,6 +197,171 @@ fn protocol_bounds_stale_frames_and_shutdown() {
 
     sidecar.ok(json!({"op":"shutdown"}));
     assert!(sidecar.child.wait().unwrap().success());
+}
+
+#[test]
+fn explicit_modes_route_without_falling_back_to_math() {
+    let state = State::new();
+    let mut sidecar = Sidecar::spawn(&state.0);
+    let hello = sidecar.ok(json!({"op":"hello"}));
+    assert!(
+        hello["capabilities"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("date"))
+    );
+
+    let query = "2025-1-1+5";
+    for (index, (mode, kinds)) in [
+        ("auto", &["math", "date"][..]),
+        ("math", &["math"][..]),
+        ("date", &["date"][..]),
+        ("units", &[][..]),
+        ("bits", &["programmer"][..]),
+        ("currency", &[][..]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut request = preview(index as u64 + 1, query);
+        request["mode"] = json!(mode);
+        let data = sidecar.ok(request);
+        assert_eq!(candidate_kinds(&data), kinds, "{mode}: {data}");
+        if kinds.is_empty() {
+            assert_eq!(data["diagnostics"][0]["code"], "type_mismatch");
+            assert_eq!(data["diagnostics"][0]["parameters"]["type"], mode);
+        }
+    }
+
+    for (index, (query, kind, field, expected)) in [
+        ("255", "programmer", "decimal", "255"),
+        ("1.5", "float_format", "format", "fp32"),
+        ("1e-3", "float_format", "format", "fp32"),
+        ("inf", "float_format", "format", "fp32"),
+        ("nan", "float_format", "format", "fp32"),
+        ("1.5 as bf16", "float_format", "format", "bf16"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut request = preview(index as u64 + 7, query);
+        request["mode"] = json!("bits");
+        let data = sidecar.ok(request);
+        assert_eq!(candidate_kinds(&data), [kind], "{query}: {data}");
+        assert_eq!(data["candidates"][0]["value"][field], expected);
+    }
+
+    for (index, (mode, query, error)) in [
+        ("date", "1+1", "type_mismatch"),
+        ("bits", "apple", "type_mismatch"),
+        ("bits", "1/0", "domain_error"),
+        ("currency", "10 USD to EUR", "rate_unavailable"),
+        ("date", "today to", "incomplete_input"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut request = preview(index as u64 + 13, query);
+        request["mode"] = json!(mode);
+        let data = sidecar.ok(request);
+        assert_eq!(
+            data["diagnostics"][0]["code"], error,
+            "{mode} {query}: {data}"
+        );
+    }
+}
+
+#[test]
+fn auto_dates_route_and_remember_choices_by_written_date_style() {
+    let state = State::new();
+    let mut sidecar = Sidecar::spawn(&state.0);
+    sidecar.ok(json!({"op":"hello"}));
+    let loose = "2025-1-1+5";
+    let padded = "2025-01-01+5";
+    let mut revision = 0;
+    for (query, kinds) in [
+        ("2025-01-01", &["date", "math"][..]),
+        (padded, &["date", "math"][..]),
+        ("2025-1-1+5day", &["date"][..]),
+        ("today+5", &["date"][..]),
+        ("2025-12-25 - 2025-11-24", &["date"][..]),
+        ("2025-11-24 to 2025-12-25", &["date"][..]),
+        (loose, &["math", "date"][..]),
+        ("2025/1/1", &["math", "date"][..]),
+        ("1024-1-1", &["math"][..]),
+        ("2025-1-1*2", &["math"][..]),
+        ("2025-02-30", &["math"][..]),
+        ("1+1", &["math"][..]),
+        ("3pm PST in beijing", &["time_conversion"][..]),
+    ] {
+        revision += 1;
+        let data = sidecar.ok(preview(revision, query));
+        assert_eq!(candidate_kinds(&data), kinds, "{query}: {data}");
+    }
+
+    for expected_primary in ["math", "date"] {
+        revision += 1;
+        let data = sidecar.ok(preview(revision, loose));
+        assert_eq!(data["primaryCandidateId"], expected_primary);
+        sidecar.ok(json!({
+            "op":"commit", "revision":revision, "candidateId":"date", "rememberChoice":true,
+            "idempotencyKey":format!("loose-{revision}"),
+        }));
+    }
+    let db = rusqlite::Connection::open(state.0.join("remya/launcher/calculator.sqlite3")).unwrap();
+    assert_eq!(
+        db.query_row(
+            "SELECT usages FROM alias_choices WHERE alias='date_math:loose:--+'",
+            [],
+            |row| row.get::<_, u32>(0)
+        )
+        .unwrap(),
+        2
+    );
+    revision += 1;
+    let data = sidecar.ok(preview(revision, padded));
+    assert_eq!(candidate_kinds(&data), ["date", "math"]);
+    sidecar.ok(json!({
+        "op":"commit", "revision":revision, "candidateId":"math", "rememberChoice":true,
+        "idempotencyKey":"padded-math",
+    }));
+
+    for (query, primary) in [(loose, "date"), (padded, "math")] {
+        revision += 1;
+        assert_eq!(
+            sidecar.ok(preview(revision, query))["primaryCandidateId"],
+            primary
+        );
+    }
+
+    revision += 1;
+    let mut request = preview(revision, loose);
+    request["mode"] = json!("date");
+    let data = sidecar.ok(request);
+    sidecar.ok(json!({
+        "op":"commit", "revision":revision, "candidateId":data["primaryCandidateId"],
+        "idempotencyKey":"pinned-date",
+    }));
+    let history = sidecar.ok(json!({"op":"historyList"}));
+    let queries: Vec<_> = history["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["query"].as_str().unwrap())
+        .collect();
+    assert_eq!(queries, ["date:2025-1-1+5", padded, loose, loose]);
+
+    for (query, kinds) in [
+        ("today + 5", &["date"][..]),
+        ("today", &[][..]),
+        ("now-playing", &[][..]),
+        ("today show", &[][..]),
+    ] {
+        revision += 1;
+        let mut request = preview(revision, query);
+        request["scope"] = json!("all");
+        assert_eq!(candidate_kinds(&sidecar.ok(request)), kinds, "{query}");
+    }
 }
 
 #[test]

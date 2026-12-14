@@ -1317,6 +1317,19 @@ fn build_candidate(
     candidate
 }
 
+pub(crate) fn preview_decimal(query: &str) -> Option<Result<Vec<Candidate>, Diagnostic>> {
+    let unsigned = query.trim_start_matches(['+', '-']).trim_start();
+    if unsigned.bytes().all(|b| b.is_ascii_digit() || b == b'_')
+        || matches!(
+            parse_decimal_input(query),
+            Err(ParseErrorKind::InvalidSyntax | ParseErrorKind::Incomplete)
+        )
+    {
+        return None;
+    }
+    preview(&format!("{query} as fp32"))
+}
+
 pub(crate) fn preview(query: &str) -> Option<Result<Vec<Candidate>, Diagnostic>> {
     let norm = normalize_query(query);
     let parsed_query = split_as_clause(&norm)?;

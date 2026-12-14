@@ -105,6 +105,24 @@ pub(crate) fn admits_all(query: &str) -> bool {
     if is_radix_literal(query) {
         return true;
     }
+    let after_keyword = query.trim_start_matches(|c: char| c.is_ascii_alphabetic());
+    if is_date_keyword(&query[..query.len() - after_keyword.len()]) {
+        let tail = after_keyword.trim_start();
+        if let Some(operand) = tail.strip_prefix(['+', '-']) {
+            let operand = operand.trim_start();
+            let keyword_end = operand
+                .find(|c: char| !c.is_ascii_alphabetic())
+                .unwrap_or(operand.len());
+            return operand.starts_with(|c: char| c.is_ascii_digit())
+                || (is_date_keyword(&operand[..keyword_end])
+                    && !operand[keyword_end..]
+                        .starts_with(|c: char| c.is_alphanumeric() || c == '_'));
+        }
+        return tail
+            .split_whitespace()
+            .next()
+            .is_some_and(|word| word.eq_ignore_ascii_case("to"));
+    }
     (query.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '(' | '-' | '+'))
         || query.starts_with("sqrt")
         || query.starts_with("pi ")
@@ -114,6 +132,12 @@ pub(crate) fn admits_all(query: &str) -> bool {
                 .split_whitespace()
                 .any(|token| matches!(token, "to" | "in" | "as")))
         && query.chars().any(|c| c.is_ascii_digit())
+}
+
+pub(crate) fn is_date_keyword(word: &str) -> bool {
+    ["today", "tomorrow", "yesterday", "now"]
+        .iter()
+        .any(|keyword| word.eq_ignore_ascii_case(keyword))
 }
 
 /// A lone `0x`/`0b`/`0o` literal is an unambiguous programmer query even without an operator.

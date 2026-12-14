@@ -92,8 +92,9 @@ struct NormChar {
 pub(crate) fn preview(
     query: &str,
     settings: ProgrammerSettings,
+    pinned: bool,
 ) -> Option<Result<Vec<Candidate>, Diagnostic>> {
-    if is_non_programmer_fast_reject(query) {
+    if !pinned && is_non_programmer_fast_reject(query) {
         return None;
     }
 
@@ -116,7 +117,7 @@ pub(crate) fn preview(
         Err(diag) => return Some(Err(diag)),
     };
 
-    if !is_programmer_query(&tokens) {
+    if !pinned && !is_programmer_query(&tokens) {
         return None;
     }
 
@@ -1042,14 +1043,14 @@ mod tests {
     use super::*;
 
     fn eval_ok(query: &str, settings: ProgrammerSettings) -> Candidate {
-        let res = preview(query, settings).expect("expected programmer route");
+        let res = preview(query, settings, false).expect("expected programmer route");
         let mut candidates = res.expect("expected ok result");
         assert_eq!(candidates.len(), 1);
         candidates.remove(0)
     }
 
     fn eval_err(query: &str, settings: ProgrammerSettings) -> Diagnostic {
-        let res = preview(query, settings).expect("expected programmer route");
+        let res = preview(query, settings, false).expect("expected programmer route");
         res.expect_err("expected diagnostic error")
     }
 
@@ -1162,7 +1163,7 @@ mod tests {
             signed: true,
             overflow: OverflowPolicy::Error,
         };
-        assert!(preview("-128", i8_settings).is_none());
+        assert!(preview("-128", i8_settings, false).is_none());
         let cand = eval_ok("-128 >> 0", i8_settings);
         assert_eq!(cand.value["decimal"], "-128");
 
@@ -1181,18 +1182,18 @@ mod tests {
     #[test]
     fn false_positive_routing_returns_none() {
         let s = ProgrammerSettings::default();
-        assert!(preview("", s).is_none());
-        assert!(preview("1 + 1", s).is_none());
-        assert!(preview("2 ^ 10", s).is_none());
-        assert!(preview("wallpaper-1920x1080.png", s).is_none());
-        assert!(preview("https://example.com/?a=1&b=2", s).is_none());
-        assert!(preview("/usr/bin/foo & bar", s).is_none());
-        assert!(preview("> echo 0xff", s).is_none());
-        assert!(preview("$ cat 0xff", s).is_none());
-        assert!(preview("cats & dogs", s).is_none());
-        assert!(preview("0.1 as bf16", s).is_none());
-        assert!(preview("0x3DCD as fp16", s).is_none());
-        assert!(preview("100 Mbps to MB/s", s).is_none());
+        assert!(preview("", s, false).is_none());
+        assert!(preview("1 + 1", s, false).is_none());
+        assert!(preview("2 ^ 10", s, false).is_none());
+        assert!(preview("wallpaper-1920x1080.png", s, false).is_none());
+        assert!(preview("https://example.com/?a=1&b=2", s, false).is_none());
+        assert!(preview("/usr/bin/foo & bar", s, false).is_none());
+        assert!(preview("> echo 0xff", s, false).is_none());
+        assert!(preview("$ cat 0xff", s, false).is_none());
+        assert!(preview("cats & dogs", s, false).is_none());
+        assert!(preview("0.1 as bf16", s, false).is_none());
+        assert!(preview("0x3DCD as fp16", s, false).is_none());
+        assert!(preview("100 Mbps to MB/s", s, false).is_none());
     }
 
     #[test]

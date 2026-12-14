@@ -1,3 +1,4 @@
+mod date;
 mod discovery;
 mod float;
 mod fx;

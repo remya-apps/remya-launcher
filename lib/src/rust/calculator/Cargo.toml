@@ -12,7 +12,7 @@ path = "src/main.rs"
 [dependencies]
 fend-core = "=1.5.9"
 half = "=2.7.1"
-jiff = { version = "=0.2.46", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff = { version = "=0.2.46", default-features = false, features = ["std", "tz-system", "tzdb-bundle-always"] }
 num-bigint = "0.4"
 num-rational = "0.4"
 num-traits = "0.2"

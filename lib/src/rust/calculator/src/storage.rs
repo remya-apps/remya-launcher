@@ -367,14 +367,14 @@ pub(crate) fn definitions(db: &Connection) -> Result<Definitions, Diagnostic> {
     Ok(definitions)
 }
 
-pub(crate) fn variable_name(name: &str) -> Result<(), Diagnostic> {
+pub(crate) fn variable_name(name: &str, creating: bool) -> Result<(), Diagnostic> {
     let syntax = !name.is_empty()
         && name.len() <= 32
         && name.as_bytes()[0].is_ascii_lowercase()
         && name
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
-    if !syntax || crate::discovery::is_reserved(name) {
+    if !syntax || crate::discovery::is_reserved(name, creating) {
         return Err(Diagnostic::error("invalid_variable"));
     }
     let mut context = Context::new();
@@ -432,7 +432,7 @@ pub(crate) fn context(
     let mut current = BTreeSet::new();
     let mut loaded = BTreeSet::new();
     for name in definitions.keys() {
-        variable_name(name)?;
+        variable_name(name, false)?;
         visit(
             name,
             definitions,
