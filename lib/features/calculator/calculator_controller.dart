@@ -605,7 +605,7 @@ class CalculatorHistoryEntry {
       candidate: CalculatorCandidate.fromJson(raw['candidate']),
       formatId: (raw['formatId'] ?? raw['format_id'])?.toString(),
       committedAt: (raw['committedAt'] ?? raw['committed_at_utc'])?.toString(),
-      isPinned: raw['isPinned'] == true || raw['is_pinned'] == 1,
+      isPinned: raw['pinned'] == true,
     );
   }
 }

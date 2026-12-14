@@ -5,7 +5,7 @@
   },
   "lib/features/calculator/calculator_controller.dart": {
     "reason": "Calculator action callbacks share the controller\u2019s query revisions and selection state.",
-    "sha256": "a0a204f2cb4fe592bb8f0f55f22a0637c251cb80721d22a896d731fe809456de"
+    "sha256": "0d583382c77586320a2d1e47ed89b4126be7c2584658ee20ea4799455a96d406"
   },
   "lib/features/calculator/calculator_results.dart": {
     "reason": "Full and inline calculator results share private display components. The result and history actions use their existing widgets and selection state.",

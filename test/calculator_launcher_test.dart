@@ -167,6 +167,26 @@ void main() {
       expect(controller.loadingHistory, isFalse);
     });
 
+    test('a pinned history entry stays pinned after loading', () async {
+      final client = FakeCalculatorClient(
+        (_, _) async => calculatorEnvelope({
+          'entries': [
+            {'historyId': '2', 'query': '1+1', 'pinned': true},
+            {'historyId': '1', 'query': '2+2', 'pinned': false},
+          ],
+        }),
+      );
+      final controller = CalculatorController(client: client);
+      addTearDown(controller.dispose);
+      controller.setScope(.calculator);
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.historyEntries.map((entry) => entry.isPinned), [
+        true,
+        false,
+      ]);
+      expect(controller.hasPinnedHistory, isTrue);
+    });
+
     test('calculator retries incomplete programmer preferences', () async {
       var reads = 0;
       final widths = <Object?>[];
