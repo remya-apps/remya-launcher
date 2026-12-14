@@ -117,7 +117,7 @@ extension _LauncherView on _ClipboardLauncherState {
                               : _inClipboard
                               ? 'Filter clipboard…'
                               : _inCalculator
-                              ? 'Expression, conversion, or search functions & units'
+                              ? _calculator.type.placeholder
                               : _inApps
                               ? (_apps.ready
                                     ? 'Filter ${_apps.result.total} apps by name, kind or keyword…'
@@ -150,6 +150,10 @@ extension _LauncherView on _ClipboardLauncherState {
                                   '${_visibleEntries.length} items',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 )
+                              : _inCalculator &&
+                                    _calculator.type != .auto &&
+                                    _search.text.isEmpty
+                              ? const RemyaKeyHint(['⌫'], label: 'back to Auto')
                               : _inCalculator && _calculator.searchHint != null
                               ? Text(
                                   _calculator.searchHint!,
@@ -279,7 +283,8 @@ extension _LauncherView on _ClipboardLauncherState {
                   .apps => 'Search installed applications',
                   .files => 'Search files and folders',
                   .web => 'Search browsing history, bookmarks, or the web',
-                  .calculator => 'Math, unit conversions, programmer bases, floats, time, currency',
+                  .calculator =>
+                    'Math, units, currency, dates, time zones, number bases',
                   .windows => 'Focus an open window or move it here',
                   .emoji => 'Find and copy emoji and symbols',
                   _ => '',
@@ -504,9 +509,9 @@ extension _LauncherView on _ClipboardLauncherState {
               LogicalKeyboardKey.delete,
             ].contains(action.key))
               action.hint,
-        if (_scope == .all && _calculator.hasInlineResult) ...const [
-          RemyaKeyHint(['Tab'], label: 'Open in Calc'),
-          RemyaKeyHint(['↵'], label: 'Copy'),
+        if (_scope == .all && _calculator.hasInlineResult) ...[
+          const RemyaKeyHint(['↵'], label: 'Copy'),
+          RemyaKeyHint(const ['Tab'], label: _calculator.openLabel),
         ],
         if (!_inClipboard) const RemyaKeyHint(['Esc'], label: 'Close'),
       ],

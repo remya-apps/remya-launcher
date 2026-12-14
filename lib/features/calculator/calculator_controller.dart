@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import 'calculator_client.dart';
+import 'calculator_type.dart';
 
 /// Configurable integer interpretation settings sent on `preview`.
 class CalculatorSettings {
@@ -126,11 +127,13 @@ class CalculatorSuggestion {
   const CalculatorSuggestion({
     required this.id,
     required this.label,
+    this.detail = '',
     this.replacement,
   });
 
   final String id;
   final String label;
+  final String detail;
   final CalculatorTextEdit? replacement;
 
   static CalculatorSuggestion? fromJson(Object? raw) {
@@ -141,6 +144,7 @@ class CalculatorSuggestion {
     return CalculatorSuggestion(
       id: id.isEmpty ? label : id,
       label: label,
+      detail: raw['detail']?.toString() ?? '',
       replacement: CalculatorTextEdit.fromJson(raw['replacement']),
     );
   }
@@ -193,6 +197,9 @@ class CalculatorDiagnostic {
     );
   }
 
+  /// Type the backend tried to read the input as.
+  CalculatorType? get type => CalculatorType.byName(parameters['type']);
+
   String get displayMessage {
     if (message case final msg? when msg.isNotEmpty) return msg;
     final paramMsg = parameters['message'] ?? parameters['detail'];
@@ -224,6 +231,20 @@ class CalculatorDiagnostic {
         (final original?, final corrected?) => 'Read “$original” as $corrected',
         _ => 'Unit spelling corrected',
       },
+      'type_mismatch' => switch (type) {
+        final type? => "Can't read this as ${type.noun}",
+        null => "Can't read this as the selected type",
+      },
+      'invalid_date' => switch ((
+        parameters['year'],
+        parameters['month'],
+        parameters['days'],
+      )) {
+        (final int year, final int month, final int days) =>
+          '${_monthNames[month - 1]} $year has $days days',
+        _ => 'This date does not exist',
+      },
+      'ambiguous_time_unit' => '“m” could mean months or minutes',
       'ambiguous_unit' => 'Ambiguous unit',
       'ambiguous_currency' => 'Ambiguous currency symbol',
       'ambiguous_timezone' => 'Ambiguous timezone',
@@ -250,6 +271,21 @@ class CalculatorDiagnostic {
       _ => _humanizeCode(code),
     };
   }
+
+  static const _monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
 
   static String _humanizeCode(String code) {
     final text = code.replaceAll('_', ' ').trim();
@@ -682,6 +718,7 @@ class CalculatorController extends ChangeNotifier {
   CalculatorClient? _ownedClient;
   bool _disposed = false;
   LauncherScope _scope = .all;
+  CalculatorType _type = .auto;
   String _query = '';
   int _cursorUtf16 = 0;
   int _revision = 0;
@@ -736,6 +773,7 @@ class CalculatorController extends ChangeNotifier {
   String? _selectedCandidateId;
   String? _selectedFormatId;
   String? _selectedHistoryId;
+  int _selectedExampleIndex = 0;
   int _selectedCompletionIndex = 0;
   int selectedSuggestionIndex = 0;
 
@@ -755,8 +793,6 @@ class CalculatorController extends ChangeNotifier {
   String? get searchHint => switch (selectedCandidate?.kind) {
     'programmer' =>
       'bitwise · ${_settings.signed ? 'i' : 'u'}${_settings.bitWidth}',
-    'time_conversion' => 'time zones',
-    'currency' => 'reference rates',
     'unit_conversion' => selectedCandidate?.value?.str('unitSymbol'),
     'float_format' => switch (selectedCandidate?.floatValue(selectedFormatId)) {
       final value? =>
@@ -765,7 +801,6 @@ class CalculatorController extends ChangeNotifier {
     },
     _ when hasPendingCompletionOrCorrection => '→ to complete',
     _ when catalogEntries.isNotEmpty => 'catalog',
-    _ when query.isEmpty => 'units · bases · time · fx',
     _ => null,
   };
   int _selectedCatalogIndex = 0;
@@ -793,6 +828,10 @@ class CalculatorController extends ChangeNotifier {
   );
   static final _floatCastPattern = RegExp(
     r'\bas\s+(?:fp32|f32|fp16|f16|bf16|fp8|e4m3fn|e5m2|fp8_e4m3fn|fp8_e5m2)\b',
+    caseSensitive: false,
+  );
+  static final _dateKeywordPattern = RegExp(
+    r'^(?:today|tomorrow|yesterday|now)(?:\s*[+-]\s*(?:\d|(?:today|tomorrow|yesterday|now)\b)|\s+to\s+\S)',
     caseSensitive: false,
   );
   static final _conversionStartPattern = RegExp(
@@ -829,6 +868,7 @@ class CalculatorController extends ChangeNotifier {
       return false;
     }
     if (!q.contains(' ') && _fileExtPattern.hasMatch(q)) return false;
+    if (_dateKeywordPattern.hasMatch(q)) return true;
     if (_hyphenatedWordPattern.hasMatch(q)) return false;
 
     if (_radixLiteralPattern.hasMatch(q)) return true;
@@ -851,6 +891,14 @@ class CalculatorController extends ChangeNotifier {
 
   CalculatorSettings get settings => _settings;
   LauncherScope get scope => _scope;
+  CalculatorType get type => _type;
+
+  /// Type that [CalculatorType.auto] currently resolves to.
+  CalculatorType? get detectedType => _type != .auto
+      ? null
+      : CalculatorType.forKind(selectedCandidate?.kind) ??
+            errorDiagnostics.firstOrNull?.type;
+
   String get query => _query;
   int get revision => _revision;
   bool get loadingPreview => _loadingPreview;
@@ -859,7 +907,25 @@ class CalculatorController extends ChangeNotifier {
   String? get fxStatusMessage => _fxStatusMessage;
 
   List<CalculatorCandidate> get candidates => _preview?.candidates ?? const [];
-  List<CalculatorHistoryEntry> get historyEntries => _historyEntries;
+  List<CalculatorHistoryEntry> get historyEntries => _type == .auto
+      ? _historyEntries
+      : [
+          for (final entry in _historyEntries)
+            if (_type.kinds.contains(entry.candidate?.kind)) entry,
+        ];
+  bool get hasPinnedHistory => _historyEntries.any((entry) => entry.isPinned);
+
+  /// Examples listed after the history while the query is empty.
+  List<CalculatorExample> get examples => _type != .auto
+      ? _type.examples
+      : _historyEntries.isEmpty && !_loadingHistory
+      ? CalculatorType.overview
+      : const [];
+
+  CalculatorExample? get selectedExample => selectedHistory == null
+      ? examples.elementAtOrNull(_selectedExampleIndex)
+      : null;
+
   List<CalculatorVariableEntry> get variableEntries => _variableEntries;
   List<CalculatorCatalogEntry> get catalogEntries => _catalogEntries;
   String? get selectedFormatId => _selectedFormatId;
@@ -896,7 +962,7 @@ class CalculatorController extends ChangeNotifier {
 
   CalculatorHistoryEntry? get selectedHistory {
     if (_selectedHistoryId case final id?) {
-      for (final entry in _historyEntries) {
+      for (final entry in historyEntries) {
         if (entry.historyId == id) return entry;
       }
     }
@@ -985,6 +1051,10 @@ class CalculatorController extends ChangeNotifier {
     return candidate.copyText(_selectedFormatId).isNotEmpty;
   }
 
+  /// Saved variables are math expressions, so a date cannot become one.
+  bool get canSaveVariable =>
+      isCopyableResult && selectedCandidate?.kind != 'date';
+
   bool get hasInlineResult {
     if (_scope != .all || _backendError != null) return false;
     if (_preview == null || _preview?.status == 'error') return false;
@@ -994,6 +1064,10 @@ class CalculatorController extends ChangeNotifier {
     }
     return isCopyableResult;
   }
+
+  /// What opening the inline result in Calc offers.
+  String get openLabel =>
+      candidates.length > 1 ? '${candidates.length} readings' : 'Open in Calc';
 
   bool get hasRateDiagnostic => allDiagnostics.any(
     (d) => d.code == 'rate_unavailable' || d.code == 'rate_stale',
@@ -1024,9 +1098,16 @@ class CalculatorController extends ChangeNotifier {
     super.dispose();
   }
 
-  void setScope(LauncherScope scope, {String query = '', int? cursorUtf16}) {
+  void setScope(
+    LauncherScope scope, {
+    String query = '',
+    int? cursorUtf16,
+    CalculatorType type = .auto,
+  }) {
     if (_disposed) return;
     _scope = scope;
+    _type = type;
+    _selectedExampleIndex = 0;
     _actionsOpen = false;
     _actionFilter = '';
     _actionIndex = 0;
@@ -1073,12 +1154,29 @@ class CalculatorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateQuery(String query, {int? cursorUtf16}) {
+  /// Pins [type], or returns to automatic detection with [CalculatorType.auto].
+  void setType(CalculatorType type) {
+    if (_disposed || _type == type) return;
+    _type = type;
+    _selectFirstEntry();
+    _reevaluateCurrent();
+  }
+
+  void cycleType(int delta) => setType(
+    CalculatorType.values[(_type.index + delta) % CalculatorType.values.length],
+  );
+
+  void updateQuery(String query, {int? cursorUtf16, CalculatorType? type}) {
     if (_disposed) return;
     final nextCursor = (cursorUtf16 ?? query.length).clamp(0, query.length);
-    if (_query == query && _cursorUtf16 == nextCursor) return;
+    final typeChanged = type != null && type != _type;
+    if (_query == query && _cursorUtf16 == nextCursor && !typeChanged) return;
 
-    final textChanged = _query != query;
+    if (typeChanged) {
+      _type = type;
+      _selectFirstEntry();
+    }
+    final textChanged = typeChanged || _query != query;
     _query = query;
     _cursorUtf16 = nextCursor;
     _fxStatusMessage = null;
@@ -1223,18 +1321,25 @@ class CalculatorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void moveHistorySelection(int delta) {
-    if (_historyEntries.isEmpty) return;
-    if (_selectedHistoryId == null) {
-      _selectedHistoryId = _historyEntries.first.historyId;
-    } else {
-      final current = _historyEntries.indexWhere(
-        (e) => e.historyId == _selectedHistoryId,
-      );
-      final base = current < 0 ? 0 : current;
-      final next = (base + delta).clamp(0, _historyEntries.length - 1);
-      _selectedHistoryId = _historyEntries[next].historyId;
-    }
+  void _selectFirstEntry() {
+    _selectedHistoryId = historyEntries.firstOrNull?.historyId;
+    _selectedExampleIndex = 0;
+  }
+
+  /// Moves through the history and then the examples.
+  void moveEntrySelection(int delta) {
+    final history = historyEntries;
+    final count = history.length + examples.length;
+    if (count == 0) return;
+    final selected = history.indexWhere(
+      (entry) => entry.historyId == _selectedHistoryId,
+    );
+    final current = selected < 0
+        ? history.length + _selectedExampleIndex
+        : selected;
+    final next = (current + delta).clamp(0, count - 1);
+    _selectedHistoryId = history.elementAtOrNull(next)?.historyId;
+    _selectedExampleIndex = max(0, next - history.length);
     notifyListeners();
   }
 
@@ -1367,9 +1472,7 @@ class CalculatorController extends ChangeNotifier {
                   .toList(growable: false)
             : const <CalculatorHistoryEntry>[];
         _historyEntries = entries;
-        if (!entries.any((e) => e.historyId == _selectedHistoryId)) {
-          _selectedHistoryId = entries.firstOrNull?.historyId;
-        }
+        if (selectedHistory == null) _selectFirstEntry();
         _backendError = null;
       }
     } on Object {
@@ -1403,9 +1506,7 @@ class CalculatorController extends ChangeNotifier {
         _historyEntries = _historyEntries
             .where((e) => e.historyId != historyId)
             .toList(growable: false);
-        if (_selectedHistoryId == historyId) {
-          _selectedHistoryId = _historyEntries.firstOrNull?.historyId;
-        }
+        if (_selectedHistoryId == historyId) _selectFirstEntry();
         notifyListeners();
       }
     } on Object {
@@ -1466,9 +1567,7 @@ class CalculatorController extends ChangeNotifier {
         _historyEntries = includePinned
             ? const []
             : _historyEntries.where((e) => e.isPinned).toList(growable: false);
-        if (!_historyEntries.any((e) => e.historyId == _selectedHistoryId)) {
-          _selectedHistoryId = _historyEntries.firstOrNull?.historyId;
-        }
+        if (selectedHistory == null) _selectFirstEntry();
         notifyListeners();
       }
     } on Object {
@@ -1631,10 +1730,14 @@ class CalculatorController extends ChangeNotifier {
     final candidate = selectedCandidate;
     final history = _query.trim().isEmpty ? selectedHistory : null;
     final saveExpr = candidate != null && isCopyableResult
-        ? (candidate.normalized.isNotEmpty
+        ? !canSaveVariable
+              ? null
+              : candidate.normalized.isNotEmpty
               ? candidate.normalized
-              : _query.trim())
-        : history?.query;
+              : _query.trim()
+        : history == null || history.candidate?.kind == 'date'
+        ? null
+        : CalculatorType.split(history.query)?.$2 ?? history.query;
     final actions = <CalculatorMenuAction>[
       if (history != null) ...[
         CalculatorMenuAction(
@@ -1806,6 +1909,7 @@ class CalculatorController extends ChangeNotifier {
         'revision': rev,
         'scope': scope,
         'cursorUtf16': cursorUtf16,
+        if (_type != .auto) 'mode': _type.name,
         if (scope == 'calc') 'settings': _settings.toJson(),
       });
       if (_disposed || rev != _revision) return;
@@ -1937,6 +2041,14 @@ class CalculatorController extends ChangeNotifier {
   }
 
   Future<void> _fetchCompletions(int rev, String query, int cursorUtf16) async {
+    // The catalog holds functions and units only.
+    if (const {
+      CalculatorType.currency,
+      CalculatorType.date,
+      CalculatorType.bits,
+    }.contains(_type)) {
+      return;
+    }
     try {
       final envelope = await _ensureClient().request('complete', {
         'query': query,

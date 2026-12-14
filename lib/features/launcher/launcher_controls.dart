@@ -39,6 +39,7 @@ enum LauncherIconName {
   visibilityOff,
   download,
   bookmark,
+  event,
 }
 
 class LauncherIcon extends StatelessWidget {

@@ -4,47 +4,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:remya_launcher/features/calculator/calculator_client.dart';
 import 'package:remya_launcher/features/calculator/calculator_controller.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_launcher.dart';
 import 'package:remya_launcher/features/launcher/launcher_details.dart';
 
 import 'helpers/launcher_test_helpers.dart';
 
-typedef _RequestHandler = Future<Map<String, Object?>> Function(
-  String op,
-  Map<String, Object?> fields,
-);
-
-class _FakeCalculatorClient extends CalculatorClient {
-  _FakeCalculatorClient(this.handler);
-
-  final _RequestHandler handler;
-  final List<(String op, Map<String, Object?> fields)> calls = [];
-  bool closed = false;
-
-  @override
-  Future<Map<String, Object?>> request(
-    String op, [
-    Map<String, Object?> fields = const {},
-  ]) {
-    calls.add((op, Map<String, Object?>.from(fields)));
-    return handler(op, fields);
-  }
-
-  @override
-  Future<void> close() async {
-    closed = true;
-  }
-}
-
-Map<String, Object?> _envelope(
-  Map<String, Object?> data, {
-  int? revision,
-  bool ok = true,
-}) => {'v': 1, 'id': 'test', 'ok': ok, 'revision': ?revision, 'data': data};
-
-Map<String, Object?> _unitPreview(int? revision) => _envelope({
+Map<String, Object?> _unitPreview(int? revision) => calculatorEnvelope({
   'status': 'ready',
   'primaryCandidateId': 'c1',
   'candidates': [
@@ -83,6 +49,14 @@ void main() {
         '3pm PST in beijing': true,
         '¥2999 in usd': true,
         '3pi sqrt 2': true,
+        'today + 5': true,
+        'today-5': true,
+        'tomorrow - today': true,
+        'now to 2025-12-25': true,
+        '2025-12-25 - today': true,
+        'today': false,
+        'now-playing': false,
+        'today-2026.md': false,
         '': false,
         'wallpaper-1920x1080.png': false,
         'wallpaper-1920x1080': false,
@@ -104,14 +78,14 @@ void main() {
     test('ignores stale out-of-order preview responses', () async {
       final firstCompleter = Completer<Map<String, Object?>>();
       final secondCompleter = Completer<Map<String, Object?>>();
-      final client = _FakeCalculatorClient((op, fields) {
+      final client = FakeCalculatorClient((op, fields) {
         if (op == 'preview' && fields['query'] == '1+1') {
           return firstCompleter.future;
         }
         if (op == 'preview' && fields['query'] == '1+2') {
           return secondCompleter.future;
         }
-        return Future.value(_envelope({'entries': const []}));
+        return Future.value(calculatorEnvelope({'entries': const []}));
       });
 
       final controller = CalculatorController(
@@ -127,7 +101,7 @@ void main() {
       final rev2 = controller.revision;
 
       secondCompleter.complete(
-        _envelope({
+        calculatorEnvelope({
           'status': 'ready',
           'primaryCandidateId': 'c2',
           'candidates': [
@@ -148,7 +122,7 @@ void main() {
       expect(controller.selectedCandidate?.primaryDisplay(), '3');
 
       firstCompleter.complete(
-        _envelope({
+        calculatorEnvelope({
           'status': 'ready',
           'primaryCandidateId': 'c1',
           'candidates': [
@@ -171,10 +145,10 @@ void main() {
 
     test('a history read cannot restore an entry after Clear', () async {
       final pending = Completer<Map<String, Object?>>();
-      final client = _FakeCalculatorClient((op, _) {
+      final client = FakeCalculatorClient((op, _) {
         return op == 'historyList'
             ? pending.future
-            : Future.value(_envelope(const {}));
+            : Future.value(calculatorEnvelope(const {}));
       });
       final controller = CalculatorController(client: client);
       addTearDown(controller.dispose);
@@ -182,7 +156,7 @@ void main() {
       expect(controller.loadingHistory, isTrue);
       await controller.clearHistory(includePinned: true);
       pending.complete(
-        _envelope({
+        calculatorEnvelope({
           'entries': [
             {'historyId': 'old', 'query': '1+1'},
           ],
@@ -196,9 +170,9 @@ void main() {
     test('calculator retries incomplete programmer preferences', () async {
       var reads = 0;
       final widths = <Object?>[];
-      final client = _FakeCalculatorClient((op, fields) async {
+      final client = FakeCalculatorClient((op, fields) async {
         if (op == 'status' && ++reads == 2) {
-          return _envelope({
+          return calculatorEnvelope({
             'programmer': {'bitWidth': 16},
           });
         }
@@ -206,7 +180,7 @@ void main() {
           widths.add((fields['settings'] as Map)['bitWidth']);
           return _unitPreview(fields['revision'] as int?);
         }
-        return _envelope(const {});
+        return calculatorEnvelope(const {});
       });
       final controller = CalculatorController(
         client: client,
@@ -222,9 +196,9 @@ void main() {
     });
 
     test('delays error display until 600ms or immediate reveal', () async {
-      final client = _FakeCalculatorClient((op, fields) async {
+      final client = FakeCalculatorClient((op, fields) async {
         if (op == 'preview') {
-          return _envelope({
+          return calculatorEnvelope({
             'status': 'error',
             'candidates': const [],
             'diagnostics': [
@@ -243,7 +217,7 @@ void main() {
             'completions': const [],
           }, revision: fields['revision'] as int?);
         }
-        return _envelope({'entries': const []});
+        return calculatorEnvelope({'entries': const []});
       });
 
       final controller = CalculatorController(
@@ -285,7 +259,7 @@ void main() {
 
   group('ClipboardLauncher calculator integration', () {
     Widget buildApp({
-      required _FakeCalculatorClient calcClient,
+      required FakeCalculatorClient calcClient,
       required StubClipboardClient clipClient,
       required FakeClipboardPlatform platform,
     }) => MaterialApp(
@@ -301,9 +275,9 @@ void main() {
     testWidgets(
       'Right Arrow applies a completion and Tab leaves the query alone',
       (tester) async {
-        final calcClient = _FakeCalculatorClient((op, fields) async {
-          if (op != 'preview') return _envelope({'entries': const []});
-          return _envelope({
+        final calcClient = FakeCalculatorClient((op, fields) async {
+          if (op != 'preview') return calculatorEnvelope({'entries': const []});
+          return calculatorEnvelope({
             'status': 'ready',
             if (fields['query'] == '2 kil')
               'completions': [
@@ -339,17 +313,17 @@ void main() {
     testWidgets(
       'copies the selected format with Enter and closes the launcher',
       (tester) async {
-        final calcClient = _FakeCalculatorClient((op, fields) async {
+        final calcClient = FakeCalculatorClient((op, fields) async {
           if (op == 'historyList') {
-            return _envelope({'entries': const []});
+            return calculatorEnvelope({'entries': const []});
           }
           if (op == 'preview') {
             return _unitPreview(fields['revision'] as int?);
           }
           if (op == 'commit') {
-            return _envelope({'historyId': 'h1'});
+            return calculatorEnvelope({'historyId': 'h1'});
           }
-          return _envelope(const {});
+          return calculatorEnvelope(const {});
         });
         final clipClient = StubClipboardClient();
         final platform = FakeClipboardPlatform();
@@ -398,11 +372,11 @@ void main() {
     );
 
     testWidgets('=expr in All enters Calc with expr preserved', (tester) async {
-      final calcClient = _FakeCalculatorClient((op, fields) async {
+      final calcClient = FakeCalculatorClient((op, fields) async {
         if (op == 'preview') {
           return _unitPreview(fields['revision'] as int?);
         }
-        return _envelope({'entries': const []});
+        return calculatorEnvelope({'entries': const []});
       });
       await tester.pumpWidget(
         buildApp(
@@ -437,11 +411,11 @@ void main() {
       const hint = 'Add a chemical formula or molar mass';
       const answer = '67.0991022 pg/mL';
       const molarMass = 'C6H12O6 · 180.156 g/mol';
-      final calcClient = _FakeCalculatorClient((op, fields) async {
-        if (op != 'preview') return _envelope({'entries': const []});
+      final calcClient = FakeCalculatorClient((op, fields) async {
+        if (op != 'preview') return calculatorEnvelope({'entries': const []});
         final revision = fields['revision'] as int?;
         if (fields['query'] == '$query using C6H12O6') {
-          return _envelope({
+          return calculatorEnvelope({
             'status': 'ready',
             'primaryCandidateId': 'chemistry',
             'candidates': [
@@ -467,9 +441,9 @@ void main() {
           }, revision: revision);
         }
         if (fields['scope'] == 'all') {
-          return _envelope({'status': 'empty'}, revision: revision);
+          return calculatorEnvelope({'status': 'empty'}, revision: revision);
         }
-        return _envelope({
+        return calculatorEnvelope({
           'status': 'invalid',
           'diagnostics': [
             {
@@ -534,9 +508,9 @@ void main() {
     testWidgets('All inline shows 1920*1080 and Tab switches to Calc', (
       tester,
     ) async {
-      final calcClient = _FakeCalculatorClient((op, fields) async {
+      final calcClient = FakeCalculatorClient((op, fields) async {
         if (op == 'preview') {
-          return _envelope({
+          return calculatorEnvelope({
             'status': 'ready',
             'primaryCandidateId': 'c1',
             'candidates': [
@@ -555,7 +529,7 @@ void main() {
             'completions': const [],
           }, revision: fields['revision'] as int?);
         }
-        return _envelope({'entries': const []});
+        return calculatorEnvelope({'entries': const []});
       });
 
       await tester.pumpWidget(
@@ -590,9 +564,9 @@ void main() {
     testWidgets(
       'float format selection updates bits and copies the selected value',
       (tester) async {
-        final calcClient = _FakeCalculatorClient((op, fields) async {
-          if (op != 'preview') return _envelope({'entries': const []});
-          return _envelope({
+        final calcClient = FakeCalculatorClient((op, fields) async {
+          if (op != 'preview') return calculatorEnvelope({'entries': const []});
+          return calculatorEnvelope({
             'status': 'ready',
             'candidates': [
               {
@@ -651,11 +625,11 @@ void main() {
       tester,
     ) async {
       final widths = <int>[];
-      final calcClient = _FakeCalculatorClient((op, fields) async {
+      final calcClient = FakeCalculatorClient((op, fields) async {
         if (op == 'preview') {
           final settings = fields['settings'] as Map<String, Object?>;
           widths.add(settings['bitWidth'] as int);
-          return _envelope({
+          return calculatorEnvelope({
             'status': 'ready',
             'primaryCandidateId': 'c1',
             'candidates': [
@@ -675,7 +649,7 @@ void main() {
             'completions': const [],
           }, revision: fields['revision'] as int?);
         }
-        return _envelope({'entries': const []});
+        return calculatorEnvelope({'entries': const []});
       });
 
       await tester.pumpWidget(
@@ -699,14 +673,14 @@ void main() {
     testWidgets('bit-width overflow keeps the bit-width bar usable', (
       tester,
     ) async {
-      final calcClient = _FakeCalculatorClient((op, fields) async {
+      final calcClient = FakeCalculatorClient((op, fields) async {
         if (op == 'status') {
-          return _envelope({
+          return calculatorEnvelope({
             'programmer': {'bitWidth': 8, 'signed': false, 'overflow': 'error'},
           });
         }
-        if (op != 'preview') return _envelope({'entries': const []});
-        return _envelope({
+        if (op != 'preview') return calculatorEnvelope({'entries': const []});
+        return calculatorEnvelope({
           'status': 'invalid',
           'diagnostics': [
             {

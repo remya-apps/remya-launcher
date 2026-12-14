@@ -15,6 +15,10 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       }
       return .handled;
     }
+    if (ctrl && key == LogicalKeyboardKey.keyF && !alt) {
+      _calculator.cycleType(shift ? -1 : 1);
+      return .handled;
+    }
     if (key == LogicalKeyboardKey.arrowRight &&
         !ctrl &&
         !shift &&
@@ -29,6 +33,10 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       }
       if (_search.text.trim().isEmpty && _calculator.selectedHistory != null) {
         _fillCalculatorQuery(_calculator.selectedHistory!.query);
+        return .handled;
+      }
+      if (_search.text.trim().isEmpty && _calculator.selectedExample != null) {
+        _fillCalculatorQuery(_calculator.selectedExample!.query);
         return .handled;
       }
       if (_calculator.selectedCatalogEntry case final entry?) {
@@ -77,7 +85,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
         !alt &&
         !shift &&
         key == LogicalKeyboardKey.keyS &&
-        _calculator.isCopyableResult) {
+        _calculator.canSaveVariable) {
       unawaited(_promptSaveVariable(_search.text));
       return .handled;
     }
@@ -133,8 +141,9 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
         return .handled;
       }
       if (_search.text.trim().isEmpty &&
-          _calculator.historyEntries.isNotEmpty) {
-        _calculator.moveHistorySelection(delta);
+          (_calculator.historyEntries.isNotEmpty ||
+              _calculator.examples.isNotEmpty)) {
+        _calculator.moveEntrySelection(delta);
         return .handled;
       }
       if (_calculator.completions.length > 1) {
@@ -173,6 +182,10 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       }
       if (_search.text.trim().isEmpty && _calculator.selectedHistory != null) {
         unawaited(_copyCalculatorAnswer(_calculator.selectedHistory!.copyText));
+        return .handled;
+      }
+      if (_search.text.trim().isEmpty && _calculator.selectedExample != null) {
+        _fillCalculatorQuery(_calculator.selectedExample!.query);
         return .handled;
       }
       if (_calculator.isCopyableResult) {
@@ -238,13 +251,15 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
     );
   }
 
+  /// Puts [query] in the field. A leading `date:` pins that type instead.
   void _fillCalculatorQuery(String query) {
+    final (type, text) = CalculatorType.split(query) ?? (null, query);
     _search.value = TextEditingValue(
-      text: query,
-      selection: TextSelection.collapsed(offset: query.length),
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     );
     _searchFocus.requestFocus();
-    _calculator.updateQuery(query, cursorUtf16: query.length);
+    _calculator.updateQuery(text, cursorUtf16: text.length, type: type);
   }
 
   Future<void> _pasteCalculatorResult() async {
@@ -308,7 +323,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
 
   Future<void> _confirmClearCalculatorHistory() async {
     if (!mounted) return;
-    final hasPinned = _calculator.historyEntries.any((e) => e.isPinned);
+    final hasPinned = _calculator.hasPinnedHistory;
     var includePinned = false;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -322,7 +337,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
             children: [
               Text(
                 hasPinned
-                    ? 'Unpinned calculations will be removed.'
+                    ? 'Unpinned calculations of every type will be removed.'
                     : 'All calculator history will be removed.',
               ),
               if (hasPinned)
@@ -479,12 +494,15 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
               'D',
             ], label: selectedHistory.isPinned ? 'Unpin' : 'Pin'),
             const RemyaKeyHint(['⇧', 'Del'], label: 'Delete'),
-          ] else
-            const RemyaKeyHint(['Esc'], label: 'Close'),
+          ] else ...[
+            if (_calculator.selectedExample != null)
+              const RemyaKeyHint(['↵'], label: 'Use example'),
+            RemyaKeyHint(const [
+              'Esc',
+            ], label: _calculator.type == .auto ? 'Close' : 'Back to Auto'),
+          ],
         ],
         trailing: [
-          if (_calculator.historyEntries.isNotEmpty)
-            const RemyaKeyHint(['↑', '↓'], label: 'History'),
           if (_calculator.canOpenActions)
             const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
         ],
@@ -508,9 +526,13 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       leading: [
         if (_calculator.hasPendingCompletionOrCorrection)
           const RemyaKeyHint(['→'], label: 'Apply edit'),
-        if (formatCount > 1) const RemyaKeyHint(['Tab'], label: 'Next format'),
         if (_calculator.isCopyableResult)
           const RemyaKeyHint(['↵'], label: 'Copy'),
+        if (formatCount > 1) const RemyaKeyHint(['Tab'], label: 'Next format'),
+        if (_calculator.shouldShowError && _calculator.type != .auto) ...const [
+          RemyaKeyHint(['Ctrl', 'F'], label: 'Change type'),
+          RemyaKeyHint(['Esc'], label: 'Keep editing'),
+        ],
         if (_calculator.selectedCandidate?.kind == 'programmer') ...const [
           RemyaKeyHint(['Alt', '1–4'], label: 'Copy format'),
           RemyaKeyHint(['Ctrl', 'B'], label: 'Bit width'),

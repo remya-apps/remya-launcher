@@ -3,8 +3,10 @@ import 'package:remya_ui/remya_ui.dart';
 
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
+import '../launcher/launcher_filters.dart';
 import '../launcher/launcher_results.dart';
 import 'calculator_controller.dart';
+import 'calculator_type.dart';
 
 /// Main calculator result, discovery, history, and error view for `Calc` scope.
 class CalculatorResults extends StatelessWidget {
@@ -30,7 +32,28 @@ class CalculatorResults extends StatelessWidget {
   final VoidCallback? onClearHistory;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: .min,
+    crossAxisAlignment: .stretch,
+    spacing: 6,
+    children: [
+      LauncherFilters(
+        counts: {for (final type in CalculatorType.values) type.label: null},
+        icons: {
+          for (final type in CalculatorType.values) type.label: ?type.icon,
+        },
+        selected: controller.type.label,
+        detected: controller.detectedType?.label,
+        shortcut: const RemyaKeyHint(['Ctrl', 'F']),
+        onSelected: (label) => controller.setType(
+          CalculatorType.values.firstWhere((type) => type.label == label),
+        ),
+      ),
+      _content(),
+    ],
+  );
+
+  Widget _content() {
     if (controller.backendError case final error?) {
       return _UnavailableBanner(message: error, onRetry: controller.retry);
     }
@@ -254,7 +277,7 @@ class CalculatorInlineResult extends StatelessWidget {
                 child: const RemyaKeyHint(['↵'], label: 'Copy'),
               ),
               if (MediaQuery.sizeOf(context).width >= 540)
-                const RemyaKeyHint(['Tab'], label: 'Open in Calc'),
+                RemyaKeyHint(const ['Tab'], label: controller.openLabel),
             ],
           ),
         ),
@@ -297,12 +320,17 @@ class _HeroSection extends StatelessWidget {
     final programmer = candidate.kind == 'programmer';
     final time = candidate.value?.tag == 'time' ? candidate.value : null;
     final currency = candidate.value?.tag == 'currency';
+    final date = candidate.kind == 'date';
     final pinned = selected?.startsWith('pinned:') == true;
     final display =
         float?.str('storedDecimal') ?? candidate.primaryDisplay(selected);
     final approximate = display.startsWith('approx. ');
     final answer = approximate ? display.substring(8) : display;
-    final quantity = _quantity.firstMatch(answer);
+    final match = _quantity.firstMatch(answer);
+    // "4 weeks 3 days" is not one number with a unit.
+    final quantity = date && match?[2]?.contains(RegExp(r'\d')) == true
+        ? null
+        : match;
     final expression = programmer || approximate
         ? (approximate ? candidate.interpretation : candidate.normalized)
         : float != null
@@ -320,7 +348,9 @@ class _HeroSection extends StatelessWidget {
           ? display
           : _clockText(pinned ? display : time.str('targetCivil') ?? display),
       unit: time == null
-          ? (quantity?[2] ?? '')
+          ? (quantity?[2] ??
+                (selected == 'iso' ? candidate.value?.str('weekday') : null) ??
+                '')
           : pinned
           ? selected!.substring(7)
           : _timeDate(time),
@@ -379,6 +409,9 @@ class _HeroSection extends StatelessWidget {
             'Read as · ${candidate.assumptions.join(' · ')}',
             style: const TextStyle(fontSize: 12),
           ),
+        if (date)
+          for (final assumption in candidate.assumptions)
+            Text(assumption, style: const TextStyle(fontSize: 12)),
         if (candidate.kind == 'chemistry_conversion' &&
             candidate.assumptions.isNotEmpty)
           Text(
@@ -872,12 +905,20 @@ class _CandidateList extends StatelessWidget {
           title: TextSpan(text: candidate.primaryDisplay()),
           subtitle: [
             if (candidate.interpretation.isNotEmpty) candidate.interpretation,
-            ...candidate.assumptions,
-          ].join(' · '),
+            if (candidate.assumptions.isNotEmpty)
+              '(${candidate.assumptions.join(', ')})',
+          ].join(' '),
           leading: LauncherSymbolTile(
             _iconForKind(candidate.kind),
             selected: candidate.id == selectedId,
           ),
+          trailing: switch (CalculatorType.forKind(candidate.kind)) {
+            final type? => Text(
+              type.label,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            null => null,
+          },
           selected: candidate.id == selectedId,
           onPressed: () => onSelected(candidate.id),
           onSecondaryTap: () => onActions(candidate.id),
@@ -1001,15 +1042,12 @@ class _HistoryView extends StatelessWidget {
         ? controller.variableEntries
         : const <CalculatorVariableEntry>[];
     if (relatedKind != null && entries.isEmpty) return const SizedBox.shrink();
-    if (controller.loadingHistory && entries.isEmpty && variables.isEmpty) {
+    final examples = relatedKind == null
+        ? controller.examples
+        : const <CalculatorExample>[];
+    if (entries.isEmpty && variables.isEmpty && examples.isEmpty) {
       return const LinearProgressIndicator(
         semanticsLabel: 'Loading calculator history',
-      );
-    }
-    if (entries.isEmpty && variables.isEmpty) {
-      return const _EmptyHint(
-        'Type an expression, unit conversion, programmer value, float format, '
-        'time zone, or currency. For chemistry, try 2 mmol to mg using NaCl.',
       );
     }
     return Column(
@@ -1050,23 +1088,51 @@ class _HistoryView extends StatelessWidget {
             ),
           ),
           for (final entry in entries)
-            _HistoryRow(
-              entry: entry,
+            LauncherActionVisibility(
               selected: entry.historyId == controller.selectedHistoryId,
-              compact: compact,
-              onSelect: () => controller.selectHistory(entry.historyId),
-              onSecondaryTap: switch (onActions) {
-                final openActions? => () {
-                  controller.selectHistory(entry.historyId);
-                  openActions();
+              child: _HistoryRow(
+                entry: entry,
+                selected: entry.historyId == controller.selectedHistoryId,
+                compact: compact,
+                onSelect: () => controller.selectHistory(entry.historyId),
+                onSecondaryTap: switch (onActions) {
+                  final openActions? => () {
+                    controller.selectHistory(entry.historyId);
+                    openActions();
+                  },
+                  null => null,
                 },
-                null => null,
-              },
-              onCopy: () => onCopy(entry.copyText),
-              onEdit: () => onEdit(entry.query),
-              onTogglePin: () => controller.setHistoryPinned(
-                entry.historyId,
-                pinned: !entry.isPinned,
+                onCopy: () => onCopy(entry.copyText),
+                onEdit: () => onEdit(entry.query),
+                onTogglePin: () => controller.setHistoryPinned(
+                  entry.historyId,
+                  pinned: !entry.isPinned,
+                ),
+              ),
+            ),
+        ],
+        if (examples.isNotEmpty) ...[
+          LauncherSectionHeader(
+            'EXAMPLES',
+            trailing: entries.isEmpty
+                ? const RemyaKeyHint(['↑', '↓'], label: 'Select')
+                : null,
+          ),
+          for (final example in examples)
+            LauncherActionVisibility(
+              selected: example == controller.selectedExample,
+              child: LauncherResultRow(
+                title: TextSpan(text: example.query),
+                subtitle: example.description,
+                leading: LauncherSymbolTile(
+                  example.icon,
+                  selected: example == controller.selectedExample,
+                ),
+                trailing: example == controller.selectedExample
+                    ? const RemyaKeyHint(['↵'], label: 'Use')
+                    : null,
+                selected: example == controller.selectedExample,
+                onPressed: () => onEdit(example.query),
               ),
             ),
         ],
@@ -1223,6 +1289,14 @@ class _ErrorPanel extends StatelessWidget {
                   'Choose a unit with the same dimension, or change the operation.',
                   style: theme.textTheme.bodySmall,
                 ),
+              if (primary case CalculatorDiagnostic(
+                code: 'type_mismatch',
+                :final type?,
+              ))
+                Text(
+                  'Try ${type.sample}, or choose another type.',
+                  style: theme.textTheme.bodySmall,
+                ),
               if (fxStatusMessage case final status?) Text(status),
             ],
           ),
@@ -1236,9 +1310,11 @@ class _ErrorPanel extends StatelessWidget {
                   ? (suggestion.label.contains('×')
                         ? 'Weight under standard gravity'
                         : 'Same dimension')
-                  : '',
+                  : suggestion.detail,
               leading: LauncherSymbolTile(
-                suggestion.label.contains('×') ? .functions : .straighten,
+                suggestion.label.contains('×')
+                    ? .functions
+                    : primary?.type?.icon ?? .straighten,
               ),
               selected: index == selectedIndex,
               trailing: index == selectedIndex
@@ -1284,7 +1360,8 @@ class _EmptyHint extends StatelessWidget {
 }
 
 LauncherIconName _iconForKind(String kind) => switch (kind) {
-  'programmer' => .memory,
+  'date' => .event,
+  'programmer' || 'float_format' => .memory,
   'time_conversion' => .schedule,
   'currency' => .money,
   'unit_conversion' => .straighten,

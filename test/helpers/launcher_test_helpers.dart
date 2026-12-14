@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remya_client/remya_client.dart';
+import 'package:remya_launcher/features/calculator/calculator_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_platform.dart';
 import 'package:remya_launcher/features/emoji/emoji_settings.dart';
@@ -233,3 +234,36 @@ FakeSettingsClient createLauncherSettingsClient({
       ? null
       : StateError('Unavailable: remyad is not running'),
 );
+
+typedef CalculatorRequestHandler = Future<Map<String, Object?>> Function(
+  String op,
+  Map<String, Object?> fields,
+);
+
+class FakeCalculatorClient extends CalculatorClient {
+  FakeCalculatorClient(this.handler);
+
+  final CalculatorRequestHandler handler;
+  final List<(String op, Map<String, Object?> fields)> calls = [];
+  bool closed = false;
+
+  @override
+  Future<Map<String, Object?>> request(
+    String op, [
+    Map<String, Object?> fields = const {},
+  ]) {
+    calls.add((op, Map<String, Object?>.from(fields)));
+    return handler(op, fields);
+  }
+
+  @override
+  Future<void> close() async {
+    closed = true;
+  }
+}
+
+Map<String, Object?> calculatorEnvelope(
+  Map<String, Object?> data, {
+  int? revision,
+  bool ok = true,
+}) => {'v': 1, 'id': 'test', 'ok': ok, 'revision': ?revision, 'data': data};

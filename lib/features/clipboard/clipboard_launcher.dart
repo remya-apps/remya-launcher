@@ -11,6 +11,7 @@ import '../apps/apps_search_controller.dart';
 import '../calculator/calculator_client.dart';
 import '../calculator/calculator_controller.dart';
 import '../calculator/calculator_results.dart';
+import '../calculator/calculator_type.dart';
 import '../emoji/emoji_recents.dart';
 import '../emoji/emoji_results.dart';
 import '../emoji/emoji_search.dart';
@@ -483,7 +484,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     WebEngine? webEngine,
   }) {
     if (_scope == scope && initialQuery == null) return;
-    final nextQuery =
+    final requested =
         initialQuery ??
         (scope == .apps ||
                 scope == .web ||
@@ -491,6 +492,9 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
                 ((_scope == .apps || _scope == .web) && scope == .all)
             ? _search.text
             : '');
+    final (calculatorType, nextQuery) = scope == .calculator
+        ? CalculatorType.split(requested) ?? (CalculatorType.auto, requested)
+        : (CalculatorType.auto, requested);
     _closeFilesMenu(restoreFocus: false);
     final wasWatching = _watchingClipboard;
     final enteringEmoji = !_inEmoji && scope == .emoji;
@@ -526,6 +530,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
       scope,
       query: _search.text,
       cursorUtf16: _cursorUtf16(),
+      type: calculatorType,
     );
     _updateAll(nextQuery);
     _apps.update(scope, nextQuery, immediate: true);
@@ -593,14 +598,12 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
         return;
       }
     }
-    if (_inCalculator && value.startsWith('=')) {
-      final stripped = value.substring(1);
-      _search.value = TextEditingValue(
-        text: stripped,
-        selection: TextSelection.collapsed(offset: stripped.length),
-      );
+    if (_inCalculator &&
+        (value.startsWith('=') ||
+            _search.value.composing.isCollapsed &&
+                CalculatorType.split(value) != null)) {
       setState(() => _status = null);
-      _calculator.updateQuery(stripped, cursorUtf16: stripped.length);
+      _fillCalculatorQuery(value.startsWith('=') ? value.substring(1) : value);
       return;
     }
     setState(() {

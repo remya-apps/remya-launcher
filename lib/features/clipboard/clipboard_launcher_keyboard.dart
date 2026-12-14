@@ -102,6 +102,8 @@ extension _LauncherKeyboard on _ClipboardLauncherState {
       } else if (_search.text.isNotEmpty) {
         _search.clear();
         _searchChanged('');
+      } else if (_inCalculator && _calculator.type != .auto) {
+        _calculator.setType(.auto);
       } else if (_scope != .all) {
         _setScope(.all);
       } else {
@@ -116,7 +118,11 @@ extension _LauncherKeyboard on _ClipboardLauncherState {
         !ctrl &&
         !alt &&
         event is KeyDownEvent) {
-      _setScope(.all);
+      if (_inCalculator && _calculator.type != .auto) {
+        _calculator.setType(.auto);
+      } else {
+        _setScope(.all);
+      }
       return .handled;
     }
     if (_scope == .all &&
