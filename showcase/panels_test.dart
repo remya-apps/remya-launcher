@@ -86,10 +86,10 @@ void main() {
       ),
       verify: (tester, _) async {
         expect(find.byType(LauncherPanel), findsOneWidget);
-        expect(find.textContaining('3,758.10'), findsOneWidget);
-        expect(find.text('HISTORY'), findsOneWidget);
-        _expectInsidePanel(tester, find.text('(42 − 7) × 1.08  =  37.8'));
-        _expectInsidePanel(tester, find.text('Leave Calc'));
+        expect(find.text('Currency'), findsOneWidget);
+        expect(find.text('OTHER READINGS'), findsOneWidget);
+        _expectInsidePanel(tester, find.text('2028'));
+        _expectInsidePanel(tester, find.text('Next format'));
       },
     );
     await tester.pumpWidget(const SizedBox.shrink());

@@ -6,6 +6,7 @@ import 'package:remya_ui/remya_ui.dart';
 
 import '../clipboard/clipboard_examples.dart';
 import '../clipboard/clipboard_preview.dart';
+import '../calculator/calculator_type.dart';
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
 import '../launcher/launcher_filters.dart';
@@ -200,49 +201,51 @@ class LauncherExampleView extends StatelessWidget {
     scope: .calculator,
     search: const LauncherSearchField(
       scope: .calculator,
-      initialQuery: '3.5 GiB in MB',
+      initialQuery: '2025-01-01+5',
       autofocus: true,
-      trailing: _Meta('units, hex, %, dates', size: 11),
     ),
     body: _Sections(
       spacing: 8,
       children: [
+        LauncherFilters(
+          counts: {for (final type in CalculatorType.values) type.label: null},
+          icons: {
+            for (final type in CalculatorType.values) type.label: ?type.icon,
+          },
+          selected: CalculatorType.auto.label,
+          detected: CalculatorType.date.label,
+          shortcut: const RemyaKeyHint(['Ctrl', 'F']),
+        ),
         const LauncherAnswerCard(
-          expression: '3.5 GiB  →  MB',
-          value: '3,758.10',
-          unit: 'MB',
-          alternatives: [
-            '3,584 MiB',
-            '3.76 GB',
-            '3.758 × 10⁹ B',
-            '0xE0000000 B',
-          ],
+          expression: '2025-01-01 + 5 days',
+          value: '2025-01-06',
+          unit: 'Mon',
+          alternatives: ['2025-01-06', 'Mon, Jan 6, 2025', '2025-W02-1'],
+          details: [Text('5 read as days', style: TextStyle(fontSize: 12))],
         ),
         _Sections(
           children: [
-            const LauncherSectionHeader(
-              'HISTORY',
-              trailing: RemyaKeyHint(['↑'], label: 'recall into field'),
+            const LauncherSectionHeader('OTHER READINGS'),
+            const LauncherResultRow(
+              title: TextSpan(text: '2025-01-06'),
+              subtitle: '2025-01-01 + 5 days (5 read as days)',
+              leading: LauncherSymbolTile(.event, selected: true),
+              trailing: _Meta('Date'),
+              selected: true,
             ),
-            _row(
-              '1920 × 1080 × 4 / 1024²  =  7.91',
-              '4K RGBA framebuffer in MiB · 2 h ago',
-              .calculate,
-            ),
-            _row('0x1F4  =  500', 'hex → dec · yesterday', .calculate),
-            _row('(42 − 7) × 1.08  =  37.8', 'yesterday', .calculate),
+            _row('2028', '2025 - 01 - 01 + 5', .calculate, meta: 'Math'),
           ],
         ),
       ],
     ),
     footer: const LauncherFooter(
       leading: [
-        RemyaKeyHint(['↵'], label: 'Copy result'),
-        RemyaKeyHint(['Ctrl', '↵'], label: 'Copy expression'),
-        RemyaKeyHint(['Tab'], label: 'Next unit'),
+        RemyaKeyHint(['↵'], label: 'Copy'),
+        RemyaKeyHint(['Tab'], label: 'Next format'),
+        RemyaKeyHint(['Ctrl', 'I'], label: 'Next reading'),
       ],
       trailing: [
-        RemyaKeyHint(['Esc'], label: 'Leave Calc'),
+        RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
       ],
     ),
   );

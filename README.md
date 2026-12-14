@@ -112,14 +112,14 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="showcase/images/launcher-calculator.svg" alt="Calculator scope with unit conversions and history" width="100%">
+      <img src="showcase/images/launcher-calculator.svg" alt="Calculator scope reading one input as a date or as math" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
       <img src="showcase/images/launcher-web.svg" alt="Web scope with browser history and search" width="100%">
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Calculator</b>: Local expression evaluation, unit and number-base conversions, time zones, chemical quantities, and replayable history</sub></td>
+    <td align="center"><sub><b>Calculator</b>: Math, units, chemical quantities, currency, dates, time zones, and number bases, recognised automatically or pinned with <code>Ctrl F</code>, with replayable history</sub></td>
     <td align="center"><sub><b>Web</b>: Merged frecency-ranked bookmarks and history from connected Firefox and Chromium-based profiles, plus direct URL and web search</sub></td>
   </tr>
   <tr>
