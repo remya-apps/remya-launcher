@@ -116,7 +116,7 @@ class _ActionChoicePreview extends StatelessWidget {
               textAlign: .center,
               maxLines: 2,
               overflow: .ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(fontWeight: .w500),
+              style: theme.textTheme.bodyMediumEmphasized,
             ),
           if (choice.detail.isNotEmpty)
             Text(

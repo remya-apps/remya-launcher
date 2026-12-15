@@ -362,9 +362,8 @@ class _FileLine extends StatelessWidget {
             children: [
               Text(
                 name,
-                style: theme.textTheme.bodySmall?.copyWith(
+                style: theme.textTheme.bodySmallEmphasized?.copyWith(
                   color: theme.colorScheme.onSurface,
-                  fontWeight: .w500,
                 ),
               ),
               Text(

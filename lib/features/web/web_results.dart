@@ -596,9 +596,8 @@ class _WebFaviconState extends State<_WebFavicon> {
         : fallbackText;
     final fallback = Text(
       (name.trim().characters.firstOrNull ?? '?').toUpperCase(),
-      style: theme.textTheme.labelLarge?.copyWith(
+      style: theme.textTheme.labelLargeEmphasized?.copyWith(
         color: colors.onSurfaceVariant,
-        fontWeight: .w700,
       ),
     );
     final dpr = MediaQuery.devicePixelRatioOf(context);

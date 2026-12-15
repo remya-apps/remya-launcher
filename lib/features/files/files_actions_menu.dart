@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
+import 'package:remya_ui/settings_ui.dart';
 
 import '../launcher/launcher_details.dart';
 
@@ -88,7 +89,7 @@ class FilesActionsMenu extends StatelessWidget {
                 ],
               ),
             ),
-            if (loading) const LinearProgressIndicator(),
+            if (loading) const RemyaLoadingBar(),
             if (setDefault case final checked?)
               CheckboxListTile(
                 dense: true,

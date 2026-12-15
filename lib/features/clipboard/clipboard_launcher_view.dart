@@ -241,7 +241,7 @@ extension _LauncherView on _ClipboardLauncherState {
   Widget _shellBody() {
     if (_inActions) {
       if (_error != null) return _unavailable();
-      if (_loading) return const LinearProgressIndicator();
+      if (_loading) return const RemyaLoadingBar();
       if (!_showsClear) return const _Message('No matching actions.');
       return LauncherResultRow(
         title: const TextSpan(text: 'Clear clipboard history'),
