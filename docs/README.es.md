@@ -49,25 +49,25 @@ yay -S remya-launcher-bin
 Añade el flake de la versión publicada a las entradas del flake de NixOS.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.2.0/remya-launcher-0.2.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.3.0/remya-launcher-0.3.0-nix-x86_64.tar.gz";
 ```
 
 Añade `inputs.remya-launcher.nixosModules.default` a la lista `modules` del sistema y reconstruye. El módulo instala Launcher junto con su Remya Core correspondiente `0.3.0`.
 
 ### 1c. Instalación manual desde el archivo de la versión (Arch Linux x86_64)
 
-Instala primero [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) y las dependencias de ejecución. Descarga el archivo de la versión para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remyhuang03/remya-launcher/releases). Verifica el archivo y ejecuta el `tool/install.py` incluido.
+Instala primero [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) o posterior y las dependencias de ejecución indicadas más abajo. Descarga el archivo de la versión para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.3.0). Verifica el archivo y ejecuta el `tool/install.py` incluido.
 
 ```bash
 # Dependencias de ejecución
-sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
+sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg-utils wayland libxkbcommon
 
 # Verificar la suma de comprobación
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extraer e instalar
-tar --zstd -xf remya_launcher-0.2.0-linux-x86_64.tar.zst
-cd remya_launcher-0.2.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.3.0-linux-x86_64.tar.zst
+cd remya_launcher-0.3.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -87,6 +87,8 @@ end
 hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     { description = "Remya: Open clipboard history" })
 ```
+
+En la calculadora, pulsa `Ctrl+F` para elegir un tipo de cálculo o volver a la detección automática.
 
 ## ✨ Características
 
@@ -108,18 +110,18 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     </td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub><b>Archivos</b>: Búsqueda por nombre, ruta o contenido con recorridos de directorios en paralelo, iconos de Material Icon Theme y vistas previas en línea de archivos y carpetas</sub></td>
+    <td colspan="2" align="center"><sub><b>Archivos</b>: Búsqueda por nombre, ruta o contenido con recorridos de directorios en paralelo, iconos de Material Icon Theme y vistas previas en línea de archivos y carpetas, incluidas imágenes SVG y de mapa de bits</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-calculator.svg" alt="Ámbito de calculadora con conversiones de unidades e historial" width="100%">
+      <img src="../showcase/images/launcher-calculator.svg" alt="Ámbito de calculadora que lee una entrada como fecha o como cálculo" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
       <img src="../showcase/images/launcher-web.svg" alt="Ámbito web con historial del navegador y búsqueda" width="100%">
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Calculadora</b>: Evaluación local de expresiones, conversiones de unidades y de base numérica, zonas horarias, cantidades químicas e historial que se puede reproducir</sub></td>
+    <td align="center"><sub><b>Calculadora</b>: matemáticas, unidades, cantidades químicas, divisas, aritmética de fechas, zonas horarias y bases numéricas. Launcher detecta el tipo de cálculo automáticamente y admite tipos fijados e historial reproducible</sub></td>
     <td align="center"><sub><b>Web</b>: Marcadores e historial unidos de los perfiles conectados de Firefox y basados en Chromium, ordenados por frecuencia y recencia, además de direcciones directas y búsqueda web</sub></td>
   </tr>
   <tr>
@@ -153,11 +155,15 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 Una ventana de ajustes propia cubre el modo de arranque (bajo demanda o arranque rápido precalentado), la política de retención del portapapeles, la visibilidad de las aplicaciones, los perfiles de navegador conectados, las preferencias de búsqueda y vista previa de archivos, las opciones de emoji y el tema Material compartido. Los cambios se guardan a través de Remya Core y se aplican de inmediato.
 
+## ⚡ Rendimiento
+
+**v0.3.0**: Con el arranque rápido, Launcher se abre en 106 ms y mantiene 136 MiB residentes al 0.1% de un núcleo de CPU en reposo, o en 455 ms bajo demanda (mediana de 10 aperturas con 3 pantallas, Intel Core Ultra 7 255H).
+
 ## ⌨️ Desarrollo
 
 ### Pila tecnológica y arquitectura
 
-- **Flutter**: Fijado en `3.50.2` mediante FVM, junto con Material Design 3 Expressive (`material_ui`) y los controles y la tipografía compartidos de `remya_ui`.
+- **Flutter**: FVM fija Flutter en `3.50.2`. Launcher usa Material Design 3 Expressive (`material_ui`), controles y tipografía compartidos de `remya_ui`, e iconos de archivos y carpetas de `remya_file_icons`.
 - **Rust**: Edición `2024`, gestionado como un espacio de trabajo de Cargo en la raíz del repositorio mediante `rust-toolchain.toml`.
 - **Procesos auxiliares y servicios**: Los binarios nativos de Rust se comunican con Flutter por sockets Unix locales e IPC estructurado por stdio; `remya-launcher-clipboard` y `remya-launcher-apps` se ejecutan como servicios de usuario de systemd residentes, mientras que `calculator`, `files` y `web` se lanzan bajo demanda.
 - **Wayland**: Ejecutor nativo de GTK enlazado dinámicamente con `gtk-layer-shell` para el panel flotante, el manejo del IME y la ventana sin decoración `--settings`.
@@ -196,7 +202,7 @@ Una ventana de ajustes propia cubre el modo de arranque (bajo demanda o arranque
 
 - FVM con el SDK de Flutter fijado en [`.fvmrc`](../.fvmrc)
 - Cadena de herramientas de Rust (edición `2024`) gestionada con `rustup`
-- Durante el desarrollo, un checkout hermano `../remya-core` que aporte `packages/remya_client` y `packages/remya_ui` (los paquetes de release ya compilados no necesitan un checkout hermano del código)
+- Durante el desarrollo, un checkout hermano `../remya-core` que aporte `packages/remya_client`, `packages/remya_ui` y `packages/remya_file_icons` (los paquetes de release ya compilados no necesitan un checkout hermano del código)
 - **Remya Core** instalado y activado en tiempo de ejecución (aporta `dbus-1/services/top.remya.Core1.service` y `top.remya.core.service`)
 - Dependencias de ejecución y de compilación nativa en Arch Linux:
 

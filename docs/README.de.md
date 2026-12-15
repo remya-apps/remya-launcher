@@ -49,25 +49,25 @@ yay -S remya-launcher-bin
 Das Release-Flake zu den NixOS-Flake-Inputs hinzufügen.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.2.0/remya-launcher-0.2.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.3.0/remya-launcher-0.3.0-nix-x86_64.tar.gz";
 ```
 
-`inputs.remya-launcher.nixosModules.default` zur `modules`-Liste des Systems hinzufügen und neu bauen. Das Modul installiert Launcher zusammen mit dem passenden Remya Core `0.3.0`.
+`inputs.remya-launcher.nixosModules.default` zur `modules`-Liste des Systems hinzufügen und neu bauen. Das Modul installiert Launcher zusammen mit dem passenden Remya Core `0.5.0`.
 
 ### 1c. Manuelle Installation aus dem Release-Archiv (Arch Linux x86_64)
 
-Zuerst [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) und die Laufzeitabhängigkeiten installieren. Das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remyhuang03/remya-launcher/releases) herunterladen. Das Archiv prüfen und das mitgelieferte `tool/install.py` ausführen.
+Zuerst [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) oder neuer und die unten aufgeführten Laufzeitabhängigkeiten installieren. Das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.3.0) herunterladen. Das Archiv prüfen und das mitgelieferte `tool/install.py` ausführen.
 
 ```bash
 # Laufzeitabhängigkeiten
-sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
+sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg-utils wayland libxkbcommon
 
 # Prüfsumme der Datei prüfen
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Entpacken und installieren
-tar --zstd -xf remya_launcher-0.2.0-linux-x86_64.tar.zst
-cd remya_launcher-0.2.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.3.0-linux-x86_64.tar.zst
+cd remya_launcher-0.3.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -87,6 +87,8 @@ end
 hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     { description = "Remya: Open clipboard history" })
 ```
+
+Im Rechner wählt `Ctrl+F` eine Rechenart oder kehrt zur automatischen Erkennung zurück.
 
 ## ✨ Funktionen
 
@@ -108,18 +110,18 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     </td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub><b>Dateien</b>: Suche nach Name, Pfad oder Inhalt mit parallelen Verzeichnisdurchläufen, Symbolen aus dem Material Icon Theme und eingebetteten Vorschauen von Dateien und Ordnern</sub></td>
+    <td colspan="2" align="center"><sub><b>Dateien</b>: Suche nach Name, Pfad oder Inhalt mit parallelen Verzeichnisdurchläufen, Symbolen aus dem Material Icon Theme und eingebetteten Vorschauen von Dateien und Ordnern, einschließlich SVG- und Rasterbildern</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-calculator.svg" alt="Rechnerbereich mit Einheitenumrechnung und Verlauf" width="100%">
+      <img src="../showcase/images/launcher-calculator.svg" alt="Rechnerbereich, der eine Eingabe als Datum oder als Rechnung liest" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
       <img src="../showcase/images/launcher-web.svg" alt="Webbereich mit Browserverlauf und Suche" width="100%">
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Rechner</b>: Lokale Ausdrucksauswertung, Umrechnung von Einheiten und Zahlensystemen, Zeitzonen, chemische Größen und ein erneut abspielbarer Verlauf</sub></td>
+    <td align="center"><sub><b>Rechner</b>: Mathematik, Einheiten, chemische Größen, Währungen, Datumsrechnung, Zeitzonen und Zahlensysteme. Launcher erkennt die Rechenart automatisch und unterstützt festgelegte Arten sowie einen erneut abspielbaren Verlauf</sub></td>
     <td align="center"><sub><b>Web</b>: Zusammengeführte, nach Häufigkeit und Aktualität sortierte Lesezeichen und Verläufe verbundener Firefox- und Chromium-basierter Profile, plus direkte Adressen und Websuche</sub></td>
   </tr>
   <tr>
@@ -153,11 +155,15 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 Ein eigenes Einstellungsfenster umfasst den Startmodus (bei Bedarf oder schneller vorgewärmter Start), die Aufbewahrung der Zwischenablage, die Sichtbarkeit von Anwendungen, verbundene Browserprofile, Einstellungen für Dateisuche und Vorschau, Emoji-Optionen und das gemeinsame Material-Design. Änderungen werden über Remya Core gespeichert und sofort angewendet.
 
+## ⚡ Leistung
+
+**v0.3.0**: Mit schnellem Start öffnet sich Launcher in 106 ms und bleibt im Leerlauf mit 136 MiB bei 0.1% eines CPU-Kerns resident, oder in 455 ms auf Abruf (Median von 10 Öffnungen bei 3 Bildschirmen, Intel Core Ultra 7 255H).
+
 ## ⌨️ Entwicklung
 
 ### Technologiestapel und Architektur
 
-- **Flutter**: Über FVM auf `3.50.2` festgelegt, zusammen mit Material Design 3 Expressive (`material_ui`) und den gemeinsamen Steuerelementen und der Typografie von `remya_ui`.
+- **Flutter**: FVM legt Flutter auf `3.50.2` fest. Launcher verwendet Material Design 3 Expressive (`material_ui`), gemeinsame Steuerelemente und Typografie aus `remya_ui` sowie Datei- und Ordnersymbole aus `remya_file_icons`.
 - **Rust**: Edition `2024`, als Cargo-Workspace im Wurzelverzeichnis des Repositories verwaltet, mit `rust-toolchain.toml`.
 - **Sidecars und Dienste**: Native Rust-Binärdateien sprechen mit Flutter über lokale Unix-Sockets und strukturiertes stdio-IPC; `remya-launcher-clipboard` und `remya-launcher-apps` laufen als dauerhafte systemd-Benutzerdienste, während `calculator`, `files` und `web` bei Bedarf starten.
 - **Wayland**: Nativer GTK-Runner, dynamisch gegen `gtk-layer-shell` gelinkt, für das schwebende Overlay, die IME-Behandlung und das undekorierte Fenster `--settings`.
@@ -196,7 +202,7 @@ Ein eigenes Einstellungsfenster umfasst den Startmodus (bei Bedarf oder schnelle
 
 - FVM mit dem in [`.fvmrc`](../.fvmrc) festgelegten Flutter-SDK
 - Rust-Werkzeugkette (Edition `2024`), verwaltet über `rustup`
-- Während der Entwicklung ein benachbarter Checkout `../remya-core`, der `packages/remya_client` und `packages/remya_ui` bereitstellt (kompilierte Release-Pakete brauchen keinen benachbarten Quelltext-Checkout)
+- Während der Entwicklung ein benachbarter Checkout `../remya-core`, der `packages/remya_client`, `packages/remya_ui` und `packages/remya_file_icons` bereitstellt (kompilierte Release-Pakete brauchen keinen benachbarten Quelltext-Checkout)
 - **Remya Core** zur Laufzeit installiert und aktiviert (stellt `dbus-1/services/top.remya.Core1.service` und `top.remya.core.service` bereit)
 - Laufzeit- und native Bauabhängigkeiten unter Arch Linux:
 

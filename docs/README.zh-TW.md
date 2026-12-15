@@ -49,25 +49,25 @@ yay -S remya-launcher-bin
 把發行用的 flake 加入 NixOS flake 輸入。
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.2.0/remya-launcher-0.2.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.3.0/remya-launcher-0.3.0-nix-x86_64.tar.gz";
 ```
 
-把 `inputs.remya-launcher.nixosModules.default` 加入系統的 `modules` 清單並重新建置。此模組會一併安裝 Launcher 與配套的 Remya Core `0.3.0`。
+把 `inputs.remya-launcher.nixosModules.default` 加入系統的 `modules` 清單並重新建置。此模組會一併安裝 Launcher 與配套的 Remya Core `0.5.0`。
 
 ### 1c. 從發行封存手動安裝（Arch Linux x86_64）
 
-請先安裝 [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) 和執行階段依賴。從 [Releases](https://github.com/remyhuang03/remya-launcher/releases) 下載 Linux x86_64 發行封存和 `SHA256SUMS`。驗證封存後執行隨附的 `tool/install.py`。
+請先安裝 [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) 或更新版本，以及下文列出的執行階段依賴。從 [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.3.0) 下載 Linux x86_64 發行封存和 `SHA256SUMS`。驗證封存後執行隨附的 `tool/install.py`。
 
 ```bash
 # 執行階段依賴
-sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
+sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg-utils wayland libxkbcommon
 
 # 驗證檔案總和檢查碼
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解壓縮並安裝
-tar --zstd -xf remya_launcher-0.2.0-linux-x86_64.tar.zst
-cd remya_launcher-0.2.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.3.0-linux-x86_64.tar.zst
+cd remya_launcher-0.3.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -87,6 +87,8 @@ end
 hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     { description = "Remya: Open clipboard history" })
 ```
+
+在計算機中按 `Ctrl+F`，可選擇計算類型，或回到自動辨識。
 
 ## ✨ 功能特色
 
@@ -108,18 +110,18 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     </td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub><b>檔案</b>：依名稱、路徑或內容搜尋，平行走訪目錄，使用 Material Icon Theme 圖示，並內嵌預覽檔案和資料夾</sub></td>
+    <td colspan="2" align="center"><sub><b>檔案</b>：依名稱、路徑或內容搜尋，平行走訪目錄，使用 Material Icon Theme 圖示，並內嵌預覽檔案和資料夾，包括 SVG 與點陣影像</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-calculator.svg" alt="帶單位換算和歷史的計算機範圍" width="100%">
+      <img src="../showcase/images/launcher-calculator.svg" alt="將同一輸入讀成日期或算式的計算機範圍" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
       <img src="../showcase/images/launcher-web.svg" alt="帶瀏覽器歷史和搜尋的網頁範圍" width="100%">
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>計算機</b>：本機運算式求值，單位和進位制換算，時區，化學量，以及可重播的歷史</sub></td>
+    <td align="center"><sub><b>計算機</b>：數學、單位、化學量、貨幣、日期運算、時區和進位制。Launcher 會自動辨識計算類型，並支援釘選類型和可重播的歷史</sub></td>
     <td align="center"><sub><b>網頁</b>：合併已連接的 Firefox 和以 Chromium 為基礎的設定檔中的書籤與歷史，依使用頻率和新近度排序，並支援直接開啟網址和網頁搜尋</sub></td>
   </tr>
   <tr>
@@ -153,11 +155,15 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 獨立的設定視窗涵蓋啟動方式（依需求啟動或快速預熱啟動）、剪貼簿保留原則、應用程式可見性、已連接的瀏覽器設定檔、檔案搜尋和預覽偏好、表情選項，以及共用的 Material 主題。變更透過 Remya Core 儲存並立即生效。
 
+## ⚡ 效能
+
+**v0.3.0**：啟用快速啟動時，Launcher 在 106 ms 內開啟，並在閒置時駐留 136 MiB、占用單核 CPU 的 0.1%；依需求開啟則為 455 ms（10 次開啟的中位數，3 台顯示器，Intel Core Ultra 7 255H）。
+
 ## ⌨️ 開發
 
 ### 技術堆疊與架構
 
-- **Flutter**：透過 FVM 固定為 `3.50.2`，搭配 Material Design 3 Expressive（`material_ui`），以及共用的 `remya_ui` 控制項和排版。
+- **Flutter**：FVM 將 Flutter 固定為 `3.50.2`。Launcher 使用 Material Design 3 Expressive（`material_ui`）、`remya_ui` 的共用控制項和排版，以及 `remya_file_icons` 的檔案和資料夾圖示。
 - **Rust**：`2024` edition，在儲存庫根目錄以 Cargo 工作區管理，工具鏈由 `rust-toolchain.toml` 指定。
 - **附屬行程與服務**：原生 Rust 二進位透過本機 Unix 套接字和結構化 stdio IPC 與 Flutter 通訊；`remya-launcher-clipboard` 和 `remya-launcher-apps` 作為常駐 systemd 使用者服務執行，`calculator`、`files` 和 `web` 依需求啟動。
 - **Wayland**：原生 GTK 執行器動態連結 `gtk-layer-shell`，用於懸浮面板、輸入法處理，以及無裝飾的 `--settings` 視窗。
@@ -196,7 +202,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 - 已安裝 FVM，且 Flutter SDK 由 [`.fvmrc`](../.fvmrc) 固定
 - 透過 `rustup` 管理的 Rust 工具鏈（`2024` edition）
-- 開發時在同層目錄檢出 `../remya-core`，以提供 `packages/remya_client` 和 `packages/remya_ui`（已編譯的發行包不需要同層的原始碼檢出）
+- 開發時在同層目錄檢出 `../remya-core`，以提供 `packages/remya_client`、`packages/remya_ui` 和 `packages/remya_file_icons`（已編譯的發行包不需要同層的原始碼檢出）
 - 執行時已安裝並啟用 **Remya Core**（提供 `dbus-1/services/top.remya.Core1.service` 和 `top.remya.core.service`）
 - Arch Linux 執行階段與原生建置依賴：
 

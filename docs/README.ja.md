@@ -49,25 +49,25 @@ yay -S remya-launcher-bin
 リリース用 flake を NixOS flake の inputs に追加します。
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.2.0/remya-launcher-0.2.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.3.0/remya-launcher-0.3.0-nix-x86_64.tar.gz";
 ```
 
-`inputs.remya-launcher.nixosModules.default` をシステムの `modules` リストに追加して再ビルドします。このモジュールは、対応する Remya Core `0.3.0` と一緒に Launcher をインストールします。
+`inputs.remya-launcher.nixosModules.default` をシステムの `modules` リストに追加して再ビルドします。このモジュールは、対応する Remya Core `0.5.0` と一緒に Launcher をインストールします。
 
 ### 1c. リリースアーカイブからの手動インストール（Arch Linux x86_64）
 
-先に [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) と実行時依存関係をインストールします。[Releases](https://github.com/remyhuang03/remya-launcher/releases) から Linux x86_64 のリリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証してから、同梱の `tool/install.py` を実行します。
+先に [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) 以降と、下記の実行時依存関係をインストールします。[Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.3.0) から Linux x86_64 のリリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証してから、同梱の `tool/install.py` を実行します。
 
 ```bash
 # 実行時依存関係
-sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
+sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg-utils wayland libxkbcommon
 
 # ファイルのチェックサムを検証
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 展開してインストール
-tar --zstd -xf remya_launcher-0.2.0-linux-x86_64.tar.zst
-cd remya_launcher-0.2.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.3.0-linux-x86_64.tar.zst
+cd remya_launcher-0.3.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -87,6 +87,8 @@ end
 hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     { description = "Remya: Open clipboard history" })
 ```
+
+計算機では `Ctrl+F` を押すと、計算の種類を選ぶか、自動判定に戻せます。
 
 ## ✨ 機能
 
@@ -108,18 +110,18 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     </td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub><b>ファイル</b>: 名前、パス、内容で検索し、ディレクトリを並列に走査し、Material Icon Theme のアイコンと、ファイルおよびフォルダーのインラインプレビューを表示します</sub></td>
+    <td colspan="2" align="center"><sub><b>ファイル</b>: 名前、パス、内容で検索し、ディレクトリを並列に走査し、Material Icon Theme のアイコンと、ファイルおよびフォルダーのインラインプレビュー（SVG とラスター画像を含む）を表示します</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-calculator.svg" alt="単位変換と履歴付きの計算機スコープ" width="100%">
+      <img src="../showcase/images/launcher-calculator.svg" alt="同じ入力を日付または数式として読む計算機スコープ" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
       <img src="../showcase/images/launcher-web.svg" alt="ブラウザー履歴と検索付きのウェブスコープ" width="100%">
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>計算機</b>: ローカルでの式の評価、単位と基数の変換、タイムゾーン、化学量、再生できる履歴</sub></td>
+    <td align="center"><sub><b>計算機</b>: 数式、単位、化学量、通貨、日付の計算、タイムゾーン、基数。Launcher は計算の種類を自動で判定し、固定した種類と再生できる履歴に対応します</sub></td>
     <td align="center"><sub><b>ウェブ</b>: 接続した Firefox と Chromium ベースのプロファイルのブックマークと履歴を、使用頻度と新しさでまとめて並べ、URL を直接開く操作とウェブ検索にも対応します</sub></td>
   </tr>
   <tr>
@@ -153,11 +155,15 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 専用の設定ウィンドウでは、起動モード（必要時の起動、または高速な事前起動）、クリップボードの保持方針、アプリケーションの表示、接続したブラウザープロファイル、ファイル検索とプレビューの設定、絵文字のオプション、共有の Material テーマを扱います。変更は Remya Core を通じて保存され、すぐに適用されます。
 
+## ⚡ パフォーマンス
+
+**v0.3.0**: 高速起動では Launcher が 106 ms で開き、アイドル時は 136 MiB を常駐させ CPU 1 コアの 0.1% を使います。必要時の起動では 455 ms です（ディスプレイ 3 台、Intel Core Ultra 7 255H で 10 回開いた中央値）。
+
 ## ⌨️ 開発
 
 ### 技術スタックとアーキテクチャ
 
-- **Flutter**: FVM で `3.50.2` に固定し、Material Design 3 Expressive（`material_ui`）と、共有の `remya_ui` コントロールおよびタイポグラフィを組み合わせます。
+- **Flutter**: FVM は Flutter を `3.50.2` に固定します。Launcher は Material Design 3 Expressive（`material_ui`）、`remya_ui` の共有コントロールとタイポグラフィ、`remya_file_icons` のファイルおよびフォルダーアイコンを使います。
 - **Rust**: `2024` edition。リポジトリルートの Cargo ワークスペースとして管理し、`rust-toolchain.toml` を使います。
 - **サイドカーとサービス**: ネイティブの Rust バイナリは、ローカルの Unix ソケットと構造化された stdio IPC で Flutter と通信します。`remya-launcher-clipboard` と `remya-launcher-apps` は常駐の systemd ユーザーサービスとして動き、`calculator`、`files`、`web` は必要時に起動します。
 - **Wayland**: ネイティブの GTK ランナーを `gtk-layer-shell` に動的リンクし、浮遊オーバーレイ、IME 処理、装飾のない `--settings` ウィンドウを担います。
@@ -196,7 +202,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 - [`.fvmrc`](../.fvmrc) で Flutter SDK を固定した FVM
 - `rustup` で管理する Rust ツールチェーン（`2024` edition）
-- 開発中は、`packages/remya_client` と `packages/remya_ui` を提供する兄弟チェックアウト `../remya-core`（コンパイル済みのリリースバンドルに兄弟のソースチェックアウトは不要）
+- 開発中は、`packages/remya_client`、`packages/remya_ui`、`packages/remya_file_icons` を提供する兄弟チェックアウト `../remya-core`（コンパイル済みのリリースバンドルに兄弟のソースチェックアウトは不要）
 - 実行時にインストールされ有効化された **Remya Core**（`dbus-1/services/top.remya.Core1.service` と `top.remya.core.service` を提供）
 - Arch Linux の実行時依存関係とネイティブビルド依存関係:
 

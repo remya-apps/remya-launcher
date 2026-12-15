@@ -49,25 +49,25 @@ yay -S remya-launcher-bin
 Add the release flake to your NixOS flake inputs.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.2.0/remya-launcher-0.2.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.3.0/remya-launcher-0.3.0-nix-x86_64.tar.gz";
 ```
 
-Add `inputs.remya-launcher.nixosModules.default` to your system's `modules` list and rebuild. The module installs Launcher together with its matching Remya Core `0.3.0`.
+Add `inputs.remya-launcher.nixosModules.default` to your system's `modules` list and rebuild. The module installs Launcher together with its matching Remya Core `0.5.0`.
 
 ### 1c. Manual Arch Linux installation from the release archive (x86_64)
 
-Install [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) and the runtime dependencies first. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remyhuang03/remya-launcher/releases). Verify the archive and run the bundled `tool/install.py`.
+First install [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) or later and the runtime dependencies listed below. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.3.0). Verify the archive and run the bundled `tool/install.py`.
 
 ```bash
 # Runtime dependencies
-sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
+sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg-utils wayland libxkbcommon
 
 # Verify file checksum
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extract and install
-tar --zstd -xf remya_launcher-0.2.0-linux-x86_64.tar.zst
-cd remya_launcher-0.2.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.3.0-linux-x86_64.tar.zst
+cd remya_launcher-0.3.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -87,6 +87,8 @@ end
 hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     { description = "Remya: Open clipboard history" })
 ```
+
+In Calculator, press `Ctrl+F` to choose a calculation type or return to automatic detection.
 
 ## ✨ Features
 
@@ -108,7 +110,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     </td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub><b>Files</b>: Search by name, path, or contents with parallel directory walks, Material Icon Theme icons, and inline file and folder previews</sub></td>
+    <td colspan="2" align="center"><sub><b>Files</b>: Search by name, path, or contents with parallel directory walks, Material Icon Theme icons, and inline file and folder previews, including SVG and raster images</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
@@ -119,7 +121,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Calculator</b>: Math, units, chemical quantities, currency, dates, time zones, and number bases, recognised automatically or pinned with <code>Ctrl F</code>, with replayable history</sub></td>
+    <td align="center"><sub><b>Calculator</b>: Math, units, chemical quantities, currency, date arithmetic, time zones, and number bases. Launcher detects the calculation type automatically and supports pinned types and replayable history</sub></td>
     <td align="center"><sub><b>Web</b>: Merged frecency-ranked bookmarks and history from connected Firefox and Chromium-based profiles, plus direct URL and web search</sub></td>
   </tr>
   <tr>
@@ -152,6 +154,10 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 </p>
 
 A dedicated settings window covers startup mode (on-demand or fast prewarmed startup), clipboard retention policy, application visibility, connected browser profiles, file search and preview preferences, emoji options, and the shared Material theme, with changes stored through Remya Core and applied immediately.
+
+## ⚡ Performance
+
+**v0.3.0**: Launcher opens in 106 ms with fast startup, which keeps 136 MiB resident at 0.1% of one CPU core while idle, or in 455 ms on demand (median of 10 opens with 3 displays, Intel Core Ultra 7 255H).
 
 ## ⌨️ Development
 

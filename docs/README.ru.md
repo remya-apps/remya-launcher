@@ -49,25 +49,25 @@ yay -S remya-launcher-bin
 Добавьте flake выпуска во входы flake NixOS.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remyhuang03/remya-launcher/releases/download/v0.2.0/remya-launcher-0.2.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.3.0/remya-launcher-0.3.0-nix-x86_64.tar.gz";
 ```
 
-Добавьте `inputs.remya-launcher.nixosModules.default` в список `modules` системы и пересоберите её. Модуль устанавливает Launcher вместе с соответствующим Remya Core `0.3.0`.
+Добавьте `inputs.remya-launcher.nixosModules.default` в список `modules` системы и пересоберите её. Модуль устанавливает Launcher вместе с соответствующим Remya Core `0.5.0`.
 
 ### 1c. Ручная установка из архива выпуска (Arch Linux x86_64)
 
-Сначала установите [Remya Core 0.3.0](https://github.com/remyhuang03/remya-core/releases/tag/v0.3.0) и зависимости времени выполнения. Скачайте архив выпуска для Linux x86_64 и `SHA256SUMS` со страницы [Releases](https://github.com/remyhuang03/remya-launcher/releases). Проверьте архив и запустите входящий в него `tool/install.py`.
+Сначала установите [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) или новее и перечисленные ниже зависимости времени выполнения. Скачайте архив выпуска для Linux x86_64 и `SHA256SUMS` со страницы [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.3.0). Проверьте архив и запустите входящий в него `tool/install.py`.
 
 ```bash
 # Зависимости времени выполнения
-sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard
+sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg-utils wayland libxkbcommon
 
 # Проверить контрольную сумму файла
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Распаковать и установить
-tar --zstd -xf remya_launcher-0.2.0-linux-x86_64.tar.zst
-cd remya_launcher-0.2.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.3.0-linux-x86_64.tar.zst
+cd remya_launcher-0.3.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -87,6 +87,8 @@ end
 hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     { description = "Remya: Open clipboard history" })
 ```
+
+В калькуляторе `Ctrl+F` выбирает тип вычисления или возвращает автоматическое определение.
 
 ## ✨ Возможности
 
@@ -108,18 +110,18 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     </td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><sub><b>Файлы</b>: Поиск по имени, пути или содержимому с параллельным обходом каталогов, значками Material Icon Theme и встроенным предпросмотром файлов и папок</sub></td>
+    <td colspan="2" align="center"><sub><b>Файлы</b>: Поиск по имени, пути или содержимому с параллельным обходом каталогов, значками Material Icon Theme и встроенным предпросмотром файлов и папок, включая изображения SVG и растровые изображения</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-calculator.svg" alt="Область калькулятора с переводом единиц и историей" width="100%">
+      <img src="../showcase/images/launcher-calculator.svg" alt="Область калькулятора, которая читает один ввод как дату или как выражение" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
       <img src="../showcase/images/launcher-web.svg" alt="Веб-область с историей браузера и поиском" width="100%">
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Калькулятор</b>: Локальное вычисление выражений, перевод единиц и систем счисления, часовые пояса, химические величины и воспроизводимая история</sub></td>
+    <td align="center"><sub><b>Калькулятор</b>: математика, единицы, химические величины, валюта, арифметика дат, часовые пояса и системы счисления. Launcher определяет тип вычисления автоматически и поддерживает закреплённые типы и воспроизводимую историю</sub></td>
     <td align="center"><sub><b>Веб</b>: Объединённые закладки и история подключённых профилей Firefox и браузеров на базе Chromium, упорядоченные по частоте и свежести, плюс прямой адрес и веб-поиск</sub></td>
   </tr>
   <tr>
@@ -153,11 +155,15 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 Отдельное окно настроек охватывает режим запуска (по запросу или быстрый прогретый запуск), политику хранения буфера обмена, видимость приложений, подключённые профили браузера, параметры поиска и предпросмотра файлов, параметры эмодзи и общую тему Material. Изменения сохраняются через Remya Core и применяются сразу.
 
+## ⚡ Производительность
+
+**v0.3.0**: При быстром запуске Launcher открывается за 106 ms и в простое держит 136 MiB при 0.1% одного ядра CPU, либо за 455 ms по запросу (медиана 10 открытий на 3 дисплеях, Intel Core Ultra 7 255H).
+
 ## ⌨️ Разработка
 
 ### Стек и архитектура
 
-- **Flutter**: Зафиксирован на `3.50.2` через FVM, вместе с Material Design 3 Expressive (`material_ui`) и общими элементами управления и типографикой `remya_ui`.
+- **Flutter**: FVM фиксирует Flutter на `3.50.2`. Launcher использует Material Design 3 Expressive (`material_ui`), общие элементы управления и типографику из `remya_ui` и значки файлов и папок из `remya_file_icons`.
 - **Rust**: Редакция `2024`, рабочее пространство Cargo в корне репозитория, набор инструментов задаёт `rust-toolchain.toml`.
 - **Сопроводительные процессы и службы**: Нативные двоичные файлы Rust общаются с Flutter через локальные сокеты Unix и структурированный IPC по stdio; `remya-launcher-clipboard` и `remya-launcher-apps` работают как постоянные пользовательские службы systemd, а `calculator`, `files` и `web` запускаются по запросу.
 - **Wayland**: Нативный запускатель GTK, динамически скомпонованный с `gtk-layer-shell`, для плавающей панели, обработки IME и окна `--settings` без оформления.
@@ -196,7 +202,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 - FVM с SDK Flutter, зафиксированным в [`.fvmrc`](../.fvmrc)
 - Набор инструментов Rust (редакция `2024`) под управлением `rustup`
-- На время разработки соседний checkout `../remya-core`, который даёт `packages/remya_client` и `packages/remya_ui` (собранным выпускам соседний исходный checkout не нужен)
+- На время разработки соседний checkout `../remya-core`, который даёт `packages/remya_client`, `packages/remya_ui` и `packages/remya_file_icons` (собранным выпускам соседний исходный checkout не нужен)
 - Установленный и включённый во время работы **Remya Core** (предоставляет `dbus-1/services/top.remya.Core1.service` и `top.remya.core.service`)
 - Зависимости времени выполнения и нативной сборки в Arch Linux:
 
