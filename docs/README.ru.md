@@ -159,87 +159,16 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 **v0.3.0**: При быстром запуске Launcher открывается за 106 ms и в простое держит 136 MiB при 0.1% одного ядра CPU, либо за 455 ms по запросу (медиана 10 открытий на 3 дисплеях, Intel Core Ultra 7 255H).
 
+Назначение, метод и этот результат: [Замер](https://apps.remya.top/ru/docs/launcher/benchmark).
+
 ## ⌨️ Разработка
 
-### Стек и архитектура
+Стек, подготовка и проверки описаны в документации:
 
-- **Flutter**: FVM фиксирует Flutter на `3.50.2`. Launcher использует Material Design 3 Expressive (`material_ui`), общие элементы управления и типографику из `remya_ui` и значки файлов и папок из `remya_file_icons`.
-- **Rust**: Редакция `2024`, рабочее пространство Cargo в корне репозитория, набор инструментов задаёт `rust-toolchain.toml`.
-- **Сопроводительные процессы и службы**: Нативные двоичные файлы Rust общаются с Flutter через локальные сокеты Unix и структурированный IPC по stdio; `remya-launcher-clipboard` и `remya-launcher-apps` работают как постоянные пользовательские службы systemd, а `calculator`, `files` и `web` запускаются по запросу.
-- **Wayland**: Нативный запускатель GTK, динамически скомпонованный с `gtk-layer-shell`, для плавающей панели, обработки IME и окна `--settings` без оформления.
-- **Интеграция с Core**: Подключается к `remya-core` по сессионной шине D-Bus (`top.remya.Core1`) через пакеты `remya_client` и `remya_ui` для общих тем, шрифтов и атомарного сохранения настроек приложения.
-
-```
-┌────────────────────────────────────────────────────────┐
-│                   Flutter UI Layer                     │
-│  - MD3 Expressive launcher overlay & scope views       │
-│  - Inline previews, action menus & --settings window   │
-└───────────────────────────▲────────────────────────────┘
-                            │ Unix sockets / stdio IPC
-┌───────────────────────────▼────────────────────────────┐
-│                    Rust Workspace                      │
-│  - core: Shared search relevance ranking model         │
-│  - apps & clipboard: Resident index & Wayland watcher  │
-│  - files, web & calculator: On-demand sidecars         │
-└───────────────────────────▲────────────────────────────┘
-                            │ D-Bus (top.remya.Core1)
-┌───────────────────────────▼────────────────────────────┐
-│                   Remya Core (remyad)                  │
-│  - Shared theme tokens, fonts & app preferences        │
-└────────────────────────────────────────────────────────┘
-```
-
-- **Структура каталогов**:
-  - `lib/main.dart` и `lib/app.dart`: Запуск приложения, разбор флагов CLI и сборка корневого виджета.
-  - `lib/features/`: Интерфейс, состояние и контроллеры Flutter по функциям (`launcher`, `apps`, `windows`, `files`, `web`, `clipboard`, `calculator`, `emoji`, `preview`).
-  - `lib/src/rust/`: Модульные крейты Rust (`core`, `apps`, `clipboard`, `calculator`, `files`, `web`).
-  - `linux/`: Нативный запускатель GTK / `gtk-layer-shell` и метаданные упаковки для рабочего стола.
-  - `packaging/aur/`: Рецепты упаковки AUR для Arch Linux.
-  - `showcase/`: Генератор адаптивных SVG для README; см. [showcase/README.md](../showcase/README.md).
-  - `tool/install.py`: Вспомогательный сценарий установки в каталоги XDG и пользовательской службы systemd.
-
-### Требования и подготовка
-
-- FVM с SDK Flutter, зафиксированным в [`.fvmrc`](../.fvmrc)
-- Набор инструментов Rust (редакция `2024`) под управлением `rustup`
-- На время разработки соседний checkout `../remya-core`, который даёт `packages/remya_client`, `packages/remya_ui` и `packages/remya_file_icons` (собранным выпускам соседний исходный checkout не нужен)
-- Установленный и включённый во время работы **Remya Core** (предоставляет `dbus-1/services/top.remya.Core1.service` и `top.remya.core.service`)
-- Зависимости времени выполнения и нативной сборки в Arch Linux:
-
-| Зависимость                                                                           | Назначение                                                                |
-|:------------------------------------------------------------------------------------- |:------------------------------------------------------------------------- |
-| `gtk3`, `gtk-layer-shell`, `wayland`, `libxkbcommon`, `fontconfig`                    | Наложение layer-shell Wayland, запускатель GTK, ввод и поиск шрифтов     |
-| `ripgrep`                                                                             | Поиск по содержимому файлов в области «Файлы»                             |
-| `wl-clipboard`                                                                        | Копирование в буфер обмена Wayland для действий с файлами и текстом       |
-| `clang`, `cmake`, `ninja`, `python`                                                   | Сборка нативного запускателя Linux и средства установки                   |
-| `inter-font`, `ttf-jetbrains-mono`, `noto-fonts-emoji`, `noto-fonts-cjk` *(необязательно)* | Шрифты по умолчанию: интерфейс, моноширинный, эмодзи и CJK            |
-
-```bash
-fvm install
-fvm flutter pub get --enforce-lockfile
-```
-
-### Проверка и локальная установка
-
-```bash
-# Форматирование Dart, статический анализ и тесты
-fvm dart format --output=none --set-exit-if-changed lib test
-fvm flutter analyze
-fvm flutter test
-python -m unittest tool.test_install
-
-# Форматирование Rust, линты и тесты
-cargo fmt --all -- --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --workspace
-
-# Отладочная сборка Linux (сборки debug и release выполняйте по очереди)
-fvm flutter build linux --debug
-
-# Сборка release и установка в локальные каталоги XDG
-fvm flutter build linux --release
-python tool/install.py
-```
+- [Разработка](https://apps.remya.top/ru/docs/launcher/development): стек, структура репозитория и проверки
+- [Конфигурация и внутреннее устройство](https://apps.remya.top/ru/docs/launcher/internals): службы, ранжирование и зависимости
+- [Командная строка](https://apps.remya.top/ru/docs/launcher/cli): флаги и точки входа
+- [Замер](https://apps.remya.top/ru/docs/launcher/benchmark): запуск, память и CPU для v0.3.0
 
 ## 📜 Лицензия
 

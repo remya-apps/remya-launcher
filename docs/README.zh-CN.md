@@ -159,87 +159,16 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 **v0.3.0**：启用快速启动时，Launcher 在 106 ms 内打开，并在空闲时驻留 136 MiB、占用单核 CPU 的 0.1%；按需打开则为 455 ms（10 次打开的中位数，3 台显示器，Intel Core Ultra 7 255H）。
 
+目的、方法和这次的结果： [性能测试](https://apps.remya.top/zh-CN/docs/launcher/benchmark).
+
 ## ⌨️ 开发
 
-### 技术栈与架构
+技术栈、环境与检查写在文档里：
 
-- **Flutter**：FVM 将 Flutter 固定为 `3.50.2`。Launcher 使用 Material Design 3 Expressive（`material_ui`）、`remya_ui` 的共用控件和排版，以及 `remya_file_icons` 的文件和文件夹图标。
-- **Rust**：`2024` edition，在仓库根目录以 Cargo 工作区管理，工具链由 `rust-toolchain.toml` 指定。
-- **伴生进程与服务**：原生 Rust 二进制通过本地 Unix 套接字和结构化 stdio IPC 与 Flutter 通信；`remya-launcher-clipboard` 和 `remya-launcher-apps` 作为常驻 systemd 用户服务运行，`calculator`、`files` 和 `web` 按需启动。
-- **Wayland**：原生 GTK 运行器动态链接 `gtk-layer-shell`，用于悬浮面板、输入法处理，以及无装饰的 `--settings` 窗口。
-- **Core 集成**：通过 `remya_client` 和 `remya_ui` 软件包，经会话 D-Bus（`top.remya.Core1`）连接 `remya-core`，共用主题、字体，并以原子方式持久化应用偏好。
-
-```
-┌────────────────────────────────────────────────────────┐
-│                   Flutter UI Layer                     │
-│  - MD3 Expressive launcher overlay & scope views       │
-│  - Inline previews, action menus & --settings window   │
-└───────────────────────────▲────────────────────────────┘
-                            │ Unix sockets / stdio IPC
-┌───────────────────────────▼────────────────────────────┐
-│                    Rust Workspace                      │
-│  - core: Shared search relevance ranking model         │
-│  - apps & clipboard: Resident index & Wayland watcher  │
-│  - files, web & calculator: On-demand sidecars         │
-└───────────────────────────▲────────────────────────────┘
-                            │ D-Bus (top.remya.Core1)
-┌───────────────────────────▼────────────────────────────┐
-│                   Remya Core (remyad)                  │
-│  - Shared theme tokens, fonts & app preferences        │
-└────────────────────────────────────────────────────────┘
-```
-
-- **目录结构**：
-  - `lib/main.dart` 与 `lib/app.dart`：应用启动、CLI 标志解析，以及根组件组装。
-  - `lib/features/`：按功能划分的 Flutter 界面、状态和控制器（`launcher`、`apps`、`windows`、`files`、`web`、`clipboard`、`calculator`、`emoji`、`preview`）。
-  - `lib/src/rust/`：模块化 Rust crate（`core`、`apps`、`clipboard`、`calculator`、`files`、`web`）。
-  - `linux/`：原生 GTK / `gtk-layer-shell` 运行器与桌面打包元数据。
-  - `packaging/aur/`：Arch Linux AUR 打包配方。
-  - `showcase/`：README 自适应 SVG 图片生成器；参见 [showcase/README.md](../showcase/README.md)。
-  - `tool/install.py`：XDG 安装与 systemd 用户服务辅助脚本。
-
-### 前置依赖与环境配置
-
-- 已安装 FVM，且 Flutter SDK 由 [`.fvmrc`](../.fvmrc) 固定
-- 通过 `rustup` 管理的 Rust 工具链（`2024` edition）
-- 开发时在同级目录检出 `../remya-core`，以提供 `packages/remya_client`、`packages/remya_ui` 和 `packages/remya_file_icons`（已编译的发布包不需要同级源码检出）
-- 运行时已安装并启用 **Remya Core**（提供 `dbus-1/services/top.remya.Core1.service` 和 `top.remya.core.service`）
-- Arch Linux 运行时与原生构建依赖：
-
-| 依赖                                                                                  | 用途                                       |
-|:------------------------------------------------------------------------------------- |:------------------------------------------ |
-| `gtk3`, `gtk-layer-shell`, `wayland`, `libxkbcommon`, `fontconfig`                    | Wayland layer-shell 悬浮层、GTK 运行器、输入与字体解析 |
-| `ripgrep`                                                                             | 文件范围中的文件内容搜索                   |
-| `wl-clipboard`                                                                        | 文件和文本操作所用的 Wayland 剪贴板复制    |
-| `clang`, `cmake`, `ninja`, `python`                                                   | 原生 Linux 运行器的构建与安装工具          |
-| `inter-font`, `ttf-jetbrains-mono`, `noto-fonts-emoji`, `noto-fonts-cjk` *(可选)*     | 默认的界面、等宽、表情和 CJK 字体          |
-
-```bash
-fvm install
-fvm flutter pub get --enforce-lockfile
-```
-
-### 验证与本地安装
-
-```bash
-# Dart 格式化、静态分析和测试
-fvm dart format --output=none --set-exit-if-changed lib test
-fvm flutter analyze
-fvm flutter test
-python -m unittest tool.test_install
-
-# Rust 格式化、lint 和测试
-cargo fmt --all -- --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --workspace
-
-# Linux debug 构建（debug 与 release 构建需依次进行）
-fvm flutter build linux --debug
-
-# Release 构建并安装到本地 XDG 目录
-fvm flutter build linux --release
-python tool/install.py
-```
+- [开发](https://apps.remya.top/zh-CN/docs/launcher/development): 技术栈、仓库结构与检查
+- [配置与内部机制](https://apps.remya.top/zh-CN/docs/launcher/internals): 服务、排序与依赖
+- [命令行](https://apps.remya.top/zh-CN/docs/launcher/cli): 参数与入口
+- [性能测试](https://apps.remya.top/zh-CN/docs/launcher/benchmark): v0.3.0 的启动、内存与 CPU
 
 ## 📜 许可证
 

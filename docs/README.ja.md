@@ -159,87 +159,16 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 **v0.3.0**: 高速起動では Launcher が 106 ms で開き、アイドル時は 136 MiB を常駐させ CPU 1 コアの 0.1% を使います。必要時の起動では 455 ms です（ディスプレイ 3 台、Intel Core Ultra 7 255H で 10 回開いた中央値）。
 
+目的、方法、今回の結果: [ベンチマーク](https://apps.remya.top/ja/docs/launcher/benchmark).
+
 ## ⌨️ 開発
 
-### 技術スタックとアーキテクチャ
+技術構成、準備、確認手順はドキュメントにあります。
 
-- **Flutter**: FVM は Flutter を `3.50.2` に固定します。Launcher は Material Design 3 Expressive（`material_ui`）、`remya_ui` の共有コントロールとタイポグラフィ、`remya_file_icons` のファイルおよびフォルダーアイコンを使います。
-- **Rust**: `2024` edition。リポジトリルートの Cargo ワークスペースとして管理し、`rust-toolchain.toml` を使います。
-- **サイドカーとサービス**: ネイティブの Rust バイナリは、ローカルの Unix ソケットと構造化された stdio IPC で Flutter と通信します。`remya-launcher-clipboard` と `remya-launcher-apps` は常駐の systemd ユーザーサービスとして動き、`calculator`、`files`、`web` は必要時に起動します。
-- **Wayland**: ネイティブの GTK ランナーを `gtk-layer-shell` に動的リンクし、浮遊オーバーレイ、IME 処理、装飾のない `--settings` ウィンドウを担います。
-- **Core との統合**: `remya_client` と `remya_ui` パッケージを通じ、セッション D-Bus（`top.remya.Core1`）で `remya-core` に接続し、共有テーマ、フォント、アプリ設定のアトミックな永続化を使います。
-
-```
-┌────────────────────────────────────────────────────────┐
-│                   Flutter UI Layer                     │
-│  - MD3 Expressive launcher overlay & scope views       │
-│  - Inline previews, action menus & --settings window   │
-└───────────────────────────▲────────────────────────────┘
-                            │ Unix sockets / stdio IPC
-┌───────────────────────────▼────────────────────────────┐
-│                    Rust Workspace                      │
-│  - core: Shared search relevance ranking model         │
-│  - apps & clipboard: Resident index & Wayland watcher  │
-│  - files, web & calculator: On-demand sidecars         │
-└───────────────────────────▲────────────────────────────┘
-                            │ D-Bus (top.remya.Core1)
-┌───────────────────────────▼────────────────────────────┐
-│                   Remya Core (remyad)                  │
-│  - Shared theme tokens, fonts & app preferences        │
-└────────────────────────────────────────────────────────┘
-```
-
-- **ディレクトリ構成**:
-  - `lib/main.dart` と `lib/app.dart`: アプリケーションの起動、CLI フラグの解析、ルートウィジェットの組み立て。
-  - `lib/features/`: 機能ごとの Flutter UI、状態、コントローラー（`launcher`、`apps`、`windows`、`files`、`web`、`clipboard`、`calculator`、`emoji`、`preview`）。
-  - `lib/src/rust/`: モジュール化された Rust クレート（`core`、`apps`、`clipboard`、`calculator`、`files`、`web`）。
-  - `linux/`: ネイティブの GTK / `gtk-layer-shell` ランナーとデスクトップ向けパッケージのメタデータ。
-  - `packaging/aur/`: Arch Linux の AUR パッケージレシピ。
-  - `showcase/`: README 用の適応 SVG 画像ジェネレーター。詳しくは [showcase/README.md](../showcase/README.md)。
-  - `tool/install.py`: XDG インストールと systemd ユーザーサービスのための補助スクリプト。
-
-### 前提条件とセットアップ
-
-- [`.fvmrc`](../.fvmrc) で Flutter SDK を固定した FVM
-- `rustup` で管理する Rust ツールチェーン（`2024` edition）
-- 開発中は、`packages/remya_client`、`packages/remya_ui`、`packages/remya_file_icons` を提供する兄弟チェックアウト `../remya-core`（コンパイル済みのリリースバンドルに兄弟のソースチェックアウトは不要）
-- 実行時にインストールされ有効化された **Remya Core**（`dbus-1/services/top.remya.Core1.service` と `top.remya.core.service` を提供）
-- Arch Linux の実行時依存関係とネイティブビルド依存関係:
-
-| 依存関係                                                                              | 用途                                                                 |
-|:------------------------------------------------------------------------------------- |:-------------------------------------------------------------------- |
-| `gtk3`, `gtk-layer-shell`, `wayland`, `libxkbcommon`, `fontconfig`                    | Wayland layer-shell のオーバーレイ、GTK ランナー、入力、フォント解決 |
-| `ripgrep`                                                                             | ファイルスコープでのファイル内容検索                                 |
-| `wl-clipboard`                                                                        | ファイルとテキストの操作で使う Wayland クリップボードへのコピー      |
-| `clang`, `cmake`, `ninja`, `python`                                                   | ネイティブ Linux ランナーのビルドとインストール用ツール              |
-| `inter-font`, `ttf-jetbrains-mono`, `noto-fonts-emoji`, `noto-fonts-cjk` *(任意)*     | 既定の表示、等幅、絵文字、CJK フォント                               |
-
-```bash
-fvm install
-fvm flutter pub get --enforce-lockfile
-```
-
-### 検証とローカルインストール
-
-```bash
-# Dart の整形、静的解析、テスト
-fvm dart format --output=none --set-exit-if-changed lib test
-fvm flutter analyze
-fvm flutter test
-python -m unittest tool.test_install
-
-# Rust の整形、リント、テスト
-cargo fmt --all -- --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --workspace
-
-# Linux の debug ビルド（debug と release のビルドは順番に行う）
-fvm flutter build linux --debug
-
-# Release ビルドとローカルの XDG ディレクトリへのインストール
-fvm flutter build linux --release
-python tool/install.py
-```
+- [開発](https://apps.remya.top/ja/docs/launcher/development): 技術構成、リポジトリ構成、確認
+- [構成と内部](https://apps.remya.top/ja/docs/launcher/internals): サービス、順位付け、依存関係
+- [コマンドライン](https://apps.remya.top/ja/docs/launcher/cli): フラグとエントリ
+- [ベンチマーク](https://apps.remya.top/ja/docs/launcher/benchmark): v0.3.0 の起動、メモリ、CPU
 
 ## 📜 ライセンス
 

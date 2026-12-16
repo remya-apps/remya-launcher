@@ -159,87 +159,16 @@ A dedicated settings window covers startup mode (on-demand or fast prewarmed sta
 
 **v0.3.0**: Launcher opens in 106 ms with fast startup, which keeps 136 MiB resident at 0.1% of one CPU core while idle, or in 455 ms on demand (median of 10 opens with 3 displays, Intel Core Ultra 7 255H).
 
+Purpose, method and this result: [Benchmark](https://apps.remya.top/docs/launcher/benchmark).
+
 ## ⌨️ Development
 
-### Tech Stack & Architecture
+Stack, setup and checks are in the documentation:
 
-- **Flutter**: FVM pins Flutter to `3.50.2`. Launcher uses Material Design 3 Expressive (`material_ui`), shared controls and typography from `remya_ui`, and file and folder icons from `remya_file_icons`.
-- **Rust**: `2024` edition, managed as a Cargo workspace at the repository root using `rust-toolchain.toml`.
-- **Sidecars & Services**: Native Rust binaries communicate with Flutter over local Unix sockets and structured stdio IPC; `remya-launcher-clipboard` and `remya-launcher-apps` run as resident systemd user services while `calculator`, `files`, and `web` launch on demand.
-- **Wayland**: Native GTK runner dynamically linked against `gtk-layer-shell` for the floating overlay panel, IME handling, and the undecorated `--settings` window.
-- **Core Integration**: Connects to `remya-core` over session D-Bus (`top.remya.Core1`) via the `remya_client` and `remya_ui` packages for shared themes, fonts, and atomic app-preference persistence.
-
-```
-┌────────────────────────────────────────────────────────┐
-│                   Flutter UI Layer                     │
-│  - MD3 Expressive launcher overlay & scope views       │
-│  - Inline previews, action menus & --settings window   │
-└───────────────────────────▲────────────────────────────┘
-                            │ Unix sockets / stdio IPC
-┌───────────────────────────▼────────────────────────────┐
-│                    Rust Workspace                      │
-│  - core: Shared search relevance ranking model         │
-│  - apps & clipboard: Resident index & Wayland watcher  │
-│  - files, web & calculator: On-demand sidecars         │
-└───────────────────────────▲────────────────────────────┘
-                            │ D-Bus (top.remya.Core1)
-┌───────────────────────────▼────────────────────────────┐
-│                   Remya Core (remyad)                  │
-│  - Shared theme tokens, fonts & app preferences        │
-└────────────────────────────────────────────────────────┘
-```
-
-- **Directory Structure**:
-  - `lib/main.dart` and `lib/app.dart`: Application startup, CLI flag parsing, and root widget composition.
-  - `lib/features/`: Feature-based Flutter UI, state, and controllers (`launcher`, `apps`, `windows`, `files`, `web`, `clipboard`, `calculator`, `emoji`, `preview`).
-  - `lib/src/rust/`: Modular Rust crates (`core`, `apps`, `clipboard`, `calculator`, `files`, `web`).
-  - `linux/`: Native GTK / `gtk-layer-shell` runner and desktop packaging metadata.
-  - `packaging/aur/`: Arch Linux AUR packaging recipes.
-  - `showcase/`: README adaptive SVG image generator; see [showcase/README.md](showcase/README.md).
-  - `tool/install.py`: XDG installation and systemd user service helper script.
-
-### Prerequisites & Setup
-
-- FVM with the Flutter SDK pinned in [`.fvmrc`](.fvmrc)
-- Rust toolchain (`2024` edition) managed via `rustup`
-- A sibling `../remya-core` checkout during development to provide `packages/remya_client`, `packages/remya_ui` and `packages/remya_file_icons` (compiled release bundles do not require a sibling source checkout)
-- **Remya Core** installed and enabled at runtime (providing `dbus-1/services/top.remya.Core1.service` and `top.remya.core.service`)
-- Arch Linux runtime and native build dependencies:
-
-| Dependency                                                                            | Purpose                                                             |
-|:------------------------------------------------------------------------------------- |:------------------------------------------------------------------- |
-| `gtk3`, `gtk-layer-shell`, `wayland`, `libxkbcommon`, `fontconfig`                    | Wayland layer-shell overlay, GTK runner, input, and font resolution |
-| `ripgrep`                                                                             | File content search in the Files scope                              |
-| `wl-clipboard`                                                                        | Wayland clipboard copy integration for file and text actions        |
-| `clang`, `cmake`, `ninja`, `python`                                                   | Native Linux runner build and installation tooling                  |
-| `inter-font`, `ttf-jetbrains-mono`, `noto-fonts-emoji`, `noto-fonts-cjk` *(optional)* | Default display, monospace, emoji, and CJK fonts                    |
-
-```bash
-fvm install
-fvm flutter pub get --enforce-lockfile
-```
-
-### Validation & Local Installation
-
-```bash
-# Dart formatting, static analysis, and tests
-fvm dart format --output=none --set-exit-if-changed lib test
-fvm flutter analyze
-fvm flutter test
-python -m unittest tool.test_install
-
-# Rust formatting, lints, and tests
-cargo fmt --all -- --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --workspace
-
-# Linux debug build (keep debug and release builds sequential)
-fvm flutter build linux --debug
-
-# Release build and install to local XDG directories
-fvm flutter build linux --release
-python tool/install.py
-```
+- [Development](https://apps.remya.top/docs/launcher/development): stack, repository layout and checks
+- [Configuration and internals](https://apps.remya.top/docs/launcher/internals): services, ranking and dependencies
+- [Command line](https://apps.remya.top/docs/launcher/cli): flags and entry points
+- [Benchmark](https://apps.remya.top/docs/launcher/benchmark): startup, memory and CPU for v0.3.0
 
 ## 📜 License
 
