@@ -81,8 +81,13 @@ enum CalculatorType {
         icon: .event,
       ),
       (
-        query: 'today - 2025-01-01',
+        query: 'today - (2025-01-01 + 1 week)',
         description: 'Days between two dates',
+        icon: .event,
+      ),
+      (
+        query: '3 weeks after Mar 20 2026',
+        description: 'Say it: ago, from now, since, until, next friday',
         icon: .event,
       ),
       (

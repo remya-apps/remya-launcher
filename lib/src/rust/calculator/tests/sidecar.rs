@@ -272,6 +272,18 @@ fn explicit_modes_route_without_falling_back_to_math() {
 }
 
 #[test]
+fn date_mode_accepts_parenthesized_difference_operand() {
+    let state = State::new();
+    let mut sidecar = Sidecar::spawn(&state.0);
+    sidecar.ok(json!({"op":"hello"}));
+    let mut request = preview(1, "today-(2024-03-20)");
+    request["mode"] = json!("date");
+    let data = sidecar.ok(request);
+    assert_eq!(data["status"], "ready", "{data}");
+    assert_eq!(data["candidates"][0]["value"]["tag"], "date_difference");
+}
+
+#[test]
 fn auto_dates_route_and_remember_choices_by_written_date_style() {
     let state = State::new();
     let mut sidecar = Sidecar::spawn(&state.0);

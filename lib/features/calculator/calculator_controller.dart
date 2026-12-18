@@ -830,8 +830,23 @@ class CalculatorController extends ChangeNotifier {
     r'\bas\s+(?:fp32|f32|fp16|f16|bf16|fp8|e4m3fn|e5m2|fp8_e4m3fn|fp8_e5m2)\b',
     caseSensitive: false,
   );
-  static final _dateKeywordPattern = RegExp(
-    r'^(?:today|tomorrow|yesterday|now)(?:\s*[+-]\s*(?:\d|(?:today|tomorrow|yesterday|now)\b)|\s+to\s+\S)',
+  // Only a coarse filter: the engine decides what is really a date.
+  static const _dateMoment =
+      r'(?:(?:today|tomorrow|yesterday|now)\b'
+      r'|(?:next|last)\s+(?:mon|tue|wed|thu|fri|sat|sun|week|month|year)[a-z]*\b'
+      r'|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d'
+      r'|[今明昨后後前]天|现在|現在)';
+  static const _dateUnit =
+      r'(?:minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?)';
+  static final _datePattern = RegExp(
+    '^(?:'
+    '[(（]?\\s*$_dateMoment.*?(?:\\s*[+\\-＋－–]\\s*(?:[(（\\d]|an?\\s|$_dateMoment)'
+    '|\\s+(?:to|until|plus|minus|->)\\s+\\S)'
+    '|(?:\\d+|an?)\\s*$_dateUnit\\s+(?:ago|from|after|before)\\b'
+    '|in\\s+(?:\\d+|an?)\\s+$_dateUnit\\b'
+    '|(?:$_dateUnit\\s+)?(?:since|until|between|from)\\s+(?:\\d|$_dateMoment)'
+    '|\\d+\\s*(?:分钟|分鐘|小时|小時|天|日|周|週|星期|个月|個月|月|年)(?:之?[后後前])'
+    ')',
     caseSensitive: false,
   );
   static final _conversionStartPattern = RegExp(
@@ -847,7 +862,7 @@ class CalculatorController extends ChangeNotifier {
     caseSensitive: false,
   );
   static final _arithmeticOpPattern = RegExp(
-    r'[+\-*/×÷^%&|!]|<<|>>|\d\s*\(|\)\s*\d|\)\s*\(',
+    r'[+\-*/×÷^%&|!＋－／–]|<<|>>|\d\s*\(|\)\s*\d|\)\s*\(',
   );
   static final _implicitMulPattern = RegExp(
     r'\d\s*(?:pi|π|sqrt)\b',
@@ -868,7 +883,7 @@ class CalculatorController extends ChangeNotifier {
       return false;
     }
     if (!q.contains(' ') && _fileExtPattern.hasMatch(q)) return false;
-    if (_dateKeywordPattern.hasMatch(q)) return true;
+    if (_datePattern.hasMatch(q)) return true;
     if (_hyphenatedWordPattern.hasMatch(q)) return false;
 
     if (_radixLiteralPattern.hasMatch(q)) return true;

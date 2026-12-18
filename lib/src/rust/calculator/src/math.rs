@@ -56,9 +56,13 @@ pub(crate) fn normalize(raw: &str, max: usize) -> Result<String, Diagnostic> {
     let normalized: String = raw
         .chars()
         .map(|c| match c {
-            '−' => '-',
+            '−' | '－' | '–' => '-',
+            '＋' => '+',
             '×' => '*',
-            '÷' => '/',
+            '÷' | '／' => '/',
+            '（' => '(',
+            '）' => ')',
+            '：' => ':',
             ' ' | '\u{00a0}' | '\u{202f}' => ' ',
             '０'..='９' => char::from(b'0' + (c as u32 - '０' as u32) as u8),
             _ => c,
@@ -105,23 +109,8 @@ pub(crate) fn admits_all(query: &str) -> bool {
     if is_radix_literal(query) {
         return true;
     }
-    let after_keyword = query.trim_start_matches(|c: char| c.is_ascii_alphabetic());
-    if is_date_keyword(&query[..query.len() - after_keyword.len()]) {
-        let tail = after_keyword.trim_start();
-        if let Some(operand) = tail.strip_prefix(['+', '-']) {
-            let operand = operand.trim_start();
-            let keyword_end = operand
-                .find(|c: char| !c.is_ascii_alphabetic())
-                .unwrap_or(operand.len());
-            return operand.starts_with(|c: char| c.is_ascii_digit())
-                || (is_date_keyword(&operand[..keyword_end])
-                    && !operand[keyword_end..]
-                        .starts_with(|c: char| c.is_alphanumeric() || c == '_'));
-        }
-        return tail
-            .split_whitespace()
-            .next()
-            .is_some_and(|word| word.eq_ignore_ascii_case("to"));
+    if crate::date::admits_all(query) {
+        return true;
     }
     (query.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '(' | '-' | '+'))
         || query.starts_with("sqrt")
@@ -364,6 +353,28 @@ mod tests {
             preview("1+1", &context, &budget).unwrap_err().code,
             "interrupted"
         );
+    }
+
+    #[test]
+    fn normalizes_full_width_punctuation() {
+        assert_eq!(
+            normalize("today－（２０２４／３／２０）", 512).unwrap(),
+            "today-(2024/3/20)"
+        );
+        assert_eq!(
+            normalize("（１＋２）–３：４，５", 512).unwrap(),
+            "(1+2)-3:4，5"
+        );
+    }
+
+    #[test]
+    fn all_scope_admits_date_operations() {
+        for query in ["today + 5", "today-(2024-03-20)", "today to tomorrow"] {
+            assert!(admits_all(query), "{query}");
+        }
+        for query in ["today", "now-playing", "today-2026.md", "today -"] {
+            assert!(!admits_all(query), "{query}");
+        }
     }
 
     #[test]

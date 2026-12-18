@@ -5,6 +5,10 @@ use serde_json::json;
 
 use crate::protocol::{Candidate, Diagnostic, Format};
 
+mod parse;
+use parse::{Amount, Day, Expression, Offset, Operand, Parsed, RawDate, RawMoment};
+pub(crate) use parse::{admits_all, starts_with_iso_date};
+
 #[cfg(test)]
 mod tests;
 
@@ -20,10 +24,6 @@ pub(crate) enum Certainty {
 pub(crate) struct Reading {
     pub certainty: Certainty,
     pub result: Result<Candidate, Diagnostic>,
-}
-
-pub(crate) fn starts_with_iso_date(query: &str) -> bool {
-    numeric_date(query.trim_start()).is_some_and(|(date, _)| date.iso)
 }
 
 pub(crate) fn preview(query: &str, now: &Zoned, pinned: bool) -> Option<Reading> {
@@ -48,24 +48,13 @@ pub(crate) fn preview(query: &str, now: &Zoned, pinned: bool) -> Option<Reading>
     })
 }
 
-#[derive(Clone, Copy)]
-struct RawDate {
-    year: i16,
-    month: i8,
-    day: i8,
-    iso: bool,
-}
-
 impl RawDate {
-    fn resolve(self) -> Result<Date, Diagnostic> {
-        Date::new(self.year, self.month, self.day).map_err(|_| {
+    fn resolve(self, current_year: i16) -> Result<Date, Diagnostic> {
+        let year = self.year.unwrap_or(current_year);
+        Date::new(year, self.month, self.day).map_err(|_| {
             let mut diagnostic = Diagnostic::error("invalid_date");
-            diagnostic.parameters = json!({
-                "type": "date",
-                "year": self.year,
-                "month": self.month,
-            });
-            if let Ok(month) = Date::new(self.year, self.month, 1) {
+            diagnostic.parameters = json!({"type": "date", "year": year, "month": self.month});
+            if let Ok(month) = Date::new(year, self.month, 1) {
                 diagnostic.parameters["days"] = json!(month.days_in_month());
             }
             diagnostic
@@ -73,78 +62,7 @@ impl RawDate {
     }
 }
 
-#[derive(Clone, Copy)]
-enum Day {
-    Numeric(RawDate),
-    Relative(i64),
-}
-
-#[derive(Clone, Copy)]
-enum RawMoment {
-    Date {
-        day: Day,
-        time: Option<(Time, bool)>,
-    },
-    Now,
-}
-
 impl RawMoment {
-    fn parse(query: &str) -> Option<(Self, &str)> {
-        if let Some(rest) = strip_prefix(query, "now") {
-            return Some((Self::Now, rest));
-        }
-        let (day, rest) = if let Some((date, rest)) = numeric_date(query) {
-            (Day::Numeric(date), rest)
-        } else {
-            [("today", 0), ("tomorrow", 1), ("yesterday", -1)]
-                .into_iter()
-                .find_map(|(word, days)| {
-                    strip_prefix(query, word).map(|rest| (Day::Relative(days), rest))
-                })?
-        };
-        let trimmed = rest.trim_start();
-        let after_t = strip_prefix(trimmed, "t");
-        let (time, rest) = if let Some((time, seconds, rest)) = after_t
-            .or((rest != trimmed).then_some(trimmed))
-            .and_then(|s| clock(s.trim_start()))
-        {
-            (Some((time, seconds)), rest)
-        } else {
-            (None, rest)
-        };
-        Some((Self::Date { day, time }, rest))
-    }
-
-    fn explicit(self) -> bool {
-        !matches!(
-            self,
-            Self::Date {
-                day: Day::Numeric(_),
-                time: None
-            }
-        )
-    }
-
-    fn iso(self) -> bool {
-        matches!(
-            self,
-            Self::Date {
-                day: Day::Numeric(RawDate { iso: true, .. }),
-                ..
-            }
-        )
-    }
-
-    fn recent_valid(self) -> bool {
-        match self {
-            Self::Date {
-                day: Day::Numeric(date),
-                ..
-            } => (1900..=2199).contains(&date.year) && date.resolve().is_ok(),
-            _ => true,
-        }
-    }
-
     fn resolve(self, now: &Zoned) -> Result<Moment, Diagnostic> {
         match self {
             Self::Now => {
@@ -153,12 +71,26 @@ impl RawMoment {
                 Ok(Moment::Now(timestamp.to_zoned(now.time_zone().clone())))
             }
             Self::Date { day, time } => {
+                let today = now.date();
                 let date = match day {
-                    Day::Numeric(date) => date.resolve()?,
-                    Day::Relative(days) => now
-                        .date()
+                    Day::Numeric(date) => date.resolve(today.year())?,
+                    Day::Relative(days) => today
                         .checked_add(Span::new().days(days))
                         .map_err(overflow)?,
+                    Day::Calendar(unit, sign) => today
+                        .checked_add(unit.add_to(Span::new(), sign)?)
+                        .map_err(overflow)?,
+                    Day::Weekday { weekday, next } => {
+                        let delta = i64::from(weekday - today.weekday().to_monday_zero_offset());
+                        let days = if next {
+                            (delta - 1).rem_euclid(7) + 1
+                        } else {
+                            -((-delta - 1).rem_euclid(7) + 1)
+                        };
+                        today
+                            .checked_add(Span::new().days(days))
+                            .map_err(overflow)?
+                    }
                 };
                 Ok(match time {
                     Some((time, seconds)) => Moment::Civil(date.to_datetime(time), seconds),
@@ -169,176 +101,41 @@ impl RawMoment {
     }
 }
 
-fn strip_prefix<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
-    let head = text.get(..prefix.len())?;
-    head.eq_ignore_ascii_case(prefix)
-        .then(|| &text[prefix.len()..])
-}
-
-fn numeric_date(input: &str) -> Option<(RawDate, &str)> {
-    let (year, rest) = digits(input);
-    let separator = rest.chars().next()?;
-    if year.len() != 4 || !matches!(separator, '-' | '/') {
-        return None;
-    }
-    let (month, rest) = digits(rest.strip_prefix(separator)?);
-    let (day, rest) = digits(rest.strip_prefix(separator)?);
-    if !(1..=2).contains(&month.len()) || !(1..=2).contains(&day.len()) {
-        return None;
-    }
-    Some((
-        RawDate {
-            year: year.parse().ok()?,
-            month: month.parse().ok()?,
-            day: day.parse().ok()?,
-            iso: separator == '-' && month.len() == 2 && day.len() == 2,
-        },
-        rest,
-    ))
-}
-
-fn clock(input: &str) -> Option<(Time, bool, &str)> {
-    let (hour, rest) = digits(input);
-    let (minute, rest) = digits(rest.strip_prefix(':')?);
-    if hour.len() != 2 || minute.len() != 2 {
-        return None;
-    }
-
-    // Whole seconds let a normalized expression containing "now" round-trip.
-    let (second, seconds, rest) = if let Some(rest) = rest.strip_prefix(':') {
-        let (second, rest) = digits(rest);
-        if second.len() != 2 {
-            return None;
-        }
-        (second.parse().ok()?, true, rest)
-    } else {
-        (0, false, rest)
-    };
-    let time = Time::new(hour.parse().ok()?, minute.parse().ok()?, second, 0).ok()?;
-    Some((time, seconds, rest))
-}
-
-fn digits(input: &str) -> (&str, &str) {
-    input.split_at(input.bytes().take_while(u8::is_ascii_digit).count())
-}
-
-fn word(input: &str) -> (&str, &str) {
-    input.split_at(input.bytes().take_while(u8::is_ascii_alphabetic).count())
-}
-
-enum Parsed<'a> {
-    Complete(Expression<'a>),
-    Incomplete,
-}
-
-enum Expression<'a> {
-    Offset(RawMoment, Vec<Offset<'a>>),
-    Difference {
-        end: RawMoment,
-        start: RawMoment,
-        to: bool,
-    },
-}
-
-impl<'a> Expression<'a> {
-    fn parse(query: &'a str) -> Option<Parsed<'a>> {
-        let (left, rest) = RawMoment::parse(query)?;
-        let mut rest = rest.trim_start();
-        let (connector, suffix) = word(rest);
-        if connector.eq_ignore_ascii_case("to") {
-            let suffix = suffix.trim_start();
-            if suffix.is_empty() {
-                return Some(Parsed::Incomplete);
-            }
-            let (right, trailing) = RawMoment::parse(suffix)?;
-            return trailing
-                .trim()
-                .is_empty()
-                .then_some(Parsed::Complete(Self::Difference {
-                    end: right,
-                    start: left,
-                    to: true,
-                }));
-        }
-
-        if let Some(suffix) = rest.strip_prefix('-')
-            && let Some((right, trailing)) = RawMoment::parse(suffix.trim_start())
-            && trailing.trim().is_empty()
-        {
-            return Some(Parsed::Complete(Self::Difference {
-                end: left,
-                start: right,
-                to: false,
-            }));
-        }
-
-        let mut offsets = Vec::new();
-        while !rest.is_empty() {
-            let (sign, suffix) = match rest.as_bytes()[0] {
-                b'+' => (1, &rest[1..]),
-                b'-' => (-1, &rest[1..]),
-                _ => return None,
-            };
-            if suffix.trim_start().is_empty() {
-                return Some(Parsed::Incomplete);
-            }
-            let (amounts, suffix) = Amount::parse_group(suffix)?;
-            offsets.push(Offset { sign, amounts });
-            rest = suffix.trim_start();
-        }
-        Some(Parsed::Complete(Self::Offset(left, offsets)))
-    }
-
-    fn certainty(&self) -> Certainty {
-        match self {
-            Self::Offset(moment, offsets) => {
-                if moment.explicit() || offsets.iter().any(Offset::explicit) {
-                    Certainty::Certain
-                } else if moment.iso() {
-                    Certainty::Likely
-                } else {
-                    Certainty::Possible
-                }
-            }
-            Self::Difference { end, start, to } => {
-                if *to || end.explicit() || start.explicit() || (end.iso() && start.iso()) {
-                    Certainty::Certain
-                } else {
-                    Certainty::Possible
-                }
-            }
-        }
-    }
-
-    fn recent_valid_dates(&self) -> bool {
-        match self {
-            Self::Offset(moment, _) => moment.recent_valid(),
-            Self::Difference { end, start, .. } => end.recent_valid() && start.recent_valid(),
-        }
-    }
-
+impl Expression<'_> {
     fn evaluate(self, query: &str, now: &Zoned) -> Result<Candidate, Diagnostic> {
         let mut candidate = match self {
-            Self::Offset(base, offsets) => apply_offsets(base.resolve(now)?, &offsets, query, now)?,
-            Self::Difference { end, start, .. } => {
-                difference(end.resolve(now)?, start.resolve(now)?, now.time_zone())?
+            Self::Offset(operand) => {
+                let resolved = operand.resolve(query, now)?;
+                let zoned = match &resolved.moment {
+                    Moment::Now(zoned) => Some(zoned),
+                    _ => None,
+                };
+                date_candidate(
+                    &resolved.normalized,
+                    resolved.moment.date(),
+                    zoned,
+                    resolved.seconds,
+                    resolved.assumptions,
+                )
             }
+            Self::Difference { end, start, .. } => difference(
+                end.resolve(query, now)?,
+                start.resolve(query, now)?,
+                now.time_zone(),
+            )?,
         };
         candidate.provenance = Some(json!({"kind": "jiff_civil"}));
         Ok(candidate)
     }
 }
 
-struct Offset<'a> {
-    sign: i64,
-    amounts: Vec<Amount<'a>>,
+impl Operand<'_> {
+    fn resolve(&self, query: &str, now: &Zoned) -> Result<Resolved, Diagnostic> {
+        apply_offsets(self.base.resolve(now)?, &self.offsets, query, now)
+    }
 }
 
 impl Offset<'_> {
-    fn explicit(&self) -> bool {
-        self.amounts.iter().any(|amount| !amount.name.is_empty())
-    }
-
     fn span(
         &self,
         query: &str,
@@ -359,54 +156,6 @@ impl Offset<'_> {
             span = unit.add_to(span, self.sign * value)?;
         }
         Ok(span)
-    }
-}
-
-struct Amount<'a> {
-    digits: &'a str,
-    name: &'a str,
-    unit: Option<Unit>,
-    trailing_bytes: usize,
-}
-
-impl<'a> Amount<'a> {
-    fn parse_group(mut rest: &'a str) -> Option<(Vec<Self>, &'a str)> {
-        let mut amounts = Vec::new();
-        loop {
-            let (digits, tail) = digits(rest.trim_start());
-            if digits.is_empty() {
-                return (!amounts.is_empty()).then_some((amounts, rest));
-            }
-            let (name, tail) = word(tail.trim_start());
-            let unit = match name.to_ascii_lowercase().as_str() {
-                "" if amounts.is_empty() && !tail.starts_with(|c: char| c.is_ascii_digit()) => {
-                    Some(Unit::Day)
-                }
-                "d" | "day" | "days" => Some(Unit::Day),
-                "w" | "wk" | "wks" | "week" | "weeks" => Some(Unit::Week),
-                "mo" | "mos" | "month" | "months" => Some(Unit::Month),
-                "y" | "yr" | "yrs" | "year" | "years" => Some(Unit::Year),
-                "h" | "hr" | "hrs" | "hour" | "hours" => Some(Unit::Hour),
-                "min" | "mins" | "minute" | "minutes" => Some(Unit::Minute),
-                "s" | "sec" | "secs" | "second" | "seconds" => Some(Unit::Second),
-                "m" => None,
-                _ => return None,
-            };
-            amounts.push(Self {
-                digits,
-                name,
-                unit,
-                trailing_bytes: tail.len(),
-            });
-            rest = tail;
-        }
-    }
-
-    fn clock_unit(&self) -> bool {
-        matches!(
-            self.unit,
-            None | Some(Unit::Hour | Unit::Minute | Unit::Second)
-        )
     }
 }
 
@@ -529,12 +278,30 @@ impl Moment {
     }
 }
 
+struct Resolved {
+    moment: Moment,
+    normalized: String,
+    assumptions: Vec<String>,
+    seconds: bool,
+    has_offsets: bool,
+}
+
+impl Resolved {
+    fn operand_text(&self) -> String {
+        if self.has_offsets {
+            format!("({})", self.normalized)
+        } else {
+            self.normalized.clone()
+        }
+    }
+}
+
 fn apply_offsets(
     base: Moment,
     offsets: &[Offset<'_>],
     query: &str,
     now: &Zoned,
-) -> Result<Candidate, Diagnostic> {
+) -> Result<Resolved, Diagnostic> {
     let mut normalized = base.normalized();
     let mut assumptions = Vec::new();
     let timed = !matches!(base, Moment::Date(_))
@@ -571,13 +338,13 @@ fn apply_offsets(
         }
     }
 
-    Ok(date_candidate(
-        &normalized,
-        date,
-        zoned.as_ref(),
-        seconds,
+    Ok(Resolved {
+        moment: zoned.map_or(Moment::Date(date), Moment::Now),
+        normalized,
         assumptions,
-    ))
+        seconds,
+        has_offsets: !offsets.is_empty(),
+    })
 }
 
 fn note_end_of_month(
@@ -668,15 +435,16 @@ fn date_candidate(
     candidate
 }
 
-fn difference(end: Moment, start: Moment, tz: &TimeZone) -> Result<Candidate, Diagnostic> {
-    let end_text = end.normalized();
-    let start_text = start.normalized();
-    let mut assumptions = Vec::new();
-    let (days, formats) = match (&end, &start) {
+fn difference(end: Resolved, start: Resolved, tz: &TimeZone) -> Result<Candidate, Diagnostic> {
+    let end_text = end.operand_text();
+    let start_text = start.operand_text();
+    let mut assumptions = end.assumptions;
+    assumptions.extend(start.assumptions);
+    let (days, formats) = match (&end.moment, &start.moment) {
         (Moment::Date(end), Moment::Date(start)) => date_difference(*end, *start)?,
         _ => {
-            let end = end.to_zoned(tz, &mut assumptions)?;
-            let start = start.to_zoned(tz, &mut assumptions)?;
+            let end = end.moment.to_zoned(tz, &mut assumptions)?;
+            let start = start.moment.to_zoned(tz, &mut assumptions)?;
             let elapsed = end.duration_since(&start).as_secs();
             (elapsed / SECONDS_PER_DAY, duration_formats(elapsed))
         }
