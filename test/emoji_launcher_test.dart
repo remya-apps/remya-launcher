@@ -103,6 +103,20 @@ void main() {
     expect(find.text('Launcher Settings'), findsOneWidget);
   });
 
+  testWidgets('An exact symbol name ranks above partial Emoji matches', (
+    tester,
+  ) async {
+    await _render(tester, () async => catalog);
+    await sendCtrlShortcut(tester, LogicalKeyboardKey.digit8, settle: false);
+    await tester.enterText(_field, 'in');
+    await _waitForEmoji(tester);
+    final results = tester
+        .widget<EmojiResults>(find.byType(EmojiResults))
+        .results;
+    expect(results.take(5).map((item) => item.emoji), contains('∈'));
+    expect(results.any((item) => item.kind == .emoji), isTrue);
+  });
+
   testWidgets('A composing prefix is left intact until the IME commits', (
     tester,
   ) async {

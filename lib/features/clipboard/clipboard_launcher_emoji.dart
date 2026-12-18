@@ -97,9 +97,11 @@ extension _LauncherEmoji on _ClipboardLauncherState {
         : empty
         ? catalog.browse(locale: _emojiLocale, recentIds: recents)
         : catalog.search(query, locale: _emojiLocale);
+    final found = [...find(emoji, _recentEmojiIds), ...find(symbols, const [])];
+    // "in" is part of most emoji names but is exactly what ∈ is called.
     final results = [
-      ...find(emoji, _recentEmojiIds),
-      ...find(symbols, const []),
+      ...found.where((item) => item.exact),
+      ...found.where((item) => !item.exact),
     ];
     // One failed catalog must not hide results from the other.
     final failed =

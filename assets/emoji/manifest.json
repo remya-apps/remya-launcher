@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatorVersion": 2,
-  "generatorSha256": "0c713d86d8eb2373ac245fb8b04cbe1440f1c1c20c180877bac685db5c07e6ac",
+  "generatorVersion": 3,
+  "generatorSha256": "7a335da180e8ad3d4733af0b0dbb546890122bc067ce4020cae01c8a4ac22c89",
   "aliasSha256": "ca7e42a7a65e6deb8a650884a3be972448ad744c7e9c676ac7bbd041826be71f",
-  "sourceSetSha256": "bb4d56a3d56b6c503bfa923ac72b48a75fef902b82aff4de164dbf03aef55b3a",
+  "sourceSetSha256": "450448f41462ea03c5044c843680f05e75211a398d95681fb4cb55834f5429d3",
   "catalogSha256": "94c2ee56abedaea9223b2870590a81fcd26e438e15d9cafcb840d002f0575df8",
-  "symbolConfigSha256": "fe7eed5ec099629572ba64a112af5741df56114e87dd2f35c862f89fa94e03f6",
-  "symbolsSha256": "0b7362cc6d10d30f61f91b24b91c9981e5d97bc214aa872001d005aa1f173d21",
-  "noticeSha256": "da363c2a3e89f495df1886833a7c3413641f7701d90e3b08d6d4467c28ece040",
+  "symbolConfigSha256": "de5ad3feedb658fe91b22c484852fa3b0d94fd28ec140e86fdc4c5901e2cad5c",
+  "symbolsSha256": "7ba086a246fcb73e54a70de875ce06190f858b932099d383f13ed3eb1ade4eb4",
+  "noticeSha256": "dc58d753bbc9f2b920eb53b0cea0bd26252d8372ba32afc9626041c88e287345",
   "sources": {
     "unicodeEmoji": {
       "version": "18.0",
@@ -69,6 +69,33 @@
       "url": "https://pub.dev/api/archives/unorm_dart-0.3.3.tar.gz",
       "file": "unorm_dart.tgz",
       "sha256": "b4f4d2aff27d65a5fc37f400d4c09e55d7535359315acbe3b895a9add4de3a23",
+      "license": "MIT"
+    },
+    "unicodeNames": {
+      "version": "18.0.0",
+      "url": "https://www.unicode.org/Public/18.0.0/ucd/NamesList.txt",
+      "file": "NamesList.txt",
+      "sha256": "e0732f7cb47a08ee2186c83a18a91ae277126e8099b53c432b4c3e32488dac9b",
+      "license": "Unicode-3.0"
+    },
+    "typstCodex": {
+      "version": "0.3.0",
+      "url": "https://static.crates.io/crates/codex/codex-0.3.0.crate",
+      "file": "typst-codex.tgz",
+      "sha256": "0732ab1a27b4ea05e6f9f60a5122c9924dd5123defde0d8e907f58cf643d40e6",
+      "license": "Apache-2.0"
+    },
+    "juliaSymbols": {
+      "version": "1.12.0",
+      "url": "https://raw.githubusercontent.com/JuliaLang/julia/v1.12.0/stdlib/REPL/src/latex_symbols.jl",
+      "file": "julia-latex-symbols.jl",
+      "sha256": "fb7f51602cf7b5f01b6fac340bde52917b0d6475ab708748d442e92d40151f00",
+      "license": "MIT"
+    },
+    "juliaLicense": {
+      "url": "https://raw.githubusercontent.com/JuliaLang/julia/v1.12.0/LICENSE.md",
+      "file": "julia-license.md",
+      "sha256": "c349becf11ee093ce16f0c0526c0a26c970444171ce9a2a281f230dc07dbfb66",
       "license": "MIT"
     }
   },

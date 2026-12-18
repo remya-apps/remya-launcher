@@ -30,6 +30,18 @@ void main() {
       ('0x2122', 'en', '™'),
       ('2192', 'en', '→'),
       ('…', 'en', '…'),
+      ('in', 'en', '∈'),
+      ('belong to', 'en', '∈'),
+      (r'\in', 'en', '∈'),
+      ('not in', 'en', '∉'),
+      ('gradient', 'en', '∇'),
+      ('forall', 'en', '∀'),
+      (r'\rightarrow', 'en', '→'),
+      ('!=', 'en', '≠'),
+      ('->', 'en', '→'),
+      ('属于', 'zh-Hans', '∈'),
+      ('屬於', 'zh-Hant', '∈'),
+      ('梯度', 'zh-Hans', '∇'),
     ];
     for (final (query, locale, expected) in cases) {
       final result = symbols.search(query, locale: locale).first;

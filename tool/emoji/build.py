@@ -285,7 +285,49 @@ def compile_catalog(lock, packages, unicode_data, aliases):
     return catalog, metadata, (all_terms, deltas, sorted(unmapped), conflicts)
 
 
-def compile_symbols(lock, packages, unicode_data, emoji, components, config):
+TYPST_MODIFIERS = {"l": "left", "r": "right", "t": "top", "b": "bottom",
+                   "o": "circled", "rev": "reversed"}
+
+
+def symbol_terms(names_list, typst, julia):
+    """Collect English names per character from the Unicode, Typst and LaTeX lists."""
+    terms = defaultdict(list)
+    char = None
+    for line in names_list.splitlines():
+        if match := re.match(r"([0-9A-F]{4,6})\t", line):
+            char = chr(int(match[1], 16))
+        elif not line.startswith("\t"):
+            char = None
+        elif char and line.startswith("\t= "):
+            terms[char].extend(term.strip() for term in line[3:].split(","))
+
+    base = ""
+    for line in typst.splitlines():
+        # Values may be "/" but comments always take "//" plus a space.
+        fields = line.split("// ")[0].split()
+        if not fields or fields[0].startswith("@"):
+            continue
+        if not line[0].isspace():
+            base = fields[0]
+        if len(fields) == 1 and not fields[0].startswith("."):
+            continue
+        name = base + fields[0] if fields[0].startswith(".") else base
+        value = re.sub(r"\\vs\{\w+\}", "", fields[-1])
+        value = re.sub(r"\\u\{([0-9A-Fa-f]+)\}", lambda match: chr(int(match[1], 16)), value)
+        terms[value].append(" ".join(TYPST_MODIFIERS.get(part, part) for part in name.split(".")))
+
+    latex = re.findall(r'^\s*"\\\\([A-Za-z]+)"\s*=>\s*"([^"]+)"', julia, re.M)
+    known = {name for name, _ in latex}
+    for name, value in latex:
+        # Search ignores case, so \\Rightarrow would also answer for \\rightarrow.
+        if name.islower() or name.lower() not in known:
+            terms[value].append(name)
+    if "in" not in terms["∈"] or "gradient" not in terms["∇"]:
+        raise ValueError("Symbol name lists have an unexpected format")
+    return terms
+
+
+def compile_symbols(lock, packages, unicode_data, emoji, components, config, extra):
     names, categories = {}, {}
     for line in unicode_data.splitlines():
         point, name, category = line.split(";", 3)[:3]
@@ -335,7 +377,8 @@ def compile_symbols(lock, packages, unicode_data, emoji, components, config):
             english = next(iter(cldr["en"].get(char, {}).get("tts", [])), names[point])
             terms = [next(iter(entry.get("tts", [])), english), *entry.get("default", []),
                      *([names[point]] if locale == "en" else []),
-                     *aliases.get(locale, {}).get(char, [])]
+                     *aliases.get(locale, {}).get(char, []),
+                     *(extra.get(char, []) if locale == "en" else [])]
             words = dict.fromkeys(re.sub(r"\s+", " ", term.replace("|", " ")).strip()
                                   for term in terms)
             rows.append("|".join(word for word in words if word))
@@ -370,6 +413,10 @@ def notices(lock, sources, packages):
         "emojilib": package_text(packages["emojilib"], "package/LICENSE"),
         "emojiPickerI18n": package_text(packages["emojiPickerI18n"], "LICENSE"),
         "unormDart": package_text(packages["unormDart"], "LICENSE"),
+        "unicodeNames": sources["unicodeLicense"].decode(),
+        "typstCodex": package_text(packages["typstCodex"],
+                                   f"codex-{lock['typstCodex']['version']}/LICENSE"),
+        "juliaSymbols": sources["juliaLicense"].decode(),
     }
     return "\n\n".join(
         f"{name} {lock[name]['version']} ({lock[name]['license']})\n{lock[name]['url']}\n\n"
@@ -425,13 +472,19 @@ def main():
         {row.split("|", 1)[0] for row in catalog["common"]},
         {chr(int(code, 16)) for code in re.findall(
             r"^([0-9A-F]+)\s*;\s*component", sources["unicodeEmoji"].decode(), re.M)},
-        json.loads(symbol_config_bytes)
+        json.loads(symbol_config_bytes),
+        symbol_terms(
+            sources["unicodeNames"].decode(),
+            package_text(packages["typstCodex"],
+                         f"codex-{lock['typstCodex']['version']}/src/modules/sym.txt"),
+            sources["juliaSymbols"].decode(),
+        ),
     )
     symbols_bytes = json_bytes(symbols, compact=True)
     notice_bytes = notices(lock, sources, packages).encode()
     manifest = {
         "schemaVersion": 1,
-        "generatorVersion": 2,
+        "generatorVersion": 3,
         "generatorSha256": sha256(Path(__file__).read_bytes()).hexdigest(),
         "aliasSha256": sha256(alias_bytes).hexdigest(),
         "sourceSetSha256": sha256(lock_bytes).hexdigest(),

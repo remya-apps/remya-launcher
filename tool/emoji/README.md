@@ -67,6 +67,15 @@ and code-point lookup as Emoji.
   locales. For characters without them, the lowercased name from the pinned
   [UnicodeData.txt](https://www.unicode.org/Public/18.0.0/ucd/UnicodeData.txt)
   is the label. The English row always keeps the Unicode name as a keyword.
+- English keywords also take the aliases in Unicode's
+  [NamesList.txt](https://www.unicode.org/Public/18.0.0/ucd/NamesList.txt)
+  ("gradient" for ∇), the names in Typst's
+  [codex](https://crates.io/crates/codex) ("in not" for ∉) and the LaTeX
+  commands in Julia's `latex_symbols.jl` ("notin", also found as `\notin`).
+  None of them has everyday synonyms or Chinese, which is what the curated
+  aliases are for.
+- A query that is a symbol's whole keyword ranks above Emoji that only
+  contain it, so "in" offers ∈ first.
 - Multi-word queries also match words in any order, and match partial words
   ("arrow right double" finds ⇒). These hits rank after direct matches,
   tightest label first. The same applies to Emoji.

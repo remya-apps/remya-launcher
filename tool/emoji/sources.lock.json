@@ -60,5 +60,32 @@
     "file": "unorm_dart.tgz",
     "sha256": "b4f4d2aff27d65a5fc37f400d4c09e55d7535359315acbe3b895a9add4de3a23",
     "license": "MIT"
+  },
+  "unicodeNames": {
+    "version": "18.0.0",
+    "url": "https://www.unicode.org/Public/18.0.0/ucd/NamesList.txt",
+    "file": "NamesList.txt",
+    "sha256": "e0732f7cb47a08ee2186c83a18a91ae277126e8099b53c432b4c3e32488dac9b",
+    "license": "Unicode-3.0"
+  },
+  "typstCodex": {
+    "version": "0.3.0",
+    "url": "https://static.crates.io/crates/codex/codex-0.3.0.crate",
+    "file": "typst-codex.tgz",
+    "sha256": "0732ab1a27b4ea05e6f9f60a5122c9924dd5123defde0d8e907f58cf643d40e6",
+    "license": "Apache-2.0"
+  },
+  "juliaSymbols": {
+    "version": "1.12.0",
+    "url": "https://raw.githubusercontent.com/JuliaLang/julia/v1.12.0/stdlib/REPL/src/latex_symbols.jl",
+    "file": "julia-latex-symbols.jl",
+    "sha256": "fb7f51602cf7b5f01b6fac340bde52917b0d6475ab708748d442e92d40151f00",
+    "license": "MIT"
+  },
+  "juliaLicense": {
+    "url": "https://raw.githubusercontent.com/JuliaLang/julia/v1.12.0/LICENSE.md",
+    "file": "julia-license.md",
+    "sha256": "c349becf11ee093ce16f0c0526c0a26c970444171ce9a2a281f230dc07dbfb66",
+    "license": "MIT"
   }
 }

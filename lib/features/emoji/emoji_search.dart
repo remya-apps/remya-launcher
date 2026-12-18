@@ -15,6 +15,7 @@ class EmojiResult {
     required this.group,
     required this.codePoints,
     this.matchedTerm,
+    this.exact = false,
     this.kind = .emoji,
   });
 
@@ -23,6 +24,9 @@ class EmojiResult {
   final String group;
   final String codePoints;
   final String? matchedTerm;
+
+  /// The query is the whole name or keyword, not a part of one.
+  final bool exact;
   final EmojiResultKind kind;
 }
 
@@ -147,15 +151,18 @@ class EmojiCatalog {
     }
 
     final direct = _directMatch(raw);
-    if (direct != null) return [_result(direct, language)];
+    if (direct != null) return [_result(direct, language, null, true)];
 
-    final queryNfkc = unorm.nfkc(raw).toLowerCase();
+    final queryNfkc = unorm
+        .nfkc(raw)
+        .toLowerCase()
+        .replaceFirst(_latexCommand, '');
     final shortcode = _shortcut.firstMatch(queryNfkc)?.group(1) ?? queryNfkc;
     final shortcutHits = _shortcodes[shortcode] ?? const <String>[];
     if (queryNfkc.endsWith(':') && shortcutHits.isNotEmpty) {
       return [
         for (final emoji in shortcutHits.take(limit))
-          _result(_engine.emojis[_rows[emoji]!], language, shortcode),
+          _result(_engine.emojis[_rows[emoji]!], language, shortcode, true),
       ];
     }
 
@@ -186,7 +193,7 @@ class EmojiCatalog {
     final seen = <String>{...shortcutHits.take(limit)};
     final results = [
       for (final emoji in seen)
-        _result(_engine.emojis[_rows[emoji]!], language, shortcode),
+        _result(_engine.emojis[_rows[emoji]!], language, shortcode, true),
     ];
     if (results.length == limit) return results;
     for (var entry in matches) {
@@ -202,7 +209,9 @@ class EmojiCatalog {
         }
       }
       if (!seen.add(entry.char)) continue;
-      results.add(_result(entry, language, match?.term));
+      results.add(
+        _result(entry, language, match?.term, match != null && match.rank <= 1),
+      );
       if (results.length == limit) return results;
     }
     final prefixes = [
@@ -316,7 +325,12 @@ class EmojiCatalog {
     return _locales.containsKey(parts.first) ? parts.first : 'en';
   }
 
-  EmojiResult _result(Emoji entry, String language, [String? term]) {
+  EmojiResult _result(
+    Emoji entry,
+    String language, [
+    String? term,
+    bool exact = false,
+  ]) {
     final row = _rows[entry.char]!;
     final value = _locales[language]?[row] ?? _locales['en']![row];
     final label = value.split('|').first;
@@ -331,6 +345,7 @@ class EmojiCatalog {
           )
           .join(' '),
       matchedTerm: term,
+      exact: exact,
       kind: kind,
     );
   }
@@ -378,6 +393,7 @@ final _codePointPrefix = RegExp(r'^(?:u\+|0x)');
 final _codePointSeparator = RegExp(r'[\s-]+');
 final _wordSeparator = RegExp(r'[\s_‐‑‒–—]+');
 final _shortcut = RegExp(r'^:?([a-z0-9_+\-]+):$');
+final _latexCommand = RegExp(r'^\\(?=[a-z])');
 final _spacesOrKana = RegExp(r'[\s\u3041-\u3096\u309D\u309E]');
 final _diacritics = RegExp(r'[\u0300-\u036F]');
 final _nonAscii = RegExp(r'[^\x00-\x7F]');
