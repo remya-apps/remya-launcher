@@ -1246,7 +1246,7 @@ fn build_candidate(
         candidate.formats.push(Format::new(
             res.format.id(),
             format!(
-                "{} · {} ({})",
+                "{}: {} ({})",
                 res.format.display_name(),
                 res.stored_decimal,
                 res.bits_hex
@@ -1256,13 +1256,13 @@ fn build_candidate(
     }
     candidate.formats.push(Format::new(
         "stored_decimal",
-        format!("Stored · {}", primary.stored_decimal),
+        format!("Stored: {}", primary.stored_decimal),
         &primary.stored_decimal,
     ));
     candidate.formats.push(Format::new(
         "bits_binary",
         format!(
-            "Bits · {} {} {}",
+            "Bits: {} {} {}",
             primary.sign_bit, primary.exp_bits_str, primary.frac_bits_str
         ),
         &primary.bits_binary,

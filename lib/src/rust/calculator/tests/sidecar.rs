@@ -167,6 +167,14 @@ fn protocol_bounds_stale_frames_and_shutdown() {
         last["data"]["candidates"][0]["value"]["text"],
         "approx. 13.3286488145"
     );
+    assert_eq!(
+        last["data"]["candidates"][0]["formats"][0]["label"],
+        "approx. 13.3286488145"
+    );
+    assert_eq!(
+        last["data"]["candidates"][0]["formats"][0]["copyText"],
+        "13.3286488145"
+    );
     let filename = sidecar
         .ok(json!({"op":"preview","scope":"all","query":"wallpaper-1920x1080.png","revision":7}));
     assert_eq!(filename["status"], "empty");
@@ -281,6 +289,21 @@ fn date_mode_accepts_parenthesized_difference_operand() {
     let data = sidecar.ok(request);
     assert_eq!(data["status"], "ready", "{data}");
     assert_eq!(data["candidates"][0]["value"]["tag"], "date_difference");
+}
+
+#[test]
+fn all_scope_reports_missing_rates_without_an_error_status() {
+    let state = State::new();
+    let mut sidecar = Sidecar::spawn(&state.0);
+    sidecar.ok(json!({"op":"hello"}));
+    let data =
+        sidecar.ok(json!({"op":"preview","scope":"all","query":"100 usd to cny","revision":1}));
+    assert_eq!(data["status"], "empty", "{data}");
+    assert_eq!(data["diagnostics"][0]["code"], "rate_unavailable");
+    assert_eq!(
+        data["diagnostics"][0]["parameters"]["reason"],
+        "missing_snapshot"
+    );
 }
 
 #[test]

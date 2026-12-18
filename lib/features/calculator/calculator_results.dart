@@ -83,13 +83,17 @@ class CalculatorResults extends StatelessWidget {
       crossAxisAlignment: .stretch,
       spacing: 8,
       children: [
-        if (controller.loadingPreview && candidate == null && !showError)
+        if (controller.awaitingRates) ...const [
+          LinearProgressIndicator(semanticsLabel: 'Updating rates'),
+          _EmptyHint('Updating rates…'),
+        ] else if (controller.loadingPreview && candidate == null && !showError)
           const LinearProgressIndicator(semanticsLabel: 'Evaluating query'),
         if (showError)
           _ErrorPanel(
             diagnostics: controller.errorDiagnostics,
             selectedIndex: controller.selectedSuggestionIndex,
-            fxStatusMessage: controller.fxStatusMessage,
+            refreshingRates: controller.refreshingRates,
+            rateRefreshFailed: controller.rateRefreshFailed,
             onRefreshRates: refreshRates,
             onSuggestionSelected: (suggestion) {
               if (suggestion.replacement case final edit?) {
@@ -163,7 +167,7 @@ class CalculatorResults extends StatelessWidget {
             case (true, final definition?))
           LauncherAnswerCard(
             expression:
-                '${catalog[controller.selectedCatalogIndex].symbol} · ${catalog[controller.selectedCatalogIndex].name}',
+                '${catalog[controller.selectedCatalogIndex].symbol} (${catalog[controller.selectedCatalogIndex].name})',
             value: _groupInteger(definition.split(' ').first),
             unit: definition.contains(' ')
                 ? definition.substring(definition.indexOf(' ') + 1)
@@ -207,6 +211,7 @@ class CalculatorResults extends StatelessWidget {
           ),
         if (!showError &&
             !controller.loadingPreview &&
+            !controller.awaitingRates &&
             candidate == null &&
             completions.isEmpty &&
             catalog.isEmpty)
@@ -237,7 +242,9 @@ class CalculatorInlineResult extends StatelessWidget {
   Widget build(BuildContext context) {
     final candidate = controller.selectedCandidate;
     if (candidate == null) return const SizedBox.shrink();
-    final value = candidate.primaryDisplay(controller.selectedFormatId);
+    final (value, approximate) = splitApproximate(
+      candidate.primaryDisplay(controller.selectedFormatId),
+    );
     final colors = Theme.of(context).colorScheme;
     return Material(
       color: colors.primaryContainer,
@@ -261,11 +268,19 @@ class CalculatorInlineResult extends StatelessWidget {
                     crossAxisAlignment: .start,
                     children: [
                       Text(
-                        candidate.normalized,
+                        _currencyExpression(candidate) ?? candidate.normalized,
                         style: const TextStyle(fontSize: 12),
                       ),
-                      Text(
-                        _groupInteger(value),
+                      Text.rich(
+                        TextSpan(
+                          text: _groupInteger(value),
+                          children: [
+                            if (approximate)
+                              LauncherApproximateMark(
+                                colors.onPrimaryContainer,
+                              ),
+                          ],
+                        ),
                         style: const TextStyle(fontSize: 24, fontWeight: .w700),
                       ),
                     ],
@@ -284,6 +299,56 @@ class CalculatorInlineResult extends StatelessWidget {
       ),
     );
   }
+}
+
+const _approximatePrefix = 'approx. ';
+
+/// Separates the engine's `approx. ` label, which the UI shows after the number.
+(String, bool) splitApproximate(String display) =>
+    display.startsWith(_approximatePrefix)
+    ? (display.substring(_approximatePrefix.length), true)
+    : (display, false);
+
+TextSpan _resultSpan(BuildContext context, String display) {
+  final (text, approximate) = splitApproximate(display);
+  return TextSpan(
+    text: text,
+    children: [
+      if (approximate)
+        LauncherApproximateMark(Theme.of(context).colorScheme.onSurfaceVariant),
+    ],
+  );
+}
+
+/// Flag emoji of the area that issues [currency], drawn by the system font.
+///
+/// Null for TWD, which keeps the generic currency icon, and for the `X` codes
+/// that belong to no single area.
+@visibleForTesting
+String? currencyFlag(String currency) =>
+    currency.length != 3 || currency == 'TWD' || currency.startsWith('X')
+    ? null
+    : String.fromCharCodes([
+        for (final unit in currency.substring(0, 2).codeUnits)
+          0x1F1E6 + unit - 0x41,
+      ]);
+
+/// `🇺🇸 100 USD → 🇨🇳 CNY`, or null when [candidate] is not a currency.
+String? _currencyExpression(CalculatorCandidate candidate) {
+  final value = candidate.value;
+  if (value?.tag != 'currency') return null;
+  final source = value?.str('source');
+  final target = value?.str('target');
+  final amount = value?.str('sourceAmount');
+  if (source == null || target == null || amount == null) return null;
+  return [
+    ?currencyFlag(source),
+    amount,
+    source,
+    '→',
+    ?currencyFlag(target),
+    target,
+  ].join(' ');
 }
 
 String _groupInteger(String value) => RegExp(r'^-?\d+$').hasMatch(value)
@@ -324,14 +389,15 @@ class _HeroSection extends StatelessWidget {
     final pinned = selected?.startsWith('pinned:') == true;
     final display =
         float?.str('storedDecimal') ?? candidate.primaryDisplay(selected);
-    final approximate = display.startsWith('approx. ');
-    final answer = approximate ? display.substring(8) : display;
+    final (answer, approximate) = splitApproximate(display);
     final match = _quantity.firstMatch(answer);
     // "4 weeks 3 days" is not one number with a unit.
     final quantity = date && match?[2]?.contains(RegExp(r'\d')) == true
         ? null
         : match;
-    final expression = programmer || approximate
+    final expression = currency
+        ? _currencyExpression(candidate) ?? candidate.interpretation
+        : programmer || approximate
         ? (approximate ? candidate.interpretation : candidate.normalized)
         : float != null
         ? '${candidate.value?.str('inputDecimal')} → ${float.str('format')}'
@@ -340,7 +406,7 @@ class _HeroSection extends StatelessWidget {
         : candidate.interpretation;
     return LauncherAnswerCard(
       expression: programmer
-          ? '$expression · ${controller.settings.shortLabel}'
+          ? '$expression (${controller.settings.shortLabel})'
           : expression,
       value: time == null
           ? _groupInteger(quantity?[1] ?? answer)
@@ -356,16 +422,18 @@ class _HeroSection extends StatelessWidget {
           : _timeDate(time),
       alternatives: programmer || float != null
           ? const []
-          : [for (final format in chipFormats) format.label],
+          : [
+              for (final format in chipFormats)
+                splitApproximate(format.label).$1,
+            ],
       selectedAlternative: chipFormats.indexWhere(
         (format) => format.id == selected,
       ),
       onAlternativeSelected: (index) =>
           controller.selectFormat(chipFormats[index].id),
+      approximate: approximate,
       onCopy: onCopy,
       details: [
-        if (approximate)
-          const Text('Approximate', style: TextStyle(fontSize: 12)),
         if (programmer) ...[
           _FormatTable(
             inset: true,
@@ -393,7 +461,8 @@ class _HeroSection extends StatelessWidget {
         if (currency)
           _CurrencyProvenance(
             candidate: candidate,
-            statusMessage: controller.fxStatusMessage,
+            refreshing: controller.refreshingRates,
+            refreshFailed: controller.rateRefreshFailed,
             onRefresh: controller.refreshRates,
           ),
         if (onApplyCorrection != null ||
@@ -406,7 +475,7 @@ class _HeroSection extends StatelessWidget {
         if (candidate.kind == 'unit_conversion' &&
             controller.candidates.length > 1)
           Text(
-            'Read as · ${candidate.assumptions.join(' · ')}',
+            'Read as ${candidate.assumptions.join(', ')}',
             style: const TextStyle(fontSize: 12),
           ),
         if (date)
@@ -415,7 +484,7 @@ class _HeroSection extends StatelessWidget {
         if (candidate.kind == 'chemistry_conversion' &&
             candidate.assumptions.isNotEmpty)
           Text(
-            candidate.assumptions.join(' · '),
+            candidate.assumptions.join(', '),
             style: const TextStyle(fontSize: 12),
           ),
       ],
@@ -437,8 +506,8 @@ String _timeDate(CalculatorValue value) {
             .inDays;
   return [
     '${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][target.weekday - 1]}, ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][target.month - 1]} ${target.day}',
-    if (rollover == 1) 'next day' else if (rollover == -1) 'previous day',
-  ].join(' · ');
+    if (rollover == 1) '(next day)' else if (rollover == -1) '(previous day)',
+  ].join(' ');
 }
 
 String _shortDecimal(String? decimal) {
@@ -615,11 +684,13 @@ class _FloatBitsStrip extends StatelessWidget {
       children: [
         Text(
           [
-            if (value.str('bitsHex') case final bits?) 'stored as $bits',
-            if (value.str('absoluteError') case final error?) 'error $error',
-            if (value.str('relativeErrorPercent') case final percent?)
-              '($percent%)',
-          ].join(' · '),
+            if (value.str('bitsHex') case final bits?) 'Stored as $bits',
+            if (value.str('absoluteError') case final error?)
+              'error $error${switch (value.str('relativeErrorPercent')) {
+                final percent? => ' ($percent%)',
+                null => '',
+              }}',
+          ].join(', '),
           style: const TextStyle(fontSize: 12),
         ),
         _BitsPanel(
@@ -722,7 +793,7 @@ class _PinnedZones extends StatelessWidget {
           LauncherResultRow(
             title: TextSpan(
               text:
-                  '${format.id.substring(7).split('/').last.replaceAll('_', ' ')} · ${_clockText(format.label)}',
+                  '${format.id.substring(7).split('/').last.replaceAll('_', ' ')}  ${_clockText(format.label)}',
             ),
             subtitle: format.label
                 .substring(_clockText(format.label).length)
@@ -759,7 +830,7 @@ class _ExpressionReferences extends StatelessWidget {
         if (hasPi)
           const LauncherResultRow(
             title: TextSpan(text: 'π'),
-            subtitle: 'Pi · 3.141592653589793…',
+            subtitle: 'Pi = 3.141592653589793…',
             leading: LauncherSymbolTile(.pi),
           ),
       ],
@@ -810,7 +881,18 @@ class _FavouriteCurrencies extends StatelessWidget {
           LauncherResultRow(
             title: TextSpan(text: row['display']?.toString()),
             subtitle: row['name']?.toString() ?? '',
-            leading: const LauncherSymbolTile(.money),
+            leading: switch (currencyFlag(row['currency']?.toString() ?? '')) {
+              final flag? => ExcludeSemantics(
+                child: Center(
+                  child: Text(
+                    flag,
+                    textScaler: TextScaler.noScaling,
+                    style: RemyaFonts.of(context).emoji.copyWith(fontSize: 26),
+                  ),
+                ),
+              ),
+              null => const LauncherSymbolTile(.money),
+            },
             trailing: Text(row['currency']?.toString() ?? ''),
           ),
       ],
@@ -821,64 +903,73 @@ class _FavouriteCurrencies extends StatelessWidget {
 class _CurrencyProvenance extends StatelessWidget {
   const _CurrencyProvenance({
     required this.candidate,
-    required this.statusMessage,
+    required this.refreshing,
+    required this.refreshFailed,
     required this.onRefresh,
   });
 
   final CalculatorCandidate candidate;
-  final String? statusMessage;
+  final bool refreshing;
+  final bool refreshFailed;
   final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final val = candidate.value;
-    final prov = candidate.provenance ?? const {};
-    final source =
-        (prov['providerName'] ??
-                prov['source'] ??
-                prov['sourceId'] ??
-                prov['provider'])
-            ?.toString() ??
-        val?.str('rateId');
-    final asOf =
-        (val?.str('asOf') ??
-                val?.str('effectiveAt') ??
-                val?.str('fetchedAt') ??
-                prov['asOf'] ??
-                prov['effectiveAt'] ??
-                prov['fetchedAt'])
-            ?.toString();
-    final freshness = (val?.str('freshness') ?? prov['freshness'])?.toString();
-    final stale =
-        val?.flag('stale') == true ||
-        prov['stale'] == true ||
-        freshness == 'stale_usable' ||
-        freshness == 'expired_blocked';
+    final foreground = theme.colorScheme.onPrimaryContainer;
+    final value = candidate.value;
+    final effective = DateTime.tryParse(value?.str('effectiveDate') ?? '');
+    final date = effective == null
+        ? null
+        : MaterialLocalizations.of(context).formatShortDate(effective);
+    final source = date == null ? 'ECB rate' : 'ECB rate from $date';
 
     return Row(
       spacing: 8,
       children: [
         Expanded(
-          child: Text(
-            [
-              if (val?.str('rateDecimal') case final rate?)
-                '1 ${val?.str('source')} = $rate ${val?.str('target')}',
-              if (source != null && source.isNotEmpty) 'Source: $source',
-              if (asOf != null && asOf.isNotEmpty) 'As of: $asOf',
-              if (stale) 'Stale cached rate',
-              ?statusMessage,
-            ].join(' · '),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: stale ? colors.error : null,
-            ),
+          child: Column(
+            crossAxisAlignment: .start,
+            spacing: 2,
+            children: [
+              if (value?.str('rateDecimal') case final rate?)
+                Text(
+                  '1 ${value?.str('source')} = ${_shortRate(rate)} ${value?.str('target')}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: foreground,
+                  ),
+                ),
+              Text(
+                refreshing
+                    ? '$source. Updating rates…'
+                    : refreshFailed
+                    ? "Couldn't update. Using ${date == null ? 'saved rates' : 'rates from $date'}"
+                    : source,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: refreshFailed
+                      ? theme.colorScheme.error
+                      : foreground.withValues(alpha: .75),
+                ),
+              ),
+            ],
           ),
         ),
-        TextButton(onPressed: onRefresh, child: const Text('Refresh')),
+        TextButton(
+          onPressed: refreshing ? null : onRefresh,
+          child: const Text('Refresh'),
+        ),
       ],
     );
   }
+}
+
+/// Six significant digits; the Precise format keeps the rest.
+String _shortRate(String decimal) {
+  final short = double.tryParse(decimal)?.toStringAsPrecision(6);
+  if (short == null || short.contains('e')) return decimal;
+  return short.contains('.')
+      ? short.replaceFirst(RegExp(r'\.?0+$'), '')
+      : short;
 }
 
 class _CandidateList extends StatelessWidget {
@@ -902,9 +993,12 @@ class _CandidateList extends StatelessWidget {
       const LauncherSectionHeader('OTHER READINGS'),
       for (final candidate in candidates)
         LauncherResultRow(
-          title: TextSpan(text: candidate.primaryDisplay()),
+          title: _resultSpan(context, candidate.primaryDisplay()),
           subtitle: [
-            if (candidate.interpretation.isNotEmpty) candidate.interpretation,
+            if (_currencyExpression(candidate) case final expression?)
+              expression
+            else if (candidate.interpretation.isNotEmpty)
+              candidate.interpretation,
             if (candidate.assumptions.isNotEmpty)
               '(${candidate.assumptions.join(', ')})',
           ].join(' '),
@@ -950,7 +1044,7 @@ class _CompletionList extends StatelessWidget {
       for (final (index, completion) in completions.indexed)
         LauncherResultRow(
           title: TextSpan(text: completion.label),
-          subtitle: [completion.kind, ?completion.subtitle].join(' · '),
+          subtitle: [completion.kind, ?completion.subtitle].join(', '),
           leading: LauncherSymbolTile(
             completion.kind == 'correction' ? .swap : .straighten,
             selected: index == selectedIndex,
@@ -989,14 +1083,14 @@ class _CatalogList extends StatelessWidget {
         LauncherResultRow(
           title: TextSpan(
             text: entry.symbol.isNotEmpty && entry.symbol != entry.name
-                ? '${entry.name} · ${entry.symbol}'
+                ? '${entry.name} (${entry.symbol})'
                 : entry.name,
           ),
           subtitle: [
             entry.kind,
             if (entry.description.isNotEmpty) entry.description,
             if (entry.example case final ex?) 'e.g. $ex',
-          ].join(' · '),
+          ].join(', '),
           leading: LauncherSymbolTile(switch (entry.kind) {
             'constant' => .pi,
             'function' => .functions,
@@ -1164,8 +1258,8 @@ class _HistoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LauncherResultRow(
-    title: TextSpan(text: entry.retainedResult),
-    subtitle: entry.isPinned ? 'Pinned · ${entry.query}' : entry.query,
+    title: _resultSpan(context, entry.retainedResult),
+    subtitle: entry.isPinned ? 'Pinned: ${entry.query}' : entry.query,
     leading: LauncherSymbolTile(
       entry.isPinned ? .star : .history,
       selected: selected,
@@ -1204,13 +1298,11 @@ class _NoticeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final parts = [
-      if (warnings.isNotEmpty)
-        warnings.map((w) => w.displayMessage).join(' · ')
-      else if (correctionEdit != null)
-        'Suggested fix: ${correctionEdit!.text}',
-    ];
-    final message = parts.join(' · ');
+    final message = warnings.isNotEmpty
+        ? warnings.map((w) => w.displayMessage).join('. ')
+        : correctionEdit != null
+        ? 'Suggested fix: ${correctionEdit!.text}'
+        : '';
     if (message.isEmpty) return const SizedBox.shrink();
     return Row(
       spacing: 8,
@@ -1236,14 +1328,16 @@ class _ErrorPanel extends StatelessWidget {
     required this.diagnostics,
     required this.selectedIndex,
     required this.onSuggestionSelected,
-    this.fxStatusMessage,
+    this.refreshingRates = false,
+    this.rateRefreshFailed = false,
     this.onRefreshRates,
   });
 
   final List<CalculatorDiagnostic> diagnostics;
   final int selectedIndex;
   final ValueChanged<CalculatorSuggestion> onSuggestionSelected;
-  final String? fxStatusMessage;
+  final bool refreshingRates;
+  final bool rateRefreshFailed;
   final VoidCallback? onRefreshRates;
 
   @override
@@ -1297,7 +1391,13 @@ class _ErrorPanel extends StatelessWidget {
                   'Try ${type.sample}, or choose another type.',
                   style: theme.textTheme.bodySmall,
                 ),
-              if (fxStatusMessage case final status?) Text(status),
+              if (onRefreshRates != null &&
+                  (refreshingRates || rateRefreshFailed))
+                Text(
+                  refreshingRates
+                      ? 'Updating rates…'
+                      : "Couldn't update exchange rates.",
+                ),
             ],
           ),
         ),

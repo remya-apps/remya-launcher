@@ -350,7 +350,7 @@ pub(super) fn convert_explicit(
         let grams = format_rational_decimal(&grams, false).display;
         candidate
             .assumptions
-            .push(format!("{specification} · {grams} g/mol"));
+            .push(format!("{specification}: {grams} g/mol"));
         candidate.provenance =
             Some(json!({"kind":"molecular_formula","engine":"molecular-formulas"}));
     }

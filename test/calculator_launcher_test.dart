@@ -68,6 +68,10 @@ void main() {
         '今天 + 2周': true,
         '3天后': true,
         'today': false,
+        'next friday': false,
+        'in progress': false,
+        'from scratch': false,
+        'days gone': false,
         'now-playing': false,
         'today-2026.md': false,
         '': false,
@@ -443,7 +447,7 @@ void main() {
       const query = '372.45 pmol/L to pg/ml';
       const hint = 'Add a chemical formula or molar mass';
       const answer = '67.0991022 pg/mL';
-      const molarMass = 'C6H12O6 · 180.156 g/mol';
+      const molarMass = 'C6H12O6: 180.156 g/mol';
       final calcClient = FakeCalculatorClient((op, fields) async {
         if (op != 'preview') return calculatorEnvelope({'entries': const []});
         final revision = fields['revision'] as int?;
@@ -511,11 +515,11 @@ void main() {
       await tester.enterText(field, query);
       await tester.pumpAndSettle();
       expect(find.text(hint, findRichText: true), findsNothing);
-      expect(find.text('approx. $answer'), findsNothing);
+      expect(find.textContaining(answer, findRichText: true), findsNothing);
 
       await tester.enterText(field, '$query using C6H12O6');
       await tester.pumpAndSettle();
-      expect(find.text('approx. $answer'), findsOneWidget);
+      expect(find.text('$answer  approx.', findRichText: true), findsOneWidget);
 
       await tester.enterText(field, '=$query');
       await tester.pumpAndSettle();
@@ -530,9 +534,8 @@ void main() {
 
       await tester.enterText(field, '$query using C6H12O6');
       await tester.pumpAndSettle();
-      expect(find.text('Approximate'), findsOneWidget);
       expect(find.text(molarMass), findsOneWidget);
-      expect(find.text(answer, findRichText: true), findsOneWidget);
+      expect(find.text('$answer  approx.', findRichText: true), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(clipboard.publishedTexts, [answer]);
@@ -644,10 +647,10 @@ void main() {
         );
         await tester.enterText(find.byType(TextFormField), '=0.1 as bf16');
         await tester.pumpAndSettle();
-        expect(find.text('1 · 8 · 7 bits'), findsOneWidget);
+        expect(find.text('1 + 8 + 7 bits'), findsOneWidget);
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pumpAndSettle();
-        expect(find.text('1 · 8 · 23 bits'), findsOneWidget);
+        expect(find.text('1 + 8 + 23 bits'), findsOneWidget);
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.pumpAndSettle();
         expect(clipboard.publishedTexts, ['0.10000000149']);
@@ -700,7 +703,7 @@ void main() {
       await sendCtrlShortcut(tester, LogicalKeyboardKey.keyB);
 
       expect(widths, [32, 64]);
-      expect(find.text('bitwise · u64'), findsOneWidget);
+      expect(find.text('bitwise u64'), findsOneWidget);
     });
 
     testWidgets('bit-width overflow keeps the bit-width bar usable', (

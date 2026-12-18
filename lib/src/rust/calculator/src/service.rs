@@ -417,7 +417,10 @@ impl Session {
                 )
             }
             Err(error) if !calc => {
-                let _ = error;
+                // The launcher can fetch missing or expired rates and ask again.
+                if matches!(error.code.as_str(), "rate_stale" | "rate_unavailable") {
+                    diagnostics.push(error);
+                }
                 (vec![], "empty")
             }
             Err(error) => {

@@ -5,15 +5,15 @@
   },
   "lib/features/calculator/calculator_controller.dart": {
     "reason": "Calculator action callbacks share the controller\u2019s query revisions and selection state.",
-    "sha256": "0d583382c77586320a2d1e47ed89b4126be7c2584658ee20ea4799455a96d406"
+    "sha256": "4a1e9a40398dff44cea773b399293cee8f18990ee6b7e8c86eaa3033d21b1e58"
   },
   "lib/features/calculator/calculator_results.dart": {
     "reason": "Full and inline calculator results share private display components. The result and history actions use their existing widgets and selection state.",
-    "sha256": "30f759befdd6acc2dde5ad566200049632c6b1915fdc498129b6f6d8eff3689c"
+    "sha256": "cd2cc02c2b50e882ae7a31c31321dd9f50b7d7c93507a668e3453067f7c3baf3"
   },
   "lib/features/clipboard/clipboard_launcher.dart": {
     "reason": "Launcher state binds shared clipboard writing and dismissal to the same window lifecycle. The Chars catalogs (Emoji and Symbols) are cached on the same state.",
-    "sha256": "6655159f9d76f3de9681915d5f1ad82eb6630f9722d34781934b883d2c0bac3b"
+    "sha256": "3d7cbca8296cc8dbabcbde46c95a1339edc5e90f4bc4eb127f57af16d81c80d9"
   },
   "lib/features/files/files_results.dart": {
     "reason": "File result layout and its private row and content-hit renderers share sizing, selection, and interaction rules.",
@@ -33,11 +33,11 @@
   },
   "lib/src/rust/calculator/src/discovery.rs": {
     "reason": "Token extraction, catalog ranking and match spans share one calculator completion model.",
-    "sha256": "2e6d0faa33a11f0c03d750dd5a8bd2207a2bbf65ab6799f2c1cbf2d612bae87d"
+    "sha256": "09c05e764d19c93cb58e5863ea405105c75ec517fd6b337738a64424be2c31f9"
   },
   "lib/src/rust/calculator/src/float.rs": {
     "reason": "Float parsing and rendering share the same bit format definitions and precision rules.",
-    "sha256": "f132c198606c74919f89c9d47369239469df850565b0e15fcc73a5c5ab35cd02"
+    "sha256": "944be0c9380fe52470d496e07530619a16267f4e1bf259095ea47a777af97fa5"
   },
   "lib/src/rust/calculator/src/fx.rs": {
     "reason": "Currency conversion uses the same validated rate snapshot for freshness, diagnostics and calculation.",

@@ -222,9 +222,10 @@ pub(crate) fn preview(
         |number| exact_value(number, display),
     );
     let mut candidate = Candidate::new("math", "math", &input, &interpretation, value);
+    let copy_text = display.strip_prefix("approx. ").unwrap_or(display);
     candidate
         .formats
-        .push(Format::new("default", display, display));
+        .push(Format::new("default", display, copy_text));
     candidate.provenance = Some(
         json!({"kind":"expression_engine","engine":"fend-core","version":fend_core::get_version()}),
     );
@@ -332,7 +333,7 @@ mod tests {
         let context = Context::new();
         for (input, tag, text) in [
             ("1+1", "integer", "2"),
-            ("3pi sqrt 2", "display_only", "approx. 13.3286488145"),
+            ("3pi sqrt 2", "display_only", "13.3286488145"),
             ("(42-7)*1.08", "decimal", "37.8"),
             ("2(3+4)", "integer", "14"),
             ("20% of 80", "display_only", "16"),
@@ -342,6 +343,9 @@ mod tests {
             assert_eq!(result.value["tag"], tag, "{input}");
             assert_eq!(result.formats[0].copy_text, text, "{input}");
         }
+        let approximate = preview("3pi sqrt 2", &context, &budget).unwrap();
+        assert_eq!(approximate.value["text"], "approx. 13.3286488145");
+        assert_eq!(approximate.formats[0].label, "approx. 13.3286488145");
         assert!(preview("x", &context, &budget).is_err());
         assert!(preview("roll d6", &context, &budget).is_err());
         assert_eq!(

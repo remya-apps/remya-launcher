@@ -44,7 +44,7 @@ class CalculatorSettings {
     return copyWith(bitWidth: next);
   }
 
-  String get shortLabel => '${signed ? 'i' : 'u'}$bitWidth · $overflow';
+  String get shortLabel => '${signed ? 'i' : 'u'}$bitWidth, $overflow';
 }
 
 /// UTF-16 range replacement supplied by completion or correction edits.
@@ -792,11 +792,11 @@ class CalculatorController extends ChangeNotifier {
 
   String? get searchHint => switch (selectedCandidate?.kind) {
     'programmer' =>
-      'bitwise · ${_settings.signed ? 'i' : 'u'}${_settings.bitWidth}',
+      'bitwise ${_settings.signed ? 'i' : 'u'}${_settings.bitWidth}',
     'unit_conversion' => selectedCandidate?.value?.str('unitSymbol'),
     'float_format' => switch (selectedCandidate?.floatValue(selectedFormatId)) {
       final value? =>
-        '1 · ${value.str('exponentBits')?.length ?? 0} · ${value.str('fractionBits')?.length ?? 0} bits',
+        '1 + ${value.str('exponentBits')?.length ?? 0} + ${value.str('fractionBits')?.length ?? 0} bits',
       _ => null,
     },
     _ when hasPendingCompletionOrCorrection => '→ to complete',
@@ -811,7 +811,8 @@ class CalculatorController extends ChangeNotifier {
   int _variablesRead = 0;
   bool _errorVisible = false;
   String? _backendError;
-  String? _fxStatusMessage;
+  bool _rateRefreshFailed = false;
+  bool _autoRefreshedRates = false;
 
   bool _actionsOpen = false;
   String _actionFilter = '';
@@ -919,7 +920,8 @@ class CalculatorController extends ChangeNotifier {
   bool get loadingPreview => _loadingPreview;
   bool get loadingHistory => _loadingHistory;
   String? get backendError => _backendError;
-  String? get fxStatusMessage => _fxStatusMessage;
+  bool get refreshingRates => _refreshingRates;
+  bool get rateRefreshFailed => _rateRefreshFailed;
 
   List<CalculatorCandidate> get candidates => _preview?.candidates ?? const [];
   List<CalculatorHistoryEntry> get historyEntries => _type == .auto
@@ -1013,12 +1015,14 @@ class CalculatorController extends ChangeNotifier {
       _scope == .calculator &&
       _query.trim().isNotEmpty &&
       !_errorVisible &&
+      !awaitingRates &&
       (_preview?.status == 'error' || errorDiagnostics.isNotEmpty);
 
   bool get shouldShowError =>
       _scope == .calculator &&
       _query.trim().isNotEmpty &&
       _errorVisible &&
+      !awaitingRates &&
       (_preview?.status == 'error' || errorDiagnostics.isNotEmpty);
 
   /// Active correction edit from warning suggestions or correction completions.
@@ -1088,6 +1092,21 @@ class CalculatorController extends ChangeNotifier {
     (d) => d.code == 'rate_unavailable' || d.code == 'rate_stale',
   );
 
+  /// Whether fetching rates can fix the result, unlike an unknown currency.
+  bool get _needsRates => allDiagnostics.any(
+    (d) =>
+        d.code == 'rate_stale' ||
+        d.code == 'rate_unavailable' &&
+            const {
+              'missing_snapshot',
+              'invalid_snapshot',
+            }.contains(d.parameters['reason']),
+  );
+
+  /// Rates are on their way, so their absence is not an error yet.
+  bool get awaitingRates =>
+      _refreshingRates && _needsRates && selectedCandidate == null;
+
   bool get canOpenActions {
     if (_scope == .calculator && _query.trim().isEmpty) {
       return selectedHistory != null || _historyEntries.isNotEmpty;
@@ -1126,7 +1145,6 @@ class CalculatorController extends ChangeNotifier {
     _actionsOpen = false;
     _actionFilter = '';
     _actionIndex = 0;
-    _fxStatusMessage = null;
     _backendError = null;
     _query = query;
     _cursorUtf16 = (cursorUtf16 ?? query.length).clamp(0, query.length);
@@ -1194,7 +1212,6 @@ class CalculatorController extends ChangeNotifier {
     final textChanged = typeChanged || _query != query;
     _query = query;
     _cursorUtf16 = nextCursor;
-    _fxStatusMessage = null;
     _backendError = null;
 
     if (!textChanged && _scope == .calculator && query.trim().isNotEmpty) {
@@ -1423,10 +1440,15 @@ class CalculatorController extends ChangeNotifier {
   }
 
   void _reevaluateCurrent() {
-    if (_scope == .calculator && _query.trim().isNotEmpty) {
+    final scope = switch (_scope) {
+      .calculator when _query.trim().isNotEmpty => 'calc',
+      .all when isHighConfidenceAllQuery(_query) => 'all',
+      _ => null,
+    };
+    if (scope != null) {
       final rev = ++_revision;
       unawaited(
-        _runPreview(rev, _query, cursorUtf16: _cursorUtf16, scope: 'calc'),
+        _runPreview(rev, _query, cursorUtf16: _cursorUtf16, scope: scope),
       );
     }
     notifyListeners();
@@ -1704,31 +1726,29 @@ class CalculatorController extends ChangeNotifier {
     return copyText;
   }
 
-  /// Explicitly triggers `fxRefresh` from the actions menu and re-evaluates.
+  /// Fetches exchange rates through `fxRefresh` and re-evaluates.
   Future<void> refreshRates() async {
     if (_refreshingRates || _disposed) return;
     _refreshingRates = true;
-    _fxStatusMessage = 'Refreshing ECB exchange rates…';
+    _rateRefreshFailed = false;
     notifyListeners();
+    var refreshed = false;
     try {
       final envelope = await _ensureClient().request('fxRefresh', {
         'idempotencyKey': _mutationKey(),
       });
-      if (_disposed) return;
-      if (envelope['ok'] == true) {
-        _fxStatusMessage = 'Exchange rates refreshed.';
-        _reevaluateCurrent();
-      } else {
-        _fxStatusMessage = 'Could not refresh exchange rates.';
-        notifyListeners();
-      }
+      refreshed = envelope['ok'] == true;
     } on Object {
-      if (!_disposed) {
-        _fxStatusMessage = 'Could not refresh exchange rates.';
-        notifyListeners();
-      }
-    } finally {
-      _refreshingRates = false;
+      // Reported below together with a rejected refresh.
+    }
+    _refreshingRates = false;
+    if (_disposed) return;
+    _rateRefreshFailed = !refreshed;
+    if (refreshed) {
+      _errorVisible = false;
+      _reevaluateCurrent();
+    } else {
+      notifyListeners();
     }
   }
 
@@ -1981,6 +2001,11 @@ class CalculatorController extends ChangeNotifier {
                 .whereType<CalculatorCatalogEntry>()
                 .toList(growable: false)
           : const [];
+      // One attempt per launcher session keeps an offline machine quiet.
+      if (_needsRates && !_autoRefreshedRates) {
+        _autoRefreshedRates = true;
+        unawaited(refreshRates());
+      }
     } on Object {
       if (!_disposed && rev == _revision && scope == 'calc') {
         _backendError = 'Calculator service is unavailable.';

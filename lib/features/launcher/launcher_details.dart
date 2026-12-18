@@ -3,12 +3,26 @@ import 'package:remya_ui/remya_ui.dart';
 
 import 'launcher_controls.dart';
 
+/// Small, faded `approx.` after a rounded result, so the number reads first.
+class LauncherApproximateMark extends TextSpan {
+  LauncherApproximateMark(Color color)
+    : super(
+        text: '  approx.',
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: .w400,
+          color: color.withValues(alpha: .7),
+        ),
+      );
+}
+
 class LauncherAnswerCard extends StatelessWidget {
   const LauncherAnswerCard({
     required this.expression,
     required this.value,
     required this.unit,
     required this.alternatives,
+    this.approximate = false,
     this.selectedAlternative = 0,
     this.onAlternativeSelected,
     this.onCopy,
@@ -20,6 +34,9 @@ class LauncherAnswerCard extends StatelessWidget {
   final String value;
   final String unit;
   final List<String> alternatives;
+
+  /// Marks a rounded [value] after its unit.
+  final bool approximate;
   final int selectedAlternative;
   final ValueChanged<int>? onAlternativeSelected;
   final VoidCallback? onCopy;
@@ -69,6 +86,8 @@ class LauncherAnswerCard extends StatelessWidget {
                       text: unit.isEmpty ? '' : ' $unit',
                       style: const TextStyle(fontSize: 18, fontWeight: .w500),
                     ),
+                    if (approximate)
+                      LauncherApproximateMark(colors.onPrimaryContainer),
                   ],
                 ),
                 style: const TextStyle(

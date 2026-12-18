@@ -446,10 +446,12 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       onKeyEvent: _onActionsKey,
       child: LauncherActionsMenu(
         title: _calculator.actionFilter.isEmpty
-            ? (_calculator.selectedCandidate?.primaryDisplay(
-                    _calculator.selectedFormatId,
-                  ) ??
-                  'Calculator actions')
+            ? switch (_calculator.selectedCandidate) {
+                final candidate? => splitApproximate(
+                  candidate.primaryDisplay(_calculator.selectedFormatId),
+                ).$1,
+                null => 'Calculator actions',
+              }
             : 'Filter: ${_calculator.actionFilter}',
         actions: [
           for (final action in actions)

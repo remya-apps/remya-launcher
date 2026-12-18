@@ -1108,7 +1108,7 @@ fn format_label(entry: &CatalogEntry) -> String {
     {
         entry.canonical_symbol.to_string()
     } else {
-        format!("{} · {}", entry.english_name, entry.canonical_symbol)
+        format!("{} ({})", entry.english_name, entry.canonical_symbol)
     }
 }
 
