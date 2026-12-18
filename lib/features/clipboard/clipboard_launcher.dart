@@ -485,14 +485,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     WebEngine? webEngine,
   }) {
     if (_scope == scope && initialQuery == null) return;
-    final requested =
-        initialQuery ??
-        (scope == .apps ||
-                scope == .web ||
-                scope == .files ||
-                ((_scope == .apps || _scope == .web) && scope == .all)
-            ? _search.text
-            : '');
+    final requested = initialQuery ?? _search.text;
     final (calculatorType, nextQuery) = scope == .calculator
         ? CalculatorType.split(requested) ?? (CalculatorType.auto, requested)
         : (CalculatorType.auto, requested);
@@ -512,9 +505,8 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
         _recentEmojiIds = const [];
       }
       _filesSelectedInAll = false;
-      if (nextQuery.isEmpty) {
-        _search.clear();
-      } else {
+      // An unchanged query keeps its cursor and composition.
+      if (nextQuery != _search.text) {
         _search.value = TextEditingValue(
           text: nextQuery,
           selection: TextSelection.collapsed(offset: nextQuery.length),
@@ -541,7 +533,11 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     if (_inEmoji) _queueEmojiSearch(nextQuery);
     if (enteringEmoji) unawaited(_loadEmojiOptions(_emojiSession));
     if (_watchingClipboard) {
-      if (!wasWatching) _startWatch();
+      if (!wasWatching) {
+        _startWatch();
+      } else if (_inClipboard && nextQuery.trim().isNotEmpty) {
+        unawaited(_updateQuery(nextQuery));
+      }
     } else if (wasWatching) {
       _stopWatch();
     }
@@ -587,11 +583,11 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     }
     if (_scope == .all) {
       if (value == ';' || value == '>') {
-        _setScope(value == ';' ? .clipboard : .actions);
+        _setScope(value == ';' ? .clipboard : .actions, initialQuery: '');
         return;
       }
       if (value == '#' && _apps.available) {
-        _setScope(.windows);
+        _setScope(.windows, initialQuery: '');
         return;
       }
       if (value.startsWith('=')) {
