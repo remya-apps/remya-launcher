@@ -1444,7 +1444,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "remya_launcher_apps"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "flate2",
  "gio",
@@ -1462,7 +1462,7 @@ dependencies = [
 
 [[package]]
 name = "remya_launcher_calculator"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "fend-core",
  "half",
@@ -1482,7 +1482,7 @@ dependencies = [
 
 [[package]]
 name = "remya_launcher_clipboard"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.23.1",
  "csscolorparser",
@@ -1502,11 +1502,11 @@ dependencies = [
 
 [[package]]
 name = "remya_launcher_core"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "remya_launcher_files"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.23.1",
  "gio",
@@ -1523,7 +1523,7 @@ dependencies = [
 
 [[package]]
 name = "remya_launcher_hyprland"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "rustix",
  "serde",
@@ -1532,7 +1532,7 @@ dependencies = [
 
 [[package]]
 name = "remya_launcher_web"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.23.1",
  "gio",
@@ -1550,7 +1550,7 @@ dependencies = [
 
 [[package]]
 name = "remya_preview"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64 0.23.1",
  "gio",

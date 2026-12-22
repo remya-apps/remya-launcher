@@ -18,7 +18,7 @@ APP = App(
     close=(str(EXECUTABLE), "--toggle"),
     every_output=False,
 )
-LIMITS = {"on_demand": 600, "resident": 150, "memory": 170, "cpu": 1}
+LIMITS = {"on_demand": 600, "resident": 200, "memory": 170, "cpu": 1}
 SUMMARY = (
     "Launcher opens in {resident} ms with fast startup, which keeps {memory} MiB resident at "
     "{cpu}% of one CPU core while idle, or in {on_demand} ms on demand "

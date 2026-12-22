@@ -49,14 +49,14 @@ yay -S remya-launcher-bin
 Добавьте flake выпуска во входы flake NixOS.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.3.0/remya-launcher-0.3.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.4.0/remya-launcher-0.4.0-nix-x86_64.tar.gz";
 ```
 
-Добавьте `inputs.remya-launcher.nixosModules.default` в список `modules` системы и пересоберите её. Модуль устанавливает Launcher вместе с соответствующим Remya Core `0.5.0`.
+Добавьте `inputs.remya-launcher.nixosModules.default` в список `modules` системы и пересоберите её. Модуль устанавливает Launcher вместе с соответствующим Remya Core `0.6.0`.
 
 ### 1c. Ручная установка из архива выпуска (Arch Linux x86_64)
 
-Сначала установите [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) или новее и перечисленные ниже зависимости времени выполнения. Скачайте архив выпуска для Linux x86_64 и `SHA256SUMS` со страницы [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.3.0). Проверьте архив и запустите входящий в него `tool/install.py`.
+Сначала установите [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) или новее и перечисленные ниже зависимости времени выполнения. Скачайте архив выпуска для Linux x86_64 и `SHA256SUMS` со страницы [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.4.0). Проверьте архив и запустите входящий в него `tool/install.py`.
 
 ```bash
 # Зависимости времени выполнения
@@ -66,8 +66,8 @@ sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Распаковать и установить
-tar --zstd -xf remya_launcher-0.3.0-linux-x86_64.tar.zst
-cd remya_launcher-0.3.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.4.0-linux-x86_64.tar.zst
+cd remya_launcher-0.4.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -157,9 +157,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 ## ⚡ Производительность
 
-**v0.3.0**: При быстром запуске Launcher открывается за 106 ms и в простое держит 136 MiB при 0.1% одного ядра CPU, либо за 455 ms по запросу (медиана 10 открытий на 3 дисплеях, Intel Core Ultra 7 255H).
-
-Назначение, метод и этот результат: [Замер](https://apps.remya.top/ru/docs/launcher/benchmark).
+**v0.4.0**: При быстром запуске Launcher открывается за 182 ms и в простое держит 144 MiB при 0.1% одного ядра CPU, либо за 527 ms по запросу (медиана 10 открытий на 3 дисплеях, Intel Core Ultra 7 255H).
 
 ## ⌨️ Разработка
 
@@ -168,7 +166,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 - [Разработка](https://apps.remya.top/ru/docs/launcher/development): стек, структура репозитория и проверки
 - [Конфигурация и внутреннее устройство](https://apps.remya.top/ru/docs/launcher/internals): службы, ранжирование и зависимости
 - [Командная строка](https://apps.remya.top/ru/docs/launcher/cli): флаги и точки входа
-- [Замер](https://apps.remya.top/ru/docs/launcher/benchmark): запуск, память и CPU для v0.3.0
+- [Замер](https://apps.remya.top/ru/docs/launcher/benchmark): запуск, память и CPU
 
 ## 📜 Лицензия
 

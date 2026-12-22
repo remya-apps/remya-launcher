@@ -49,14 +49,14 @@ yay -S remya-launcher-bin
 リリース用 flake を NixOS flake の inputs に追加します。
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.3.0/remya-launcher-0.3.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.4.0/remya-launcher-0.4.0-nix-x86_64.tar.gz";
 ```
 
-`inputs.remya-launcher.nixosModules.default` をシステムの `modules` リストに追加して再ビルドします。このモジュールは、対応する Remya Core `0.5.0` と一緒に Launcher をインストールします。
+`inputs.remya-launcher.nixosModules.default` をシステムの `modules` リストに追加して再ビルドします。このモジュールは、対応する Remya Core `0.6.0` と一緒に Launcher をインストールします。
 
 ### 1c. リリースアーカイブからの手動インストール（Arch Linux x86_64）
 
-先に [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) 以降と、下記の実行時依存関係をインストールします。[Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.3.0) から Linux x86_64 のリリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証してから、同梱の `tool/install.py` を実行します。
+先に [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) 以降と、下記の実行時依存関係をインストールします。[Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.4.0) から Linux x86_64 のリリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証してから、同梱の `tool/install.py` を実行します。
 
 ```bash
 # 実行時依存関係
@@ -66,8 +66,8 @@ sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 展開してインストール
-tar --zstd -xf remya_launcher-0.3.0-linux-x86_64.tar.zst
-cd remya_launcher-0.3.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.4.0-linux-x86_64.tar.zst
+cd remya_launcher-0.4.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -157,9 +157,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 ## ⚡ パフォーマンス
 
-**v0.3.0**: 高速起動では Launcher が 106 ms で開き、アイドル時は 136 MiB を常駐させ CPU 1 コアの 0.1% を使います。必要時の起動では 455 ms です（ディスプレイ 3 台、Intel Core Ultra 7 255H で 10 回開いた中央値）。
-
-目的、方法、今回の結果: [ベンチマーク](https://apps.remya.top/ja/docs/launcher/benchmark).
+**v0.4.0**: 高速起動では Launcher が 182 ms で開き、アイドル時は 144 MiB を常駐させ CPU 1 コアの 0.1% を使います。必要時の起動では 527 ms です（ディスプレイ 3 台、Intel Core Ultra 7 255H で 10 回開いた中央値）。
 
 ## ⌨️ 開発
 
@@ -168,7 +166,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 - [開発](https://apps.remya.top/ja/docs/launcher/development): 技術構成、リポジトリ構成、確認
 - [構成と内部](https://apps.remya.top/ja/docs/launcher/internals): サービス、順位付け、依存関係
 - [コマンドライン](https://apps.remya.top/ja/docs/launcher/cli): フラグとエントリ
-- [ベンチマーク](https://apps.remya.top/ja/docs/launcher/benchmark): v0.3.0 の起動、メモリ、CPU
+- [ベンチマーク](https://apps.remya.top/ja/docs/launcher/benchmark): 起動、メモリ、CPU
 
 ## 📜 ライセンス
 

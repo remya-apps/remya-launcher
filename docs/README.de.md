@@ -49,14 +49,14 @@ yay -S remya-launcher-bin
 Das Release-Flake zu den NixOS-Flake-Inputs hinzufügen.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.3.0/remya-launcher-0.3.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.4.0/remya-launcher-0.4.0-nix-x86_64.tar.gz";
 ```
 
-`inputs.remya-launcher.nixosModules.default` zur `modules`-Liste des Systems hinzufügen und neu bauen. Das Modul installiert Launcher zusammen mit dem passenden Remya Core `0.5.0`.
+`inputs.remya-launcher.nixosModules.default` zur `modules`-Liste des Systems hinzufügen und neu bauen. Das Modul installiert Launcher zusammen mit dem passenden Remya Core `0.6.0`.
 
 ### 1c. Manuelle Installation aus dem Release-Archiv (Arch Linux x86_64)
 
-Zuerst [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) oder neuer und die unten aufgeführten Laufzeitabhängigkeiten installieren. Das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.3.0) herunterladen. Das Archiv prüfen und das mitgelieferte `tool/install.py` ausführen.
+Zuerst [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) oder neuer und die unten aufgeführten Laufzeitabhängigkeiten installieren. Das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.4.0) herunterladen. Das Archiv prüfen und das mitgelieferte `tool/install.py` ausführen.
 
 ```bash
 # Laufzeitabhängigkeiten
@@ -66,8 +66,8 @@ sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Entpacken und installieren
-tar --zstd -xf remya_launcher-0.3.0-linux-x86_64.tar.zst
-cd remya_launcher-0.3.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.4.0-linux-x86_64.tar.zst
+cd remya_launcher-0.4.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -157,9 +157,7 @@ Ein eigenes Einstellungsfenster umfasst den Startmodus (bei Bedarf oder schnelle
 
 ## ⚡ Leistung
 
-**v0.3.0**: Mit schnellem Start öffnet sich Launcher in 106 ms und bleibt im Leerlauf mit 136 MiB bei 0.1% eines CPU-Kerns resident, oder in 455 ms auf Abruf (Median von 10 Öffnungen bei 3 Bildschirmen, Intel Core Ultra 7 255H).
-
-Zweck, Methode und dieses Ergebnis: [Benchmark](https://apps.remya.top/de/docs/launcher/benchmark).
+**v0.4.0**: Mit schnellem Start öffnet sich Launcher in 182 ms und bleibt im Leerlauf mit 144 MiB bei 0.1% eines CPU-Kerns resident, oder in 527 ms auf Abruf (Median von 10 Öffnungen bei 3 Bildschirmen, Intel Core Ultra 7 255H).
 
 ## ⌨️ Entwicklung
 
@@ -168,7 +166,7 @@ Stack, Einrichtung und Prüfungen stehen in der Dokumentation:
 - [Entwicklung](https://apps.remya.top/de/docs/launcher/development): Stack, Repository und Prüfungen
 - [Konfiguration und Interna](https://apps.remya.top/de/docs/launcher/internals): Dienste, Rangfolge und Abhängigkeiten
 - [Befehlszeile](https://apps.remya.top/de/docs/launcher/cli): Flags und Einstiege
-- [Benchmark](https://apps.remya.top/de/docs/launcher/benchmark): Start, Speicher und CPU für v0.3.0
+- [Benchmark](https://apps.remya.top/de/docs/launcher/benchmark): Start, Speicher und CPU
 
 ## 📜 Lizenz
 

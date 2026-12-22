@@ -49,14 +49,14 @@ yay -S remya-launcher-bin
 把發行用的 flake 加入 NixOS flake 輸入。
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.3.0/remya-launcher-0.3.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.4.0/remya-launcher-0.4.0-nix-x86_64.tar.gz";
 ```
 
-把 `inputs.remya-launcher.nixosModules.default` 加入系統的 `modules` 清單並重新建置。此模組會一併安裝 Launcher 與配套的 Remya Core `0.5.0`。
+把 `inputs.remya-launcher.nixosModules.default` 加入系統的 `modules` 清單並重新建置。此模組會一併安裝 Launcher 與配套的 Remya Core `0.6.0`。
 
 ### 1c. 從發行封存手動安裝（Arch Linux x86_64）
 
-請先安裝 [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) 或更新版本，以及下文列出的執行階段依賴。從 [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.3.0) 下載 Linux x86_64 發行封存和 `SHA256SUMS`。驗證封存後執行隨附的 `tool/install.py`。
+請先安裝 [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) 或更新版本，以及下文列出的執行階段依賴。從 [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.4.0) 下載 Linux x86_64 發行封存和 `SHA256SUMS`。驗證封存後執行隨附的 `tool/install.py`。
 
 ```bash
 # 執行階段依賴
@@ -66,8 +66,8 @@ sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解壓縮並安裝
-tar --zstd -xf remya_launcher-0.3.0-linux-x86_64.tar.zst
-cd remya_launcher-0.3.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.4.0-linux-x86_64.tar.zst
+cd remya_launcher-0.4.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -157,9 +157,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 
 ## ⚡ 效能
 
-**v0.3.0**：啟用快速啟動時，Launcher 在 106 ms 內開啟，並在閒置時駐留 136 MiB、占用單核 CPU 的 0.1%；依需求開啟則為 455 ms（10 次開啟的中位數，3 台顯示器，Intel Core Ultra 7 255H）。
-
-目的、方法與這次的結果： [效能測試](https://apps.remya.top/zh-TW/docs/launcher/benchmark).
+**v0.4.0**：啟用快速啟動時，Launcher 在 182 ms 內開啟，並在閒置時駐留 144 MiB、占用單核 CPU 的 0.1%；依需求開啟則為 527 ms（10 次開啟的中位數，3 台顯示器，Intel Core Ultra 7 255H）。
 
 ## ⌨️ 開發
 
@@ -168,7 +166,7 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 - [開發](https://apps.remya.top/zh-TW/docs/launcher/development): 技術棧、倉庫結構與檢查
 - [設定與內部機制](https://apps.remya.top/zh-TW/docs/launcher/internals): 服務、排序與依賴
 - [命令列](https://apps.remya.top/zh-TW/docs/launcher/cli): 參數與入口
-- [效能測試](https://apps.remya.top/zh-TW/docs/launcher/benchmark): v0.3.0 的啟動、記憶體與 CPU
+- [效能測試](https://apps.remya.top/zh-TW/docs/launcher/benchmark): 啟動、記憶體與 CPU
 
 ## 📜 授權條款
 
