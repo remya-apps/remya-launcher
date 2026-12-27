@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_client/settings_contract.dart';
 import 'package:remya_launcher/app.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_client.dart';
 import 'package:remya_launcher/features/clipboard/clipboard_launcher.dart';
@@ -11,6 +12,7 @@ import 'package:remya_launcher/features/emoji/emoji_recents.dart';
 import 'package:remya_launcher/features/emoji/emoji_results.dart';
 import 'package:remya_launcher/features/emoji/emoji_search.dart';
 import 'package:remya_launcher/features/emoji/emoji_settings.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import 'helpers/launcher_test_helpers.dart';
 
@@ -26,6 +28,20 @@ class _Recents extends EmojiRecents {
   @override
   Future<List<String>> record(String id) async =>
       ids = [id, ...ids.where((entry) => entry != id)];
+}
+
+class _SystemLanguage extends SettingsClient {
+  @override
+  Stream<SettingsChange> get changes => const Stream.empty();
+
+  @override
+  Future<Map<String, dynamic>> call(
+    String method, [
+    List<String> arguments = const [],
+  ]) async => {
+    'version': 1,
+    'interface': {'language': method == 'Set' ? arguments.last : 'system'},
+  };
 }
 
 Future<void> _render(
@@ -223,7 +239,13 @@ void main() {
   testWidgets('Uses Traditional Chinese on a zh-TW desktop', (tester) async {
     final dispatcher = tester.binding.platformDispatcher;
     dispatcher.localesTestValue = const [Locale('zh', 'TW')];
-    addTearDown(dispatcher.clearLocalesTestValue);
+    final language = RemyaLanguageController(client: _SystemLanguage());
+    addTearDown(() async {
+      dispatcher.clearLocalesTestValue();
+      await language.set('en');
+      language.dispose();
+    });
+    await language.start();
     await tester.pumpWidget(
       RemyaLauncherApp(
         clipboardPlatform: FakeClipboardPlatform(),

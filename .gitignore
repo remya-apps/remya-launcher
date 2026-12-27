@@ -12,3 +12,6 @@ __pycache__/
 
 # FVM Version Cache
 .fvm/
+
+# Generated from lib/l10n/*.arb
+/lib/l10n/generated/

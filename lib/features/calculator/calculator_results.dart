@@ -1,6 +1,8 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
 import '../launcher/launcher_filters.dart';
@@ -83,11 +85,11 @@ class CalculatorResults extends StatelessWidget {
       crossAxisAlignment: .stretch,
       spacing: 8,
       children: [
-        if (controller.awaitingRates) ...const [
-          LinearProgressIndicator(semanticsLabel: 'Updating rates'),
-          _EmptyHint('Updating rates…'),
+        if (controller.awaitingRates) ...[
+          LinearProgressIndicator(semanticsLabel: l10n.updatingRates),
+          _EmptyHint(l10n.updatingRates2),
         ] else if (controller.loadingPreview && candidate == null && !showError)
-          const LinearProgressIndicator(semanticsLabel: 'Evaluating query'),
+          LinearProgressIndicator(semanticsLabel: l10n.evaluatingQuery),
         if (showError)
           _ErrorPanel(
             diagnostics: controller.errorDiagnostics,
@@ -124,7 +126,7 @@ class CalculatorResults extends StatelessWidget {
           ),
           if (candidate.floatValues.isNotEmpty)
             _FormatTable(
-              title: 'ALL FORMATS',
+              title: l10n.allFormatsHeading,
               rows: [
                 for (final id in ['fp32', 'fp16', 'bf16'])
                   for (final value in candidate.floatValues.where(
@@ -217,8 +219,8 @@ class CalculatorResults extends StatelessWidget {
             catalog.isEmpty)
           _EmptyHint(
             controller.hasPendingError
-                ? 'Checking expression…'
-                : 'No calculator result.',
+                ? l10n.checkingExpression
+                : l10n.noCalculatorResult,
           ),
       ],
     );
@@ -289,7 +291,7 @@ class CalculatorInlineResult extends StatelessWidget {
               ),
               TextButton(
                 onPressed: onCopy,
-                child: const RemyaKeyHint(['↵'], label: 'Copy'),
+                child: RemyaKeyHint(const ['↵'], label: l10n.copy),
               ),
               if (MediaQuery.sizeOf(context).width >= 540)
                 RemyaKeyHint(const ['Tab'], label: controller.openLabel),
@@ -447,7 +449,9 @@ class _HeroSection extends StatelessWidget {
             _BitsPanel(
               groups: [
                 (
-                  '${candidate.value?.str('bitWidth') ?? ''} bits',
+                  l10n.bitLayout(
+                    layout: candidate.value?.str('bitWidth') ?? '',
+                  ),
                   binary.copyText
                       .replaceFirst('0b', '')
                       .replaceAll('_', '')
@@ -475,7 +479,7 @@ class _HeroSection extends StatelessWidget {
         if (candidate.kind == 'unit_conversion' &&
             controller.candidates.length > 1)
           Text(
-            'Read as ${candidate.assumptions.join(', ')}',
+            l10n.readAs(assumptions: candidate.assumptions.join(', ')),
             style: const TextStyle(fontSize: 12),
           ),
         if (date)
@@ -505,8 +509,8 @@ String _timeDate(CalculatorValue value) {
             .difference(DateTime.utc(source.year, source.month, source.day))
             .inDays;
   return [
-    '${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][target.weekday - 1]}, ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][target.month - 1]} ${target.day}',
-    if (rollover == 1) '(next day)' else if (rollover == -1) '(previous day)',
+    DateFormat.MMMEd(remyaIntlLocale).format(target),
+    if (rollover == 1) l10n.nextDay else if (rollover == -1) l10n.previousDay,
   ].join(' ');
 }
 
@@ -623,7 +627,7 @@ class _ProgrammerBar extends StatelessWidget {
             onPressed: () =>
                 controller.setProgrammerMode(width, signed: signed),
           ),
-        const RemyaKeyHint(['Ctrl', 'B'], label: 'Bit width'),
+        RemyaKeyHint(const ['Ctrl', 'B'], label: l10n.bitWidth),
       ],
     );
   }
@@ -684,20 +688,26 @@ class _FloatBitsStrip extends StatelessWidget {
       children: [
         Text(
           [
-            if (value.str('bitsHex') case final bits?) 'Stored as $bits',
+            if (value.str('bitsHex') case final bits?)
+              l10n.storedAs(bits: bits),
             if (value.str('absoluteError') case final error?)
-              'error $error${switch (value.str('relativeErrorPercent')) {
-                final percent? => ' ($percent%)',
-                null => '',
-              }}',
+              l10n.absoluteError(
+                error:
+                    '$error${switch (value.str('relativeErrorPercent')) {
+                      final percent? => ' ($percent%)',
+                      null => '',
+                    }}',
+              ),
           ].join(', '),
           style: const TextStyle(fontSize: 12),
         ),
         _BitsPanel(
           groups: [
-            if (value.str('signBit') case final bits?) ('sign', bits),
-            if (value.str('exponentBits') case final bits?) ('exponent', bits),
-            if (value.str('fractionBits') case final bits?) ('mantissa', bits),
+            if (value.str('signBit') case final bits?) (l10n.sign, bits),
+            if (value.str('exponentBits') case final bits?)
+              (l10n.exponent, bits),
+            if (value.str('fractionBits') case final bits?)
+              (l10n.mantissa, bits),
           ],
         ),
       ],
@@ -788,7 +798,7 @@ class _PinnedZones extends StatelessWidget {
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        if (pinned.isNotEmpty) const LauncherSectionHeader('PINNED ZONES'),
+        if (pinned.isNotEmpty) LauncherSectionHeader(l10n.pinnedZonesHeading),
         for (final format in pinned)
           LauncherResultRow(
             title: TextSpan(
@@ -820,12 +830,12 @@ class _ExpressionReferences extends StatelessWidget {
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        const LauncherSectionHeader('IN THIS EXPRESSION'),
+        LauncherSectionHeader(l10n.inThisExpressionHeading),
         if (hasRoot)
-          const LauncherResultRow(
-            title: TextSpan(text: 'sqrt(x)'),
-            subtitle: 'Square root',
-            leading: LauncherSymbolTile(.functions),
+          LauncherResultRow(
+            title: const TextSpan(text: 'sqrt(x)'),
+            subtitle: l10n.squareRoot,
+            leading: const LauncherSymbolTile(.functions),
           ),
         if (hasPi)
           const LauncherResultRow(
@@ -857,7 +867,7 @@ class _CompletionPreview extends StatelessWidget {
         crossAxisAlignment: .start,
         spacing: 6,
         children: [
-          const Text('Preview with the selected completion'),
+          Text(l10n.previewWithTheSelectedCompletion),
           Text(value.text, style: Theme.of(context).textTheme.headlineSmall),
         ],
       ),
@@ -876,7 +886,7 @@ class _FavouriteCurrencies extends StatelessWidget {
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        const LauncherSectionHeader('FAVOURITE CURRENCIES'),
+        LauncherSectionHeader(l10n.favouriteCurrenciesHeading),
         for (final row in rows.whereType<Map>())
           LauncherResultRow(
             title: TextSpan(text: row['display']?.toString()),
@@ -922,7 +932,7 @@ class _CurrencyProvenance extends StatelessWidget {
     final date = effective == null
         ? null
         : MaterialLocalizations.of(context).formatShortDate(effective);
-    final source = date == null ? 'ECB rate' : 'ECB rate from $date';
+    final source = date == null ? l10n.ecbRate : l10n.ecbRateFrom(date: date);
 
     return Row(
       spacing: 8,
@@ -941,9 +951,11 @@ class _CurrencyProvenance extends StatelessWidget {
                 ),
               Text(
                 refreshing
-                    ? '$source. Updating rates…'
+                    ? l10n.sourceUpdatingRates(source: source)
                     : refreshFailed
-                    ? "Couldn't update. Using ${date == null ? 'saved rates' : 'rates from $date'}"
+                    ? date == null
+                          ? l10n.usingSavedRates
+                          : l10n.usingRatesFrom(date: date)
                     : source,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: refreshFailed
@@ -956,7 +968,7 @@ class _CurrencyProvenance extends StatelessWidget {
         ),
         TextButton(
           onPressed: refreshing ? null : onRefresh,
-          child: const Text('Refresh'),
+          child: Text(l10n.refresh),
         ),
       ],
     );
@@ -990,7 +1002,7 @@ class _CandidateList extends StatelessWidget {
     mainAxisSize: .min,
     crossAxisAlignment: .stretch,
     children: [
-      const LauncherSectionHeader('OTHER READINGS'),
+      LauncherSectionHeader(l10n.otherReadingsHeading),
       for (final candidate in candidates)
         LauncherResultRow(
           title: _resultSpan(context, candidate.primaryDisplay()),
@@ -1037,9 +1049,9 @@ class _CompletionList extends StatelessWidget {
     mainAxisSize: .min,
     crossAxisAlignment: .stretch,
     children: [
-      const LauncherSectionHeader(
-        'COMPLETIONS',
-        trailing: RemyaKeyHint(['→'], label: 'Accept'),
+      LauncherSectionHeader(
+        l10n.completionsHeading,
+        trailing: RemyaKeyHint(const ['→'], label: l10n.accept),
       ),
       for (final (index, completion) in completions.indexed)
         LauncherResultRow(
@@ -1075,9 +1087,9 @@ class _CatalogList extends StatelessWidget {
     mainAxisSize: .min,
     crossAxisAlignment: .stretch,
     children: [
-      const LauncherSectionHeader(
-        'CATALOG',
-        trailing: RemyaKeyHint(['→'], label: 'Insert'),
+      LauncherSectionHeader(
+        l10n.catalogHeading,
+        trailing: RemyaKeyHint(const ['→'], label: l10n.insert),
       ),
       for (final (index, entry) in entries.indexed)
         LauncherResultRow(
@@ -1140,8 +1152,8 @@ class _HistoryView extends StatelessWidget {
         ? controller.examples
         : const <CalculatorExample>[];
     if (entries.isEmpty && variables.isEmpty && examples.isEmpty) {
-      return const LinearProgressIndicator(
-        semanticsLabel: 'Loading calculator history',
+      return LinearProgressIndicator(
+        semanticsLabel: l10n.loadingCalculatorHistory,
       );
     }
     return Column(
@@ -1149,17 +1161,17 @@ class _HistoryView extends StatelessWidget {
       crossAxisAlignment: .stretch,
       children: [
         if (variables.isNotEmpty) ...[
-          const LauncherSectionHeader('VARIABLES'),
+          LauncherSectionHeader(l10n.variablesHeading),
           for (final variable in variables)
             LauncherResultRow(
               title: TextSpan(
                 text: '${variable.name} = ${variable.expression}',
               ),
-              subtitle: 'Variable',
+              subtitle: l10n.variable,
               leading: const LauncherSymbolTile(.dataObject),
               trailing: IconButton(
                 icon: const LauncherIcon(.trash),
-                tooltip: 'Delete ${variable.name}',
+                tooltip: l10n.deleteNamed(name: variable.name),
                 onPressed: () => controller.deleteVariable(variable.name),
               ),
               onPressed: () => onEdit(variable.name),
@@ -1167,16 +1179,16 @@ class _HistoryView extends StatelessWidget {
         ],
         if (entries.isNotEmpty) ...[
           LauncherSectionHeader(
-            'HISTORY',
+            l10n.historyHeading,
             trailing: Row(
               mainAxisSize: .min,
               spacing: 8,
               children: [
-                const RemyaKeyHint(['↑', '↓'], label: 'Select'),
+                RemyaKeyHint(const ['↑', '↓'], label: l10n.select),
                 if (onClearHistory != null)
                   TextButton(
                     onPressed: onClearHistory,
-                    child: const Text('Clear'),
+                    child: Text(l10n.clear),
                   ),
               ],
             ),
@@ -1207,9 +1219,9 @@ class _HistoryView extends StatelessWidget {
         ],
         if (examples.isNotEmpty) ...[
           LauncherSectionHeader(
-            'EXAMPLES',
+            l10n.examplesHeading,
             trailing: entries.isEmpty
-                ? const RemyaKeyHint(['↑', '↓'], label: 'Select')
+                ? RemyaKeyHint(const ['↑', '↓'], label: l10n.select)
                 : null,
           ),
           for (final example in examples)
@@ -1223,7 +1235,7 @@ class _HistoryView extends StatelessWidget {
                   selected: example == controller.selectedExample,
                 ),
                 trailing: example == controller.selectedExample
-                    ? const RemyaKeyHint(['↵'], label: 'Use')
+                    ? RemyaKeyHint(const ['↵'], label: l10n.use)
                     : null,
                 selected: example == controller.selectedExample,
                 onPressed: () => onEdit(example.query),
@@ -1259,7 +1271,9 @@ class _HistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LauncherResultRow(
     title: _resultSpan(context, entry.retainedResult),
-    subtitle: entry.isPinned ? 'Pinned: ${entry.query}' : entry.query,
+    subtitle: entry.isPinned
+        ? l10n.pinnedQuery(query: entry.query)
+        : entry.query,
     leading: LauncherSymbolTile(
       entry.isPinned ? .star : .history,
       selected: selected,
@@ -1273,10 +1287,10 @@ class _HistoryRow extends StatelessWidget {
             children: [
               TextButton(
                 onPressed: onTogglePin,
-                child: Text(entry.isPinned ? 'Unpin' : 'Pin'),
+                child: Text(entry.isPinned ? l10n.unpin : l10n.pin),
               ),
-              TextButton(onPressed: onEdit, child: const Text('Edit  →')),
-              TextButton(onPressed: onCopy, child: const Text('Copy  ↵')),
+              TextButton(onPressed: onEdit, child: Text(l10n.edit)),
+              TextButton(onPressed: onCopy, child: Text(l10n.copy2)),
             ],
           )
         : null,
@@ -1301,7 +1315,7 @@ class _NoticeBanner extends StatelessWidget {
     final message = warnings.isNotEmpty
         ? warnings.map((w) => w.displayMessage).join('. ')
         : correctionEdit != null
-        ? 'Suggested fix: ${correctionEdit!.text}'
+        ? l10n.suggestedFix(fix: correctionEdit!.text)
         : '';
     if (message.isEmpty) return const SizedBox.shrink();
     return Row(
@@ -1313,9 +1327,9 @@ class _NoticeBanner extends StatelessWidget {
           InkWell(
             onTap: onApplyCorrection,
             borderRadius: .circular(8),
-            child: const Padding(
-              padding: .symmetric(horizontal: 6, vertical: 2),
-              child: RemyaKeyHint(['→'], label: 'Apply fix'),
+            child: Padding(
+              padding: const .symmetric(horizontal: 6, vertical: 2),
+              child: RemyaKeyHint(const ['→'], label: l10n.applyFix),
             ),
           ),
       ],
@@ -1367,20 +1381,20 @@ class _ErrorPanel extends StatelessWidget {
                   Expanded(
                     child: Text(
                       primary?.displayMessage ??
-                          'Unable to evaluate expression',
+                          l10n.unableToEvaluateExpression,
                       style: TextStyle(color: colors.error, fontWeight: .w600),
                     ),
                   ),
                   if (onRefreshRates != null)
                     TextButton(
                       onPressed: onRefreshRates,
-                      child: const Text('Refresh rates'),
+                      child: Text(l10n.refreshRates),
                     ),
                 ],
               ),
               if (primary?.code == 'dimension_mismatch')
                 Text(
-                  'Choose a unit with the same dimension, or change the operation.',
+                  l10n.chooseAUnitWithTheSameDimension,
                   style: theme.textTheme.bodySmall,
                 ),
               if (primary case CalculatorDiagnostic(
@@ -1388,28 +1402,28 @@ class _ErrorPanel extends StatelessWidget {
                 :final type?,
               ))
                 Text(
-                  'Try ${type.sample}, or choose another type.',
+                  l10n.tryExample(example: type.sample),
                   style: theme.textTheme.bodySmall,
                 ),
               if (onRefreshRates != null &&
                   (refreshingRates || rateRefreshFailed))
                 Text(
                   refreshingRates
-                      ? 'Updating rates…'
-                      : "Couldn't update exchange rates.",
+                      ? l10n.updatingRates2
+                      : l10n.couldntUpdateExchangeRates,
                 ),
             ],
           ),
         ),
         if (suggestions.isNotEmpty) ...[
-          const LauncherSectionHeader('TRY INSTEAD'),
+          LauncherSectionHeader(l10n.tryInsteadHeading),
           for (final (index, suggestion) in suggestions.indexed)
             LauncherResultRow(
               title: TextSpan(text: suggestion.label),
               subtitle: primary?.code == 'dimension_mismatch'
                   ? (suggestion.label.contains('×')
-                        ? 'Weight under standard gravity'
-                        : 'Same dimension')
+                        ? l10n.weightUnderStandardGravity
+                        : l10n.sameDimension)
                   : suggestion.detail,
               leading: LauncherSymbolTile(
                 suggestion.label.contains('×')
@@ -1418,7 +1432,7 @@ class _ErrorPanel extends StatelessWidget {
               ),
               selected: index == selectedIndex,
               trailing: index == selectedIndex
-                  ? const RemyaKeyHint(['↵'], label: 'Use')
+                  ? RemyaKeyHint(const ['↵'], label: l10n.use)
                   : null,
               onPressed: () => onSuggestionSelected(suggestion),
             ),
@@ -1442,7 +1456,7 @@ class _UnavailableBanner extends StatelessWidget {
         padding: const .symmetric(horizontal: 12, vertical: 12),
         child: Text(message, style: Theme.of(context).textTheme.bodySmall),
       ),
-      TextButton(onPressed: onRetry, child: const Text('Retry')),
+      TextButton(onPressed: onRetry, child: Text(l10n.retry)),
     ],
   );
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
 import 'apps_client.dart';
 
@@ -239,7 +240,7 @@ class AppsSearchController extends ChangeNotifier {
       if (_disposed || revision != _revision || request != _request) return;
       error = failure is AppsException
           ? failure.message
-          : 'Apps search failed.';
+          : l10n.appsSearchFailed;
       notifyListeners();
     } finally {
       if (request == _request) _requesting = false;
@@ -308,10 +309,10 @@ class AppsSearchController extends ChangeNotifier {
       (a) => !a.id.toLowerCase().replaceAll('_', '-').startsWith('new-window'),
     );
     return [
-      const AppMenuAction('open', 'Open', .openNew, ['↵']),
-      const AppMenuAction(
+      AppMenuAction('open', l10n.open, .openNew, const ['↵']),
+      AppMenuAction(
         'new',
-        'New window',
+        l10n.newWindow,
         .openNew,
         ['Ctrl', '↵'],
         key: LogicalKeyboardKey.enter,
@@ -329,9 +330,9 @@ class AppsSearchController extends ChangeNotifier {
           target: action.id,
           alt: true,
         ),
-      const AppMenuAction(
+      AppMenuAction(
         'workspace',
-        'Open on workspace…',
+        l10n.openOnWorkspace,
         .arrow,
         ['Ctrl', 'O'],
         key: LogicalKeyboardKey.keyO,
@@ -339,31 +340,31 @@ class AppsSearchController extends ChangeNotifier {
       ),
       AppMenuAction(
         'pin',
-        app.pinned ? 'Unpin from launcher' : 'Pin to launcher',
+        app.pinned ? l10n.unpinFromLauncher : l10n.pinToLauncher,
         .bookmark,
-        const ['Ctrl', 'D'],
+        ['Ctrl', 'D'],
         key: LogicalKeyboardKey.keyD,
         ctrl: true,
       ),
-      const AppMenuAction(
+      AppMenuAction(
         'copyCommand',
-        'Copy launch command',
+        l10n.copyLaunchCommand,
         .copy,
         ['Ctrl', 'C'],
         key: LogicalKeyboardKey.keyC,
         ctrl: true,
       ),
-      const AppMenuAction(
+      AppMenuAction(
         'edit',
-        'Edit desktop entry',
+        l10n.editDesktopEntry,
         .code,
         ['Ctrl', 'E'],
         key: LogicalKeyboardKey.keyE,
         ctrl: true,
       ),
-      const AppMenuAction(
+      AppMenuAction(
         'info',
-        'Package info',
+        l10n.packageInfo,
         .description,
         ['Ctrl', 'I'],
         key: LogicalKeyboardKey.keyI,
@@ -372,28 +373,28 @@ class AppsSearchController extends ChangeNotifier {
       if (app.windows.isNotEmpty)
         AppMenuAction(
           'quit',
-          'Quit · ${app.windows.length} ${app.windows.length == 1 ? 'window' : 'windows'}',
+          l10n.quitWindows(count: app.windows.length),
           .power,
-          const ['Ctrl', 'Q'],
+          ['Ctrl', 'Q'],
           key: LogicalKeyboardKey.keyQ,
           ctrl: true,
           danger: true,
         ),
       if (app.hidden)
-        const AppMenuAction(
+        AppMenuAction(
           'unhide',
-          'Show in launcher',
+          l10n.showInLauncher,
           .apps,
           ['Ctrl', 'H'],
           key: LogicalKeyboardKey.keyH,
           ctrl: true,
         )
       else
-        const AppMenuAction(
+        AppMenuAction(
           'hide',
-          'Hide from launcher',
+          l10n.hideFromLauncher,
           .visibilityOff,
-          ['⇧', 'Del'],
+          const ['⇧', 'Del'],
           key: LogicalKeyboardKey.delete,
           shift: true,
           danger: true,
@@ -472,9 +473,9 @@ class AppsSearchController extends ChangeNotifier {
           await onClose();
         case 'copyCommand':
           if (text != null) await onCopy(text);
-          status = 'Copied launch command.';
+          status = l10n.copiedLaunchCommand;
         case 'info':
-          await onInfo(text ?? 'No package information available.');
+          await onInfo(text ?? l10n.noPackageInformationAvailable);
         default:
           await _refresh();
       }
@@ -483,7 +484,7 @@ class AppsSearchController extends ChangeNotifier {
         _errorId = choice.id;
         actionError = failure is AppsException
             ? failure.message
-            : 'Could not complete the app action.';
+            : l10n.couldNotCompleteTheAppAction;
       }
     } finally {
       busy = false;

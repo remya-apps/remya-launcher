@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../clipboard/clipboard_policy.dart' show describeError;
 import 'files_client.dart';
 import 'files_preferences.dart';
@@ -14,21 +15,21 @@ part 'files_history_status.dart';
 
 const filesSettingsPageId = 'files';
 
-const _fileProviderLabels = {
+Map<String, String> get _fileProviderLabels => {
   'memy': 'Memy',
-  'xbel': 'System recent files (XBEL)',
+  'xbel': l10n.systemRecentFilesXbel,
 };
 
-const _directoryProviderLabels = {
+Map<String, String> get _directoryProviderLabels => {
   'zoxide': 'Zoxide',
   'memy': 'Memy',
-  'xbel': 'System recent files (XBEL)',
+  'xbel': l10n.systemRecentFilesXbel,
 };
 
-const _externalWriteModeLabels = {
-  'read_only': 'Read only',
-  'launcher': 'Launcher writes',
-  'delegate_editor': 'Delegate to editor',
+Map<String, String> get _externalWriteModeLabels => {
+  'read_only': l10n.readOnly2,
+  'launcher': l10n.launcherWrites,
+  'delegate_editor': l10n.delegateToEditor,
 };
 
 RemyaSettingsPage filesSettingsPage(
@@ -36,13 +37,13 @@ RemyaSettingsPage filesSettingsPage(
   FilesClient? files,
 }) => RemyaSettingsPage(
   id: filesSettingsPageId,
-  title: 'Files',
+  title: l10n.files,
   icon: Icons.folder_rounded,
   category: .system,
   children: [
     RemyaSettingsPage(
       id: FilesPreferences.searchId,
-      title: 'Search',
+      title: l10n.search,
       icon: Icons.search_rounded,
       builder: (_) => _FilesSectionPage(
         key: const ValueKey(FilesPreferences.searchId),
@@ -52,7 +53,7 @@ RemyaSettingsPage filesSettingsPage(
     ),
     RemyaSettingsPage(
       id: FilesPreferences.historyId,
-      title: 'History',
+      title: l10n.history,
       icon: Icons.history_rounded,
       builder: (_) => _FilesSectionPage(
         key: const ValueKey(FilesPreferences.historyId),
@@ -63,7 +64,7 @@ RemyaSettingsPage filesSettingsPage(
     ),
     RemyaSettingsPage(
       id: FilesPreferences.previewId,
-      title: 'Preview',
+      title: l10n.preview,
       icon: Icons.preview_rounded,
       builder: (_) => _FilesSectionPage(
         key: const ValueKey(FilesPreferences.previewId),
@@ -73,7 +74,7 @@ RemyaSettingsPage filesSettingsPage(
     ),
     RemyaSettingsPage(
       id: FilesPreferences.actionsId,
-      title: 'Actions',
+      title: l10n.actions,
       icon: Icons.open_in_new_rounded,
       builder: (_) => _FilesSectionPage(
         key: const ValueKey(FilesPreferences.actionsId),
@@ -277,7 +278,7 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
     id: key,
     label: SettingLabel(title, description: description),
     control: value == null
-        ? const Text('Unavailable')
+        ? Text(l10n.unavailable)
         : Semantics(
             label: title,
             child: Switch(
@@ -297,7 +298,7 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
     id: key,
     label: SettingLabel(title, description: description),
     control: value == null
-        ? const Text('Unavailable')
+        ? Text(l10n.unavailable)
         : SettingsDropdown<String>(
             label: title,
             selected: choices.containsKey(value) ? value : null,
@@ -312,7 +313,7 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
     id: spec.key,
     label: SettingLabel(spec.title, description: spec.description),
     control: value == null
-        ? const Text('Unavailable')
+        ? Text(l10n.unavailable)
         : _ValueButton(
             onPressed: _editable ? () => _editList(spec, value) : null,
             label: spec.summary(value),
@@ -323,7 +324,7 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
     id: spec.key,
     label: SettingLabel(spec.title, description: spec.description),
     control: value == null
-        ? const Text('Unavailable')
+        ? Text(l10n.unavailable)
         : SettingsButton(
             onPressed: _editable ? () => _editNumber(spec, value) : null,
             label: spec.format(value),
@@ -334,10 +335,10 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
     id: spec.key,
     label: SettingLabel(spec.title, description: spec.description),
     control: value == null
-        ? const Text('Unavailable')
+        ? Text(l10n.unavailable)
         : _ValueButton(
             onPressed: _editable ? () => _editText(spec, value) : null,
-            label: value.isEmpty ? 'Automatic' : value,
+            label: value.isEmpty ? l10n.automatic : value,
           ),
   );
 
@@ -381,22 +382,18 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
       context: context,
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.delete_sweep_rounded),
-        title: const Text('Clear Launcher history?'),
-        content: const Text(
-          'This removes recent files and folders recorded by Remy\'a Launcher. '
-          'System recent files (XBEL) and external providers like Memy and '
-          'Zoxide are not changed.',
-        ),
+        title: Text(l10n.clearLauncherHistory),
+        content: Text(l10n.thisRemovesRecentFilesAndFoldersRecorded),
         actions: [
           TextButton(
             autofocus: true,
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: destructiveFilledButtonStyle(context),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear history'),
+            child: Text(l10n.clearHistory),
           ),
         ],
       ),
@@ -409,9 +406,9 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
     try {
       await _filesClient.request('history.clear', const {'scope': 'launcher'});
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Launcher files history cleared')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.launcherFilesHistoryCleared)));
       unawaited(_loadHistoryStatus());
     } on Object catch (error) {
       if (mounted) {
@@ -440,26 +437,21 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
       crossAxisAlignment: .stretch,
       children: [
         if (widget.sectionId == FilesPreferences.historyId)
-          const Text(
-            'Files history stays on this computer and lets frequently used '
-            'files and folders rank first, including folders outside the '
-            'search roots. File history and directory history use independent '
-            'providers. External providers are only read unless you change the '
-            'write mode.',
-          ),
+          Text(l10n.filesHistoryStaysOnThisComputerAnd),
         if (_loading) const RemyaLoadingBar(),
         if (_readError case final error?)
           SettingsErrorCard(
             message: value == null
-                ? 'Remy\'a Core cannot provide Files preferences.\n$error'
-                : 'Remy\'a Core cannot provide Files preferences.\n$error\n'
-                      'Showing the last values read.',
+                ? l10n.remyaCoreCannotProvideFilesPreferences(error: error)
+                : l10n.remyaCoreCannotProvideFilesPreferencesShowing(
+                    error: error,
+                  ),
             onRetry: _busy ? null : _reload,
           ),
         if (_writeError case final error?)
           SettingsErrorCard(
-            message: 'Could not save Files preferences.\n$error',
-            actionLabel: 'Reload',
+            message: l10n.couldNotSaveFilesPreferences(error: error),
+            actionLabel: l10n.reload,
             onRetry: _busy ? null : _reload,
           ),
         ...switch (widget.sectionId) {
@@ -474,31 +466,31 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
 
   List<Widget> _buildSearch(Map<String, dynamic>? value) => [
     SettingsGroup(
-      title: 'Locations',
+      title: l10n.locations,
       children: [
         _listRow(_ListField.roots, _stringList(value, 'roots')),
         _listRow(_ListField.exclusions, _stringList(value, 'exclusions')),
       ],
     ),
     SettingsGroup(
-      title: 'Matching and limits',
+      title: l10n.matchingAndLimits,
       children: [
         _toggle(
           'respect_ignore',
-          'Respect ignore files',
-          'Skip paths matched by .gitignore and .ignore files.',
+          l10n.respectIgnoreFiles,
+          l10n.skipPathsMatchedByGitignoreAndIgnore,
           value?['respect_ignore'] as bool?,
         ),
         _toggle(
           'show_hidden',
-          'Show hidden files',
-          'Include dotfiles and hidden directories in search results.',
+          l10n.showHiddenFiles,
+          l10n.includeDotfilesAndHiddenDirectoriesInSearch,
           value?['show_hidden'] as bool?,
         ),
         _toggle(
           'contents_enabled',
-          'Search file contents',
-          'Search inside text files in addition to file and folder names.',
+          l10n.searchFileContents,
+          l10n.searchInsideTextFilesInAdditionTo,
           value?['contents_enabled'] as bool?,
         ),
         _numberRow(
@@ -512,77 +504,73 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
 
   List<Widget> _buildHistory(Map<String, dynamic>? value) => [
     SettingsGroup(
-      title: 'Privacy and sources',
+      title: l10n.privacyAndSources,
       children: [
         _toggle(
           'enabled',
-          'Files history',
-          'Use recent files and folders when ranking and browsing in '
-              'Launcher.',
+          l10n.filesHistory,
+          l10n.useRecentFilesAndFoldersWhenRanking,
           value?['enabled'] as bool?,
         ),
         _toggle(
           'record_local',
-          'Record local launches',
-          'Save files and folders opened from Launcher in local history.',
+          l10n.recordLocalLaunches,
+          l10n.saveFilesAndFoldersOpenedFromLauncher,
           value?['record_local'] as bool?,
         ),
         _toggle(
           'read_system_xbel',
-          'Read system recent files (XBEL)',
-          'Opt-in: read the desktop recently-used.xbel store populated by '
-              'other apps.',
+          l10n.readSystemRecentFilesXbel,
+          l10n.optInReadTheDesktopRecentlyUsed,
           value?['read_system_xbel'] as bool?,
         ),
         _toggle(
           'external_enabled',
-          'Enable external providers',
-          'Allow Launcher to query the selected external file and directory '
-              'providers.',
+          l10n.enableExternalProviders,
+          l10n.allowLauncherToQueryTheSelectedExternal,
           value?['external_enabled'] as bool?,
         ),
       ],
     ),
     SettingsGroup(
-      title: 'Providers',
+      title: l10n.providers,
       children: [
         _dropdown(
           'file_provider',
-          'File history provider',
-          'Independent provider used for recent files.',
+          l10n.fileHistoryProvider,
+          l10n.independentProviderUsedForRecentFiles,
           value?['file_provider'] as String?,
           _fileProviderLabels,
         ),
         _dropdown(
           'directory_provider',
-          'Directory history provider',
-          'Independent provider used for recent folders.',
+          l10n.directoryHistoryProvider,
+          l10n.independentProviderUsedForRecentFolders,
           value?['directory_provider'] as String?,
           _directoryProviderLabels,
         ),
         _dropdown(
           'external_write_mode',
-          'External provider write mode',
-          'Controls whether external stores stay read-only, receive writes '
-              'from Launcher, or delegate to the launched editor.',
+          l10n.externalProviderWriteMode,
+          l10n.controlsWhetherExternalStoresStayReadOnly,
           value?['external_write_mode'] as String?,
           _externalWriteModeLabels,
         ),
       ],
     ),
     SettingsSection(
-      title: 'Provider status',
+      title: l10n.providerStatus,
       trailing: TextButton.icon(
         onPressed: _statusBusy || value == null
             ? null
             : () => _loadHistoryStatus(refresh: true),
         icon: const Icon(Icons.refresh_rounded),
-        label: Text(_statusBusy ? 'Refreshing…' : 'Refresh'),
+        label: Text(_statusBusy ? l10n.refreshing : l10n.refresh),
       ),
       children: [
         if (_statusError case final error?)
           SettingsErrorCard(
-            message: 'Could not check Files history status.\n$error',
+            message: l10n.couldNotCheckFilesHistoryStatus(error: error),
             onRetry: _statusBusy || value == null
                 ? null
                 : () => _loadHistoryStatus(),
@@ -592,13 +580,13 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
           child: settingsRows([
             _HistoryStatusRow(
               id: 'file-history-status',
-              title: 'File history status',
+              title: l10n.fileHistoryStatus,
               status: _historyStatus?.file,
               busy: _statusBusy,
             ),
             _HistoryStatusRow(
               id: 'directory-history-status',
-              title: 'Directory history status',
+              title: l10n.directoryHistoryStatus,
               status: _historyStatus?.directory,
               busy: _statusBusy,
             ),
@@ -607,7 +595,7 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
       ],
     ),
     SettingsGroup(
-      title: 'Retention',
+      title: l10n.retention,
       children: [
         _numberRow(
           _NumberField.retentionDays,
@@ -620,27 +608,25 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
       ],
     ),
     SettingsSection(
-      title: 'Local history',
+      title: l10n.localHistory,
       children: [
         if (_clearError case final error?)
           SettingsErrorCard(
-            message: 'Could not clear Launcher files history.\n$error',
+            message: l10n.couldNotClearLauncherFilesHistory(error: error),
             actionLabel: null,
           ),
         SettingsSurface(
           padding: .zero,
           child: SettingRow(
             id: 'clear-launcher-history',
-            label: const SettingLabel(
-              'Clear Launcher history',
-              description:
-                  'Remove Launcher’s saved recent files and folders. System '
-                  'recent files and external providers are not changed.',
+            label: SettingLabel(
+              l10n.clearLauncherHistory2,
+              description: l10n.removeLaunchersSavedRecentFilesAndFolders,
             ),
             control: SettingsButton(
               variant: .destructive,
               onPressed: _clearBusy ? null : _clearHistory,
-              label: 'Clear history',
+              label: l10n.clearHistory,
             ),
           ),
         ),
@@ -650,12 +636,12 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
 
   List<Widget> _buildPreview(Map<String, dynamic>? value) => [
     SettingsGroup(
-      title: 'Preview pane',
+      title: l10n.previewPane,
       children: [
         _toggle(
           'show_preview',
-          'Show file preview',
-          'Display a preview pane for the selected file or folder in Launcher.',
+          l10n.showFilePreview,
+          l10n.displayAPreviewPaneForTheSelected,
           value?['show_preview'] as bool?,
         ),
         _numberRow(_NumberField.textMaxBytes, value?['text_max_bytes'] as int?),
@@ -669,7 +655,7 @@ class _FilesSectionPageState extends State<_FilesSectionPage> {
 
   List<Widget> _buildActions(Map<String, dynamic>? value) => [
     SettingsGroup(
-      title: 'Open with',
+      title: l10n.openWith2,
       children: [
         _textRow(_TextField.editor, value?['editor'] as String?),
         _textRow(_TextField.terminal, value?['terminal'] as String?),

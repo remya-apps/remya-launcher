@@ -27,65 +27,59 @@ String _formatBytesLabel(int bytes) {
 }
 
 enum _ListField {
-  roots(
-    'roots',
-    'Search roots',
-    'Folders searched by Launcher, one absolute path (/...) or ~/... path '
-        'per line.',
-    'Folders (one per line)',
-    'Enter one absolute path (/...) or ~/... path per line.',
-    minItems: 1,
-    maxItems: FilesPreferences.maxRoots,
-  ),
+  roots('roots', minItems: 1, maxItems: FilesPreferences.maxRoots),
   exclusions(
     'exclusions',
-    'Excluded paths',
-    'Literal local paths skipped during search, one absolute path (/...) or '
-        '~/... path per line (no glob or relative syntax).',
-    'Excluded paths (one per line)',
-    'Enter one literal absolute path (/...) or ~/... path per line (for '
-        'example, ~/Projects/build). Leave empty for none.',
     minItems: 0,
     maxItems: FilesPreferences.maxExclusions,
   );
 
-  const _ListField(
-    this.key,
-    this.title,
-    this.description,
-    this.inputLabel,
-    this.helperText, {
-    required this.minItems,
-    required this.maxItems,
-  });
+  const _ListField(this.key, {required this.minItems, required this.maxItems});
 
   final String key;
-  final String title;
-  final String description;
-  final String inputLabel;
-  final String helperText;
   final int minItems;
   final int maxItems;
 
+  String get title => switch (this) {
+    .roots => l10n.searchRoots,
+    .exclusions => l10n.excludedPaths,
+  };
+
+  String get description => switch (this) {
+    .roots => l10n.foldersSearchedByLauncherOneAbsolutePath,
+    .exclusions => l10n.literalLocalPathsSkippedDuringSearchOne,
+  };
+
+  String get inputLabel => switch (this) {
+    .roots => l10n.foldersOnePerLine,
+    .exclusions => l10n.excludedPathsOnePerLine,
+  };
+
+  String get helperText => switch (this) {
+    .roots => l10n.enterOneAbsolutePathOrPathPer,
+    .exclusions => l10n.enterOneLiteralAbsolutePathOrPath,
+  };
+
   String summary(List<String> items) => switch (this) {
-    roots => items.length == 1 ? items.single : '${items.length} folders',
+    roots =>
+      items.length == 1 ? items.single : l10n.folderCount(count: items.length),
     exclusions =>
       items.isEmpty
-          ? 'None'
+          ? l10n.none
           : items.length == 1
           ? items.single
-          : '${items.length} paths',
+          : l10n.pathCount(count: items.length),
   };
 
   String? validateItems(List<String> items) {
     if (items.length < minItems) {
-      return 'Enter at least one root path.';
+      return l10n.enterAtLeastOneRootPath;
     }
     if (items.length > maxItems) {
-      return 'Enter at most $maxItems entries.';
+      return l10n.enterAtMost(count: maxItems);
     }
     if (items.toSet().length != items.length) {
-      return 'Remove duplicate entries.';
+      return l10n.removeDuplicateEntries;
     }
     for (final item in items) {
       final ok = switch (this) {
@@ -94,13 +88,10 @@ enum _ListField {
       };
       if (!ok) {
         return switch (this) {
-          roots =>
-            'Each root must be an absolute path (/...) or ~/... path '
-                'without control characters.',
-          exclusions =>
-            'Each excluded path must be a literal absolute path (/...) or '
-                '~/... path of 1 to ${FilesPreferences.maxExclusionLength} '
-                'characters without control characters.',
+          roots => l10n.eachRootMustBeAnAbsolutePath,
+          exclusions => l10n.excludedPathRule(
+            count: FilesPreferences.maxExclusionLength,
+          ),
         };
       }
     }
@@ -111,138 +102,119 @@ enum _ListField {
 enum _NumberField {
   contentsMaxBytes(
     'contents_max_bytes',
-    'Content search size limit',
-    'Skip searching file contents for files larger than this byte limit.',
-    'Size in bytes',
     FilesPreferences.minBytesLimit,
     FilesPreferences.maxContentsBytes,
-    isBytes: true,
   ),
   resultLimit(
     'result_limit',
-    'Result limit',
-    'Maximum number of file results returned per search query.',
-    'Maximum results',
     FilesPreferences.minResultLimit,
     FilesPreferences.maxResultLimit,
-    unit: 'results',
   ),
-  retentionDays(
-    'retention_days',
-    'Retention period',
-    'How many days local file and folder history entries are kept.',
-    'Days',
-    1,
-    FilesPreferences.maxRetentionDays,
-    unit: 'days',
-  ),
+  retentionDays('retention_days', 1, FilesPreferences.maxRetentionDays),
   maxRecordsPerKind(
     'max_records_per_kind',
-    'Maximum records per kind',
-    'Maximum number of file entries and directory entries stored separately.',
-    'Maximum records',
     1,
     FilesPreferences.maxHistoryRecords,
-    unit: 'records',
   ),
   textMaxBytes(
     'text_max_bytes',
-    'Text preview size limit',
-    'Maximum file size in bytes loaded into the text preview pane.',
-    'Size in bytes',
     FilesPreferences.minBytesLimit,
     FilesPreferences.maxTextPreviewBytes,
-    isBytes: true,
   ),
   imageMaxBytes(
     'image_max_bytes',
-    'Image preview size limit',
-    'Maximum file size in bytes decoded for the image preview pane.',
-    'Size in bytes',
     FilesPreferences.minBytesLimit,
     FilesPreferences.maxImagePreviewBytes,
-    isBytes: true,
   );
 
-  const _NumberField(
-    this.key,
-    this.title,
-    this.description,
-    this.inputLabel,
-    this.min,
-    this.max, {
-    this.unit = '',
-    this.isBytes = false,
-  });
+  const _NumberField(this.key, this.min, this.max);
 
   final String key;
-  final String title;
-  final String description;
-  final String inputLabel;
   final int min;
   final int max;
-  final String unit;
-  final bool isBytes;
 
-  String format(int value) =>
-      isBytes ? _formatBytesLabel(value) : '$value $unit';
+  String get title => switch (this) {
+    .contentsMaxBytes => l10n.contentSearchSizeLimit,
+    .resultLimit => l10n.resultLimit,
+    .retentionDays => l10n.retentionPeriod,
+    .maxRecordsPerKind => l10n.maximumRecordsPerKind,
+    .textMaxBytes => l10n.textPreviewSizeLimit,
+    .imageMaxBytes => l10n.imagePreviewSizeLimit,
+  };
 
-  String helperText(int current) => isBytes
-      ? 'Enter $min to $max bytes (current: ${_formatBytesLabel(current)}).'
-      : 'Enter $min to $max $unit.';
+  String get description => switch (this) {
+    .contentsMaxBytes => l10n.skipSearchingFileContentsForFilesLarger,
+    .resultLimit => l10n.maximumNumberOfFileResultsReturnedPer,
+    .retentionDays => l10n.howManyDaysLocalFileAndFolder,
+    .maxRecordsPerKind => l10n.maximumNumberOfFileEntriesAndDirectory,
+    .textMaxBytes => l10n.maximumFileSizeInBytesLoadedInto,
+    .imageMaxBytes => l10n.maximumFileSizeInBytesDecodedFor,
+  };
+
+  String get inputLabel => switch (this) {
+    .contentsMaxBytes => l10n.sizeInBytes,
+    .resultLimit => l10n.maximumResults,
+    .retentionDays => l10n.days2,
+    .maxRecordsPerKind => l10n.maximumRecords,
+    .textMaxBytes => l10n.sizeInBytes,
+    .imageMaxBytes => l10n.sizeInBytes,
+  };
+
+  String format(int value) => switch (this) {
+    .resultLimit => l10n.resultCount(count: value),
+    .retentionDays => l10n.days(count: value),
+    .maxRecordsPerKind => l10n.recordCount(count: value),
+    _ => _formatBytesLabel(value),
+  };
+
+  String helperText(int current) => switch (this) {
+    .resultLimit => l10n.enterResults(min: min, max: max),
+    .retentionDays => l10n.enterDaysRange(min: min, max: max),
+    .maxRecordsPerKind => l10n.enterRecords(min: min, max: max),
+    _ => l10n.enterBytes(
+      min: min,
+      max: max,
+      current: _formatBytesLabel(current),
+    ),
+  };
 }
 
 enum _TextField {
-  editor(
-    'editor',
-    'Editor',
-    'Executable name or absolute pathname (no arguments or shell command). '
-        'Leave empty to use VISUAL/EDITOR, then the default text app.',
-    'Editor executable or path',
-    'Enter an executable name (for example, nvim) or an absolute pathname '
-        '(for example, /usr/bin/hx). Leave empty to use VISUAL/EDITOR, then '
-        'the default text app.',
-    'Enter an executable name (without spaces) or an absolute path (/...) '
-        'without shell operators or control characters.',
-  ),
-  terminal(
-    'terminal',
-    'Terminal',
-    'Executable name or absolute pathname (no arguments or shell command). '
-        'Leave empty for automatic selection.',
-    'Terminal executable or path',
-    'Enter an executable name (for example, kitty) or an absolute pathname '
-        '(for example, /usr/bin/foot). Leave empty for automatic.',
-    'Enter an executable name (without spaces) or an absolute path (/...) '
-        'without shell operators or control characters.',
-  ),
-  fileManager(
-    'file_manager',
-    'File manager',
-    'Executable name or absolute pathname (no arguments or shell command). '
-        'Leave empty for automatic selection.',
-    'File manager executable or path',
-    'Enter an executable name (for example, nautilus) or an absolute pathname '
-        '(for example, /usr/bin/dolphin). Leave empty for automatic.',
-    'Enter an executable name (without spaces) or an absolute path (/...) '
-        'without shell operators or control characters.',
-  );
+  editor('editor'),
+  terminal('terminal'),
+  fileManager('file_manager');
 
-  const _TextField(
-    this.key,
-    this.title,
-    this.description,
-    this.inputLabel,
-    this.helperText,
-    this.invalidMessage,
-  );
+  const _TextField(this.key);
 
   final String key;
-  final String title;
-  final String description;
-  final String inputLabel;
-  final String helperText;
-  final String invalidMessage;
+
+  String get title => switch (this) {
+    .editor => l10n.editor,
+    .terminal => l10n.terminal,
+    .fileManager => l10n.fileManager,
+  };
+
+  String get description => switch (this) {
+    .editor => l10n.executableNameOrAbsolutePathnameNoArguments,
+    .terminal =>
+      l10n.executableNameOrAbsolutePathnameNoArgumentsOrShellCommandLeaveEmpty,
+    .fileManager =>
+      l10n.executableNameOrAbsolutePathnameNoArgumentsOrShellCommandLeaveEmpty,
+  };
+
+  String get inputLabel => switch (this) {
+    .editor => l10n.editorExecutableOrPath,
+    .terminal => l10n.terminalExecutableOrPath,
+    .fileManager => l10n.fileManagerExecutableOrPath,
+  };
+
+  String get helperText => switch (this) {
+    .editor => l10n.enterAnExecutableNameForExampleNvim,
+    .terminal => l10n.enterAnExecutableNameForExampleKitty,
+    .fileManager => l10n.enterAnExecutableNameForExampleNautilus,
+  };
+
+  String get invalidMessage => l10n.enterAnExecutableNameWithoutSpacesOr;
 }
 
 /// A tonal picker trigger that keeps long values from filling the row.
@@ -311,9 +283,9 @@ class _LineListDialogState extends State<_LineListDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(l10n.cancel),
       ),
-      FilledButton(onPressed: _submit, child: const Text('Save')),
+      FilledButton(onPressed: _submit, child: Text(l10n.save)),
     ],
   );
 }
@@ -357,7 +329,7 @@ class _NumberDialogState extends State<_NumberDialog> {
           validator: (text) {
             final value = int.tryParse(text?.trim() ?? '');
             return value == null || value < spec.min || value > spec.max
-                ? 'Enter a whole number from ${spec.min} to ${spec.max}.'
+                ? l10n.enterAWholeNumber(min: spec.min, max: spec.max)
                 : null;
           },
         ),
@@ -365,9 +337,9 @@ class _NumberDialogState extends State<_NumberDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Save')),
+        FilledButton(onPressed: _submit, child: Text(l10n.save)),
       ],
     );
   }
@@ -423,9 +395,9 @@ class _TextDialogState extends State<_TextDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Save')),
+        FilledButton(onPressed: _submit, child: Text(l10n.save)),
       ],
     );
   }

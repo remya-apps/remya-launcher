@@ -9,7 +9,6 @@ import 'features/clipboard/clipboard_client.dart';
 import 'features/clipboard/clipboard_launcher.dart';
 import 'features/clipboard/clipboard_platform.dart';
 import 'features/clipboard/clipboard_settings.dart';
-import 'features/emoji/emoji_results.dart';
 import 'features/emoji/emoji_settings.dart';
 import 'features/files/files_client.dart';
 import 'features/files/files_preferences.dart';
@@ -17,6 +16,7 @@ import 'features/launcher/launcher_controls.dart';
 import 'features/launcher/resident_launcher.dart';
 import 'features/preview/launcher_examples.dart';
 import 'features/web/web_client.dart';
+import 'l10n/l10n.dart';
 
 class RemyaLauncherApp extends StatelessWidget {
   const RemyaLauncherApp({
@@ -63,33 +63,12 @@ class RemyaLauncherApp extends StatelessWidget {
       final shared = theme?.theme ?? const RemyaTheme();
       return MaterialApp(
         title: settingsPage == null
-            ? 'Remy\'a Launcher'
-            : 'Remy\'a Launcher Settings',
+            ? l10n.remyaLauncher
+            : l10n.remyaLauncherSettings,
         debugShowCheckedModeBanner: false,
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        supportedLocales: const [
-          Locale('en'),
-          Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
-          Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-          Locale('ja'),
-          Locale('ru'),
-          Locale('de'),
-          Locale('es'),
-        ],
-        localeListResolutionCallback: (locales, supported) =>
-            basicLocaleListResolution(
-              locales?.map((locale) {
-                if (locale.languageCode != 'zh' || locale.scriptCode != null) {
-                  return locale;
-                }
-                return Locale.fromSubtags(
-                  languageCode: 'zh',
-                  scriptCode: emojiLocaleTag(locale).split('-').last,
-                  countryCode: locale.countryCode,
-                );
-              }).toList(),
-              supported,
-            ),
+        locale: remyaLocale,
+        supportedLocales: remyaSupportedLocales,
+        localizationsDelegates: remyaLocalizationsDelegates,
         // The settings window uses the shared theme unchanged, like Remya Settings.
         theme: settingsPage == null
             ? _launcherTheme(shared.theme(.light), shared.seedColor)

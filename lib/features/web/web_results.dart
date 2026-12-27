@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_results.dart';
 import 'web_client.dart';
 
@@ -177,12 +178,10 @@ class _WebResultsState extends State<WebResults> {
   Widget build(BuildContext context) {
     final layout = widget.layout;
     if (widget.error case final error? when !layout.compact) {
-      return _message(error, 'Retry', widget.onRetry);
+      return _message(error, l10n.retry, widget.onRetry);
     }
     if (!layout.compact && widget.loading && layout.result == null) {
-      return const LinearProgressIndicator(
-        semanticsLabel: 'Loading Web results',
-      );
+      return LinearProgressIndicator(semanticsLabel: l10n.loadingWebResults);
     }
     final blocks = <_Block>[];
     void header(String label, {int height = 26, Widget? trailing}) {
@@ -230,8 +229,8 @@ class _WebResultsState extends State<WebResults> {
         56,
         const [],
         () => _message(
-          'Browser history is off.',
-          'Web settings',
+          l10n.browserHistoryIsOff,
+          l10n.webSettings,
           widget.onSettings,
         ),
       ));
@@ -244,7 +243,7 @@ class _WebResultsState extends State<WebResults> {
     final frequent = layout.frequent;
     if (frequent.isNotEmpty) {
       header(
-        'FREQUENT SITES',
+        l10n.frequentSitesHeading,
         height: 32,
         trailing: Row(
           spacing: 4,
@@ -284,9 +283,9 @@ class _WebResultsState extends State<WebResults> {
     }
     if (layout.recent.isNotEmpty) {
       header(
-        'RECENT',
+        l10n.recentHeading,
         height: 32,
-        trailing: const RemyaKeyHint(['⇧', 'Del'], label: 'Hide'),
+        trailing: RemyaKeyHint(const ['⇧', 'Del'], label: l10n.hideLabel),
       );
       for (final choice in layout.recent) {
         row(choice);
@@ -296,8 +295,8 @@ class _WebResultsState extends State<WebResults> {
     if (layout.primaryEngine case final primary?) {
       final engine = layout.engine!;
       header(
-        'SEARCH ${engine.label.toUpperCase()}',
-        trailing: _Meta('keyword ${engine.keyword}'),
+        l10n.searchEngineHeading(engine: engine.label.toUpperCase()),
+        trailing: _Meta(l10n.keywordMeta(keyword: engine.keyword)),
       );
       row(primary);
     }
@@ -311,12 +310,12 @@ class _WebResultsState extends State<WebResults> {
       final engineHost = layout.engine?.hostname ?? '';
       header(
         engineHost.isNotEmpty
-            ? 'PAGES ON $engineHost'
+            ? l10n.pagesOnHost(host: engineHost)
             : onSite
-            ? 'ON $host'
-            : 'BOOKMARKS & HISTORY',
+            ? l10n.onHost(host: host)
+            : l10n.bookmarksHistoryHeading,
         trailing: layout.engine == null && onSite
-            ? const RemyaKeyHint(['Tab'], label: 'Search this site')
+            ? RemyaKeyHint(const ['Tab'], label: l10n.searchThisSite)
             : null,
       );
       for (final choice in pages) {
@@ -327,7 +326,7 @@ class _WebResultsState extends State<WebResults> {
     if (other.isNotEmpty) {
       final shortcuts = other.length.clamp(1, 6);
       header(
-        layout.engine == null ? 'SEARCH' : 'OTHER ENGINES',
+        layout.engine == null ? l10n.searchHeading : l10n.otherEnginesHeading,
         height: 32,
         trailing: layout.engine == null
             ? const RemyaKeyHint(['Ctrl', '↵'])
@@ -344,18 +343,18 @@ class _WebResultsState extends State<WebResults> {
     }
     if (blocks.isEmpty) {
       return layout.result?.stale == true
-          ? const LinearProgressIndicator(
-              semanticsLabel: 'Indexing browser profiles',
+          ? LinearProgressIndicator(
+              semanticsLabel: l10n.indexingBrowserProfiles,
             )
           : layout.engine != null
           ? _message(
-              'Type a query to search ${layout.engine!.label}.',
+              l10n.typeAQueryToSearch(engine: layout.engine!.label),
               '',
               null,
             )
           : _message(
-              'No recent pages or bookmarks.',
-              'Web settings',
+              l10n.noRecentPagesOrBookmarks,
+              l10n.webSettings,
               widget.onSettings,
             );
     }
@@ -484,27 +483,28 @@ class WebResultRow extends StatelessWidget {
     final subtitle = switch (choice._kind) {
       .bookmark => [
         url,
-        'Bookmarks',
+        l10n.bookmarks,
         if (item!.folderPath.isNotEmpty) item.folderPath.join(' › '),
       ].join(' · '),
       .direct => [
         Uri.tryParse(choice.url)?.scheme == 'http' ? 'http://' : 'https://',
         if (item != null && item.visitedCount > 0)
-          'visited ${item.visitedCount} ${item.visitedCount == 1 ? 'time' : 'times'}',
+          l10n.visitedTimes(count: item.visitedCount),
         ?visited,
       ].join(' · '),
       .search when primaryEngine => url,
-      .search when defaultEngine => 'Default engine',
+      .search when defaultEngine => l10n.defaultEngine,
       .search when keyword != null =>
         scopedEngine
-            ? 'Keyword $keyword'
-            : 'Keyword $keyword · or type “$keyword $query”',
+            ? l10n.keywordNamed(keyword: keyword)
+            : l10n.keywordOrType(keyword: keyword, example: '$keyword $query'),
       _ => url,
     };
     final meta = switch (choice._kind) {
       .recent => visited,
-      .history when (item?.visitedCount ?? 0) > 1 =>
-        '${item!.visitedCount} visits',
+      .history when (item?.visitedCount ?? 0) > 1 => l10n.visitCount(
+        count: item!.visitedCount,
+      ),
       .history => visited,
       .search when !defaultEngine && !primaryEngine => keyword,
       _ => null,
@@ -531,7 +531,7 @@ class WebResultRow extends StatelessWidget {
                 spacing: 6,
                 children: [
                   if (indexLabel case final label?) RemyaKeycap(label),
-                  _Meta(choice.isSearch ? 'Search' : 'Open'),
+                  _Meta(choice.isSearch ? l10n.search : l10n.open),
                   const RemyaKeycap('↵'),
                 ],
               )
@@ -667,12 +667,12 @@ String? _timeAgo(int? millis) {
   final time = DateTime.fromMillisecondsSinceEpoch(millis);
   final elapsed = DateTime.now().difference(time);
   return switch (elapsed.inMinutes) {
-    < 1 => 'Just now',
-    < 60 => '${elapsed.inMinutes} min ago',
-    < 1440 => '${elapsed.inHours} h ago',
-    < 2880 => 'Yesterday',
-    < 10080 => '${elapsed.inDays} days ago',
-    < 20160 => 'Last week',
+    < 1 => l10n.justNow,
+    < 60 => l10n.minutesAgo(count: elapsed.inMinutes),
+    < 1440 => l10n.hoursAgo(count: elapsed.inHours),
+    < 2880 => l10n.yesterday,
+    < 10080 => l10n.daysAgo(count: elapsed.inDays),
+    < 20160 => l10n.lastWeek,
     _ =>
       '${time.year}-${time.month.toString().padLeft(2, '0')}-${time.day.toString().padLeft(2, '0')}',
   };

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/l10n.dart';
 import 'files_client.dart';
 import 'files_models.dart';
 import 'files_preferences.dart';
@@ -61,12 +62,17 @@ class FilesController extends ChangeNotifier {
         return [
           if (_group(entries, 'pinned', limit: 6) case final pinned
               when pinned.isNotEmpty)
-            FileGroup('PINNED FILES', pinned),
+            FileGroup(l10n.pinnedFilesHeading, pinned),
         ];
       }
       return entries.isEmpty
           ? const []
-          : [FileGroup('FILES', entries.map(FileChoice.entry).toList())];
+          : [
+              FileGroup(
+                l10n.filesHeading,
+                entries.map(FileChoice.entry).toList(),
+              ),
+            ];
     }
 
     // Name matches are one ranked list; groups only organize the empty view.
@@ -85,76 +91,81 @@ class FilesController extends ChangeNotifier {
         (regular.isEmpty || result?.createDirectoryOnly == true);
     final create = createName == null
         ? null
-        : FileGroup('CREATE', [
+        : FileGroup(l10n.createHeading, [
             if (result?.createDirectoryOnly != true)
               FileChoice(
                 .createFile,
-                'Create $createName',
+                l10n.createNamed(name: createName),
                 detail: result?.createPath ?? '',
               ),
             FileChoice(
               .createDirectory,
-              'Create folder $createName/',
+              l10n.createFolderNamed(name: '$createName/'),
               detail: result?.createPath ?? '',
             ),
           ]);
     final candidates = _filterCandidates;
     return [
       if (candidates.isNotEmpty)
-        FileGroup('ADD FILTER', candidates, hint: '→ accept'),
+        FileGroup(l10n.addFilterHeading, candidates, hint: l10n.accept2),
       if (places.isNotEmpty)
         FileGroup(
-          'PLACES',
+          l10n.placesHeading,
           places,
           hint: 'Alt + 1–${places.length}',
           tiles: true,
         ),
-      if (pinned.isNotEmpty) FileGroup('PINNED', pinned),
-      if (recent.isNotEmpty) FileGroup('RECENT', recent),
+      if (pinned.isNotEmpty) FileGroup(l10n.pinnedHeading, pinned),
+      if (recent.isNotEmpty) FileGroup(l10n.recentHeading, recent),
       if (createFirst && create != null) create,
       if (regular.isNotEmpty && mode == .contents)
         ..._contentsGroups(regular)
       else if (regular.isNotEmpty)
         FileGroup(
           createFirst
-              ? 'SIMILAR NAMES'
+              ? l10n.similarNamesHeading
               : mode == .path
-              ? result?.directory ?? regular.first.entry?.location ?? 'PATH'
+              ? result?.directory ??
+                    regular.first.entry?.location ??
+                    l10n.pathHeading
               : filters.isEmpty
-              ? 'EVERYWHERE'
-              : 'MATCHES',
+              ? l10n.everywhereHeading
+              : l10n.matchesHeading,
           regular,
           hint: mode == .path && result?.totalCount != null
-              ? '${regular.length} of ${result!.totalCount}'
+              ? l10n.countOfTotal(
+                  count: regular.length,
+                  total: result!.totalCount!,
+                )
               : mode == .names
-              ? 'Filesystem'
+              ? l10n.filesystem
               : null,
         ),
       if (!createFirst && create != null) create,
       if (regular.firstOrNull?.entry?.location case final location?
           when mode == .names && candidates.isEmpty && filters.isNotEmpty)
-        FileGroup('ADD FILTER', [
+        FileGroup(l10n.addFilterHeading, [
           if (!filters.any((f) => f.startsWith('in:')))
             FileChoice(
               .filter,
               'in:${filesQuoteFilter(location)}',
-              detail: 'Search within this folder',
+              detail: l10n.searchWithinThisFolder,
             ),
-          const FileChoice(.filter, 'type:file', detail: 'Show only files'),
-        ], hint: 'key:value + space'),
+          FileChoice(.filter, 'type:file', detail: l10n.showOnlyFiles),
+        ], hint: l10n.keyValueSpace),
       if (contentsEnabled &&
           !loading &&
           !failed &&
           candidates.isEmpty &&
           (createName != null ||
               (mode == .names && query.isNotEmpty && regular.isEmpty)))
-        FileGroup('ELSEWHERE', [
+        FileGroup(l10n.elsewhereHeading, [
           FileChoice(
             .contents,
-            'Search contents for “${createName ?? query.trim()}”',
-            detail: 'Search text in files',
+            l10n.searchContentsFor(query: createName ?? query.trim()),
+            detail: l10n.searchTextInFiles,
           ),
-        ], hint: 'Ctrl + G'),
+        ], hint: l10n.ctrlG),
     ];
   }
 
@@ -181,7 +192,7 @@ class FilesController extends ChangeNotifier {
           FileChoice(
             .filter,
             '$key:${filesQuoteFilter(candidate)}',
-            detail: 'Refine file results',
+            detail: l10n.refineFileResults,
           ),
     ];
   }
@@ -219,8 +230,8 @@ class FilesController extends ChangeNotifier {
     yield FileChoice(
       .more,
       (entry.hitCount ?? hits.length) > hits.length
-          ? 'Show $count more available hits'
-          : '+$count more',
+          ? l10n.showMoreHits(count: count)
+          : l10n.countMore(count: count),
       entry: entry,
     );
   }
@@ -261,14 +272,14 @@ class FilesController extends ChangeNotifier {
   }
 
   String? get hint {
-    if (loading) return contents ? 'Searching contents…' : 'Searching…';
-    if (failed) return 'Search unavailable';
+    if (loading) return contents ? l10n.searchingContents : l10n.searching;
+    if (failed) return l10n.searchUnavailable;
     if (completionSuffix != null) return null;
-    if (selected?.isCreate == true) return 'Path not found';
+    if (selected?.isCreate == true) return l10n.pathNotFound;
     if (query.isEmpty && filters.isNotEmpty) return null;
-    if (mode == .empty) return 'Filesystem + recent';
+    if (mode == .empty) return l10n.filesystemRecent;
     if (mode == .contents && query.trim().runes.length < 3) {
-      return 'Type at least 3 characters';
+      return l10n.typeAtLeast3Characters;
     }
     if (result case final result?) {
       final count = result.matchedCount ?? result.entries.length;
@@ -277,9 +288,11 @@ class FilesController extends ChangeNotifier {
             result.hitCount ??
             result.entries.where((entry) => entry.line != null).length;
         final files = result.entries.map((entry) => entry.id).toSet().length;
-        return 'rg · $hits hits in $files files';
+        return l10n.hitsInFiles(hits: hits, files: files);
       }
-      return '${result.partial ? 'At least ' : ''}$count ${count == 1 ? 'match' : 'matches'}';
+      return result.partial
+          ? l10n.atLeastMatches(count: count)
+          : l10n.matchCount(count: count);
     }
     return null;
   }
@@ -450,7 +463,7 @@ class FilesController extends ChangeNotifier {
       failed = true;
       diagnostic = error is FilesException
           ? error.message
-          : 'Files search is unavailable.';
+          : l10n.filesSearchIsUnavailable;
     } finally {
       if (current()) {
         loading = false;
@@ -581,7 +594,7 @@ class FilesController extends ChangeNotifier {
         _preferences[page] = {...?_preferences[page], key: value};
       }
     } on Object {
-      report('Applied for this session. Could not save the preference.');
+      report(l10n.appliedForThisSessionCouldNotSave);
     }
   }
 
@@ -620,7 +633,7 @@ class FilesController extends ChangeNotifier {
         preview = {
           'note': error is FilesException
               ? error.message
-              : 'Preview unavailable.',
+              : l10n.previewUnavailable,
         };
       }
       previewLoading = false;
@@ -642,11 +655,12 @@ class FilesController extends ChangeNotifier {
   void rememberUndo(String? id, String message) {
     _undoTimer?.cancel();
     undoId = id;
-    report(id == null ? message : '$message · Ctrl+Z Undo');
+    final undoStatus = l10n.resultUndo(result: message, keys: 'Ctrl+Z');
+    report(id == null ? message : undoStatus);
     if (id != null) {
       _undoTimer = Timer(const Duration(seconds: 5), () {
         undoId = null;
-        if (status?.endsWith('Ctrl+Z Undo') ?? false) report(null);
+        if (status == undoStatus) report(null);
       });
     }
   }

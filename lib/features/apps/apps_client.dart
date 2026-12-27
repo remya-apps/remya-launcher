@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../../l10n/l10n.dart';
+
 List<T> _entries<T>(Object? value, T Function(Map<String, dynamic>) parse) =>
     value is List
     ? value.cast<Map<String, dynamic>>().map(parse).toList(growable: false)
@@ -156,10 +158,10 @@ class AppsClient {
     String op,
     Map<String, Object?> arguments,
   ) async {
-    if (_closed) throw const AppsException('Apps search is closed.');
+    if (_closed) throw AppsException(l10n.appsSearchIsClosed);
     final process = _process ?? await (_starting ??= _start());
     if (_process != process) {
-      throw const AppsException('Apps search is unavailable.');
+      throw AppsException(l10n.appsSearchIsUnavailable);
     }
     final id = ++_nextId;
     final response = Completer<Map<String, dynamic>>();
@@ -169,7 +171,7 @@ class AppsClient {
       return await response.future.timeout(const Duration(seconds: 5));
     } on TimeoutException {
       _disconnect(process);
-      throw const AppsException('Apps search timed out. Try again.');
+      throw AppsException(l10n.appsSearchTimedOutTryAgain);
     } finally {
       _pending.remove(id);
     }
@@ -182,7 +184,7 @@ class AppsClient {
       final process = await Process.start(path, const []);
       if (_closed) {
         process.kill();
-        throw const AppsException('Apps search is closed.');
+        throw AppsException(l10n.appsSearchIsClosed);
       }
       _process = process;
       unawaited(process.stderr.drain<void>());
@@ -202,7 +204,7 @@ class AppsClient {
           );
       return process;
     } on ProcessException {
-      throw const AppsException('Apps search is unavailable.');
+      throw AppsException(l10n.appsSearchIsUnavailable);
     } finally {
       _starting = null;
     }
@@ -220,7 +222,7 @@ class AppsClient {
         pending.complete(data);
       } else {
         pending.completeError(
-          AppsException(error is String ? error : 'Apps request failed.'),
+          AppsException(error is String ? error : l10n.appsRequestFailed),
         );
       }
     } on Object {
@@ -233,7 +235,7 @@ class AppsClient {
     _process = null;
     process.kill();
     for (final pending in _pending.values) {
-      pending.completeError(const AppsException('Apps search disconnected.'));
+      pending.completeError(AppsException(l10n.appsSearchDisconnected));
     }
     _pending.clear();
   }

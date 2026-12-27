@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../clipboard/clipboard_policy.dart' show describeError;
 import 'emoji_recents.dart';
 
@@ -46,7 +47,7 @@ class EmojiPreferences {
 
 RemyaSettingsPage emojiSettingsPage(SettingsClient client) => RemyaSettingsPage(
   id: emojiSettingsPageId,
-  title: 'Emoji',
+  title: l10n.emoji,
   icon: Icons.mood_rounded,
   category: .system,
   builder: (_) => _EmojiSettings(client: client),
@@ -141,7 +142,7 @@ class _EmojiSettingsState extends State<_EmojiSettings> {
   }
 
   Future<void> _save(String key, bool enabled) => _perform(
-    'Could not save Emoji preferences.',
+    l10n.couldNotSaveEmojiPreferences,
     () async {
       EmojiPreferences._validate(key, await _appPreferences.set(key, enabled));
       if (mounted) await _reload();
@@ -152,28 +153,28 @@ class _EmojiSettingsState extends State<_EmojiSettings> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear recent emoji?'),
-        content: const Text('Remove all saved recent emoji from this device.'),
+        title: Text(l10n.clearRecentEmoji),
+        content: Text(l10n.removeAllSavedRecentEmojiFromThis),
         actions: [
           TextButton(
             autofocus: true,
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: destructiveFilledButtonStyle(context),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear recents'),
+            child: Text(l10n.clearRecents),
           ),
         ],
       ),
     );
     if (!mounted || confirmed != true) return;
-    await _perform('Could not clear recent emoji.', () async {
+    await _perform(l10n.couldNotClearRecentEmoji, () async {
       await EmojiRecents().clear();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Recent emoji cleared')));
+          .showSnackBar(SnackBar(content: Text(l10n.recentEmojiCleared)));
     });
   }
 
@@ -187,7 +188,7 @@ class _EmojiSettingsState extends State<_EmojiSettings> {
     id: key,
     label: SettingLabel(title, description: description),
     control: enabled == null
-        ? const Text('Unavailable')
+        ? Text(l10n.unavailable)
         : Semantics(
             label: title,
             child: Switch(
@@ -214,37 +215,35 @@ class _EmojiSettingsState extends State<_EmojiSettings> {
         if (_loading) const RemyaLoadingBar(),
         if (_readError case final error?)
           SettingsErrorCard(
-            message:
-                'Remy\'a Core cannot provide Emoji preferences.\n'
-                '$error',
+            message: l10n.remyaCoreCannotProvideEmojiPreferences(error: error),
             onRetry: _busy ? null : _reload,
           ),
         if (_error case final error?)
           SettingsErrorCard(message: error, actionLabel: null),
         SettingsGroup(
-          title: 'Emoji search',
+          title: l10n.emojiSearch,
           children: [
             _toggle(
               emojiAutoPasteKey,
-              'Copy and paste emoji',
-              'Use Ctrl+Enter to copy and paste into the previously focused window.',
+              l10n.copyAndPasteEmoji,
+              l10n.useCtrlEnterToCopyAndPaste,
               _preferences?.autoPaste,
               editable,
             ),
             _toggle(
               emojiRecentsKey,
-              'Remember recent emoji',
-              'Save copied emoji locally so they appear first when the search is empty.',
+              l10n.rememberRecentEmoji,
+              l10n.saveCopiedEmojiLocallySoTheyAppear,
               _preferences?.recents,
               editable,
             ),
             SettingRow(
               id: 'clear-emoji-recents',
-              label: const SettingLabel('Clear recent emoji'),
+              label: SettingLabel(l10n.clearRecentEmoji2),
               control: SettingsButton(
                 variant: .destructive,
                 onPressed: _busy ? null : _clear,
-                label: 'Clear recents',
+                label: l10n.clearRecents,
               ),
             ),
           ],

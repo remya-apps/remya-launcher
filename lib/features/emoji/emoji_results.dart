@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_results.dart';
 import 'emoji_search.dart';
@@ -18,17 +19,6 @@ String emojiLocaleTag(Locale locale) => switch (locale.languageCode) {
   'ja' || 'ru' || 'de' || 'es' => locale.languageCode,
   _ => 'en',
 };
-
-String emojiSearchPlaceholder(Locale locale) =>
-    switch (emojiLocaleTag(locale)) {
-      'zh-Hans' => '按名称、情绪或短码搜索表情…',
-      'zh-Hant' => '按名稱、情緒或短碼搜尋表情…',
-      'ja' => '名前、感情、ショートコードで絵文字を検索…',
-      'ru' => 'Поиск эмодзи по названию, эмоции или короткому коду…',
-      'de' => 'Emoji nach Name, Gefühl oder Kurzcode suchen…',
-      'es' => 'Busca emojis por nombre, emoción o código corto…',
-      _ => 'Search emoji by name, feeling, or shortcode…',
-    };
 
 class EmojiResults extends StatefulWidget {
   const EmojiResults({
@@ -103,17 +93,17 @@ class _EmojiResultsState extends State<EmojiResults> {
   @override
   Widget build(BuildContext context) {
     if (widget.loading) {
-      return const LinearProgressIndicator(semanticsLabel: 'Loading emoji');
+      return LinearProgressIndicator(semanticsLabel: l10n.loadingEmoji);
     }
     if (widget.unavailable || widget.results.isEmpty) {
       return Padding(
         padding: const .all(12),
         child: Text(
           widget.unavailable
-              ? 'Emoji search unavailable'
+              ? l10n.emojiSearchUnavailable
               : widget.symbols
-              ? 'No matching symbols. Try a name or code point.'
-              : 'No matching emoji. Try a name or shortcode.',
+              ? l10n.noMatchingSymbolsTryANameOr
+              : l10n.noMatchingEmojiTryANameOr,
         ),
       );
     }
@@ -201,10 +191,10 @@ class _EmojiRow extends StatelessWidget {
                   if (onVariants != null)
                     IconButton(
                       icon: const LauncherIcon(.more, size: 18),
-                      tooltip: 'Variants for ${item.name}',
+                      tooltip: l10n.variantsFor(name: item.name),
                       onPressed: onVariants,
                     ),
-                  if (selected) const RemyaKeyHint(['↵'], label: 'Copy'),
+                  if (selected) RemyaKeyHint(const ['↵'], label: l10n.copy),
                 ],
               )
             : null,
@@ -251,7 +241,7 @@ Future<({EmojiResult item, bool paste})?> showEmojiVariants(
 }) => showDialog<({EmojiResult item, bool paste})>(
   context: context,
   builder: (context) => SimpleDialog(
-    title: const Text('Emoji variants'),
+    title: Text(l10n.emojiVariants),
     children: [
       for (final (index, item) in variants.indexed)
         CallbackShortcuts(

@@ -1,6 +1,8 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 enum LauncherIconName {
   search,
   apps,
@@ -133,20 +135,31 @@ class LauncherQueryToken extends StatelessWidget {
 }
 
 enum LauncherScope {
-  all('All', .search),
-  apps('Apps', .apps),
-  files('Files', .folder),
-  web('Web', .public),
-  calculator('Calc', .calculate),
-  clipboard('Clipboard', .clipboard),
-  windows('Windows', .window),
-  emoji('Chars', .mood),
-  actions('Actions', .bolt);
+  all(.search),
+  apps(.apps),
+  files(.folder),
+  web(.public),
+  calculator(.calculate),
+  clipboard(.clipboard),
+  windows(.window),
+  emoji(.mood),
+  actions(.bolt);
 
-  const LauncherScope(this.label, this.icon);
+  const LauncherScope(this.icon);
 
-  final String label;
   final LauncherIconName icon;
+
+  String get label => switch (this) {
+    .all => l10n.all,
+    .apps => l10n.apps,
+    .files => l10n.files,
+    .web => l10n.web,
+    .calculator => l10n.calc,
+    .clipboard => l10n.clipboard,
+    .windows => l10n.windows,
+    .emoji => l10n.chars,
+    .actions => l10n.actions,
+  };
 
   String get shortcutNumber => (index + 1).toString();
 
@@ -225,7 +238,7 @@ class LauncherScopeChip extends StatelessWidget {
 class LauncherSearchField extends StatelessWidget {
   const LauncherSearchField({
     this.initialQuery = '',
-    this.placeholder = 'Search apps, files, history…',
+    this.placeholder,
     this.scope = .all,
     this.trailing,
     this.queryToken,
@@ -240,7 +253,7 @@ class LauncherSearchField extends StatelessWidget {
   });
 
   final String initialQuery;
-  final String placeholder;
+  final String? placeholder;
   final LauncherScope scope;
   final Widget? trailing, queryToken;
   final String? completionSuffix;
@@ -257,7 +270,7 @@ class LauncherSearchField extends StatelessWidget {
     final textStyle = TextStyle(fontSize: 18, color: colors.onSurface);
     final suffix = controller == null ? null : completionSuffix;
     final field = Semantics(
-      label: placeholder,
+      label: placeholder ?? l10n.searchAppsFilesHistory,
       child: TextFormField(
         initialValue: controller == null ? initialQuery : null,
         controller: controller,
@@ -269,7 +282,9 @@ class LauncherSearchField extends StatelessWidget {
         cursorOpacityAnimates: true,
         style: textStyle,
         decoration: InputDecoration(
-          hintText: suffix == null ? placeholder : null,
+          hintText: suffix == null
+              ? placeholder ?? l10n.searchAppsFilesHistory
+              : null,
           hintStyle: TextStyle(color: colors.onSurfaceVariant),
           isCollapsed: true,
           border: .none,

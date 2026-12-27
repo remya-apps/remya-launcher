@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/preview_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
 import 'files_models.dart';
 
@@ -73,7 +74,7 @@ class _EmptyPreview extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final message =
-        _nonEmptyString(diagnostic) ?? 'Select a file or folder to preview';
+        _nonEmptyString(diagnostic) ?? l10n.selectAFileOrFolderToPreview;
     return Padding(
       padding: const .symmetric(horizontal: 8, vertical: 16),
       child: Column(
@@ -149,7 +150,7 @@ class _CreatePreview extends StatelessWidget {
     final colors = theme.colorScheme;
     final spacing = compact ? 8.0 : 12.0;
     final isDirectory = choice.kind == .createDirectory;
-    final name = _nonEmptyString(result?.createName) ?? _fallbackCreateName();
+    final name = _nonEmptyString(result?.createName) ?? l10n.untitled;
     final createPath =
         _nonEmptyString(result?.createPath) ?? _nonEmptyString(choice.detail);
     final ancestors = result?.createAncestors ?? const <String>[];
@@ -174,7 +175,7 @@ class _CreatePreview extends StatelessWidget {
         ),
         RemyaPreviewTitle(
           title: displayName,
-          subtitle: isDirectory ? 'New folder' : 'New file',
+          subtitle: isDirectory ? l10n.newFolder : l10n.newFile,
         ),
         RemyaPreviewContent(
           child: _CreateTree(
@@ -205,7 +206,7 @@ class _CreatePreview extends StatelessWidget {
                 ),
                 Expanded(
                   child: Text(
-                    'Destination folder is not writable.',
+                    l10n.destinationFolderIsNotWritable,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onErrorContainer,
                     ),
@@ -220,21 +221,6 @@ class _CreatePreview extends StatelessWidget {
         ],
       ],
     );
-  }
-
-  String _fallbackCreateName() {
-    final label = choice.label.trim();
-    const folderPrefix = 'Create folder ';
-    const filePrefix = 'Create ';
-    final stripped = label.startsWith(folderPrefix)
-        ? label.substring(folderPrefix.length)
-        : label.startsWith(filePrefix)
-        ? label.substring(filePrefix.length)
-        : label;
-    final clean = stripped.endsWith('/')
-        ? stripped.substring(0, stripped.length - 1)
-        : stripped;
-    return clean.isEmpty ? 'Untitled' : clean;
   }
 
   String? _inferExistingBase(String? fullPath, String? relative) {

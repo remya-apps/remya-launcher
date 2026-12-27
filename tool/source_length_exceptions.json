@@ -5,19 +5,19 @@
   },
   "lib/features/calculator/calculator_controller.dart": {
     "reason": "Calculator action callbacks share the controller\u2019s query revisions and selection state.",
-    "sha256": "4a1e9a40398dff44cea773b399293cee8f18990ee6b7e8c86eaa3033d21b1e58"
+    "sha256": "d1850ab72432a73c52be20e3c25b8bc1cd0de9803c16d783202f6a11870afff0"
   },
   "lib/features/calculator/calculator_results.dart": {
     "reason": "Full and inline calculator results share private display components. The result and history actions use their existing widgets and selection state.",
-    "sha256": "cd2cc02c2b50e882ae7a31c31321dd9f50b7d7c93507a668e3453067f7c3baf3"
+    "sha256": "24f22c17a843ad4c26d063958c624971d3792050740fbcaf739c317e442cd2d0"
   },
   "lib/features/clipboard/clipboard_launcher.dart": {
     "reason": "Launcher state binds shared clipboard writing and dismissal to the same window lifecycle. The Chars catalogs (Emoji and Symbols) are cached on the same state.",
-    "sha256": "3d7cbca8296cc8dbabcbde46c95a1339edc5e90f4bc4eb127f57af16d81c80d9"
+    "sha256": "a1a4db346b3f039c0933eb830e0bfbb62cfd7b308567d326659b964297c2dc08"
   },
   "lib/features/files/files_results.dart": {
     "reason": "File result layout and its private row and content-hit renderers share sizing, selection, and interaction rules.",
-    "sha256": "a74c80f0fbed312925d977e05d32fddb07c7e3442320b0bba9f19d7a1c68bac5"
+    "sha256": "63fa8d6dbe26094ded0d0f4356150182be694e76a2454ca650dff1c26c7535fb"
   },
   "lib/src/rust/apps/src/desktop.rs": {
     "reason": "Desktop entry discovery, parsing, and change watching maintain one catalog. This change only shortens the search fields it derives.",

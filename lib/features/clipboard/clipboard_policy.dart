@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:remya_client/remya_client.dart';
 
+import '../../l10n/l10n.dart';
 import 'clipboard_client.dart';
 
 typedef ClipboardPolicy = ({bool enabled, int maxItems, int retentionDays});
@@ -167,6 +168,6 @@ class ClipboardPolicyController extends ChangeNotifier {
 String describeError(Object error) => switch (error) {
   ClipboardServiceException(:final message) => message,
   FormatException(:final message) => message,
-  TimeoutException() => 'Remy\'a Core did not respond.',
+  TimeoutException() => l10n.remyaCoreDidNotRespond,
   _ => '$error'.replaceFirst(RegExp(r'^(?:[\w-]+\.)+(?=\w+: )'), ''),
 };

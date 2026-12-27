@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'launcher_controls.dart';
 import 'launcher_details.dart';
 
@@ -91,7 +92,7 @@ class _FilterChip extends StatelessWidget {
         : colors.onSurfaceVariant;
     return Semantics(
       selected: selected,
-      hint: detected ? 'Detected' : null,
+      hint: detected ? l10n.detected : null,
       child: Material(
         color: selected ? colors.surfaceContainerHighest : Colors.transparent,
         shape: shape,

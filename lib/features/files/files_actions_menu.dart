@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_details.dart';
 
 class FileMenuItem {
@@ -79,8 +80,8 @@ class FilesActionsMenu extends StatelessWidget {
                       focusNode: focus,
                       onChanged: onChanged,
                       style: theme.textTheme.bodySmall,
-                      decoration: const InputDecoration(
-                        hintText: 'Type to filter',
+                      decoration: InputDecoration(
+                        hintText: l10n.typeToFilter,
                         isCollapsed: true,
                         border: .none,
                       ),
@@ -93,7 +94,7 @@ class FilesActionsMenu extends StatelessWidget {
             if (setDefault case final checked?)
               CheckboxListTile(
                 dense: true,
-                title: const Text('Set as default'),
+                title: Text(l10n.setAsDefault),
                 value: checked,
                 onChanged: (value) => onSetDefault?.call(value ?? false),
               ),
@@ -110,9 +111,9 @@ class FilesActionsMenu extends StatelessWidget {
               ),
             ],
             if (items.isEmpty && !loading)
-              const Padding(
-                padding: .all(12),
-                child: Text('No matching actions.'),
+              Padding(
+                padding: const .all(12),
+                child: Text(l10n.noMatchingActions),
               ),
           ],
         ),

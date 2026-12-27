@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../../l10n/l10n.dart';
 import 'web_models.dart';
 
 export 'web_models.dart';
@@ -30,17 +31,18 @@ class WebClient {
   static const _maxRequestBytes = 32 * 1024;
   static const _maxResponseBytes = 4 * 1024 * 1024;
   static const _maxIconBytes = 256 * 1024;
-  static const _invalidResponse = WebException(
+  static WebException get _invalidResponse => WebException(
     'INVALID_RESPONSE',
-    'Web search returned an invalid response.',
+    l10n.webSearchReturnedAnInvalidResponse,
     retryable: true,
   );
-  static const _disconnected = WebException(
+  static WebException get _disconnected => WebException(
     'DISCONNECTED',
-    'Web search disconnected. Try again.',
+    l10n.webSearchDisconnectedTryAgain,
     retryable: true,
   );
-  static const _closedError = WebException('CLOSED', 'Web search is closed.');
+  static WebException get _closedError =>
+      WebException('CLOSED', l10n.webSearchIsClosed);
 
   final String _executablePath;
   final Duration _requestTimeout;
@@ -212,7 +214,7 @@ class WebClient {
     final id = ++_nextId;
     final bytes = utf8.encode('${jsonEncode({'id': id, 'op': op, ...args})}\n');
     if (bytes.length > _maxRequestBytes) {
-      throw const WebException('REQUEST_TOO_LARGE', 'Web request is too long.');
+      throw WebException('REQUEST_TOO_LARGE', l10n.webRequestIsTooLong);
     }
     final process = _process ?? await (_starting ??= _start());
     if (_closed) throw _closedError;
@@ -229,9 +231,9 @@ class WebClient {
       }
       return await response.future.timeout(_requestTimeout);
     } on TimeoutException {
-      const error = WebException(
+      final error = WebException(
         'TIMEOUT',
-        'Web search timed out. Try again.',
+        l10n.webSearchTimedOutTryAgain,
         retryable: true,
       );
       _pending.remove(id);
@@ -267,9 +269,9 @@ class WebClient {
       );
       return process;
     } on ProcessException {
-      throw const WebException(
+      throw WebException(
         'UNAVAILABLE',
-        'Web search is unavailable.',
+        l10n.webSearchIsUnavailable,
         retryable: true,
       );
     } finally {

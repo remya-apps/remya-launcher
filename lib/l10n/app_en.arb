@@ -1,0 +1,1726 @@
+{
+  "@@locale": "en",
+  "remyaLauncher": "Remy'a Launcher",
+  "remyaLauncherSettings": "Remy'a Launcher Settings",
+  "appsSearchIsClosed": "Apps search is closed.",
+  "appsSearchIsUnavailable": "Apps search is unavailable.",
+  "appsSearchTimedOutTryAgain": "Apps search timed out. Try again.",
+  "appsRequestFailed": "Apps request failed.",
+  "appsSearchDisconnected": "Apps search disconnected.",
+  "retry": "Retry",
+  "loadingApps": "Loading apps",
+  "frequentHeading": "FREQUENT",
+  "pinnedHeading": "PINNED",
+  "hiddenHeading": "HIDDEN",
+  "allAppsHeading": "ALL APPS",
+  "appsHeading": "APPS",
+  "ctrlHToShow": "Ctrl H to show",
+  "countByName": "{count} · by name",
+  "@countByName": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "nameKindKeywords": "name › kind › keywords",
+  "openWindowsHeading": "OPEN WINDOWS",
+  "desktopActionsHeading": "DESKTOP ACTIONS",
+  "noAppMatches": "No installed app matches “{query}”",
+  "@noAppMatches": {
+    "placeholders": {
+      "query": {
+        "type": "Object"
+      }
+    }
+  },
+  "checkedNamesKindsKeywordsAndHiddenApps": "Checked names, kinds, keywords and hidden apps",
+  "installHeading": "INSTALL",
+  "localPackageDatabasesOffline": "local package databases · offline",
+  "noVisibleApplications": "No visible applications.",
+  "noMatchingApps": "No matching apps.",
+  "open": "Open",
+  "workspaceNamed": "Workspace {id}",
+  "@workspaceNamed": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "workspaceShort": "ws {id}",
+  "@workspaceShort": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "focus": "Focus",
+  "actionNamed": "Action {id}",
+  "@actionNamed": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "run": "Run",
+  "runningOnWorkspace": "running on workspace {id}",
+  "@runningOnWorkspace": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "openWindowCount": "{count, plural, =1{{count} open window} other{{count} open windows}}",
+  "@openWindowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "opensInTerminal": "opens in terminal",
+  "expanded": "Expanded",
+  "runningCount": "Running · {count}",
+  "@runningCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "terminalApp": "Terminal app",
+  "install": "Install",
+  "searchTheWebFor": "Search the web for “{query}”",
+  "@searchTheWebFor": {
+    "placeholders": {
+      "query": {
+        "type": "Object"
+      }
+    }
+  },
+  "collapse": "collapse",
+  "appCount": "{count, plural, =1{{count} app} other{{count} apps}}",
+  "@appCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "choose": "Choose",
+  "runAction": "Run action",
+  "backToResults": "Back to results",
+  "collapse2": "Collapse",
+  "back": "Back",
+  "installInTerminal": "Install in terminal",
+  "searchWeb": "Search web",
+  "packageInfo": "Package info",
+  "clear": "Clear",
+  "navigate": "Navigate",
+  "newWindow": "New window",
+  "expandApp": "Expand app",
+  "showInLauncher": "Show in launcher",
+  "actions": "Actions",
+  "appsSearchFailed": "Apps search failed.",
+  "openOnWorkspace": "Open on workspace…",
+  "unpinFromLauncher": "Unpin from launcher",
+  "pinToLauncher": "Pin to launcher",
+  "copyLaunchCommand": "Copy launch command",
+  "editDesktopEntry": "Edit desktop entry",
+  "quitWindows": "{count, plural, =1{Quit} other{Quit · {count} windows}}",
+  "@quitWindows": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hideFromLauncher": "Hide from launcher",
+  "copiedLaunchCommand": "Copied launch command.",
+  "noPackageInformationAvailable": "No package information available.",
+  "couldNotCompleteTheAppAction": "Could not complete the app action.",
+  "apps": "Apps",
+  "preferences": "Preferences",
+  "hiddenApps": "Hidden apps",
+  "couldNotSavePreferences": "Could not save preferences.\n{error}",
+  "@couldNotSavePreferences": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "days": "{count, plural, =1{{count} day} other{{count} days}}",
+  "@days": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "automatic": "Automatic",
+  "couldNotLoadAppsPreferences": "Could not load Apps preferences.\n{error}",
+  "@couldNotLoadAppsPreferences": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "searchAndLaunch": "Search and launch",
+  "pinyinMatching": "Pinyin matching",
+  "matchChineseAppNamesByPinyinOr": "Match Chinese app names by pinyin or initials.",
+  "installSuggestions": "Install suggestions",
+  "showInstallSuggestions": "Show install suggestions",
+  "searchLocalPackageDataWhenNoInstalled": "Search local package data when no installed app matches.",
+  "officialRepositories": "Official repositories",
+  "flatpak": "Flatpak",
+  "usesCachedPackageDataFromAnInstalled": "Uses cached package data from an installed AUR helper.",
+  "frequentAppsPeriod": "Frequent apps period",
+  "howFarBackToCountAppLaunches": "How far back to count app launches.",
+  "defaultTerminal": "Default terminal",
+  "usedForTerminalAppsAndInstallCommands": "Used for terminal apps and install commands.",
+  "days2": "Days",
+  "terminalExecutable": "Terminal executable",
+  "enter1To365Days": "Enter 1 to 365 days.",
+  "leaveEmptyToChooseAutomatically": "Leave empty to choose automatically.",
+  "enterAWholeNumberFrom1To": "Enter a whole number from 1 to 365.",
+  "cancel": "Cancel",
+  "save": "Save",
+  "couldNotRestoreApp": "Could not restore {app}.\n{error}",
+  "@couldNotRestoreApp": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      },
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotLoadHiddenApps": "Could not load hidden apps.\n{error}",
+  "@couldNotLoadHiddenApps": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noHiddenApps": "No hidden apps.",
+  "restoreApp": "Restore {app}",
+  "@restoreApp": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "restore": "Restore",
+  "correctedFromTo": "Corrected: {original} → {corrected}",
+  "@correctedFromTo": {
+    "placeholders": {
+      "original": {
+        "type": "Object"
+      },
+      "corrected": {
+        "type": "Object"
+      }
+    }
+  },
+  "invalidExpressionSyntax": "Invalid expression syntax",
+  "incompleteExpression": "Incomplete expression",
+  "unknownIdentifierNamed": "Unknown identifier: {name}",
+  "@unknownIdentifierNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "unknownIdentifier": "Unknown identifier",
+  "cannotConvert": "Cannot convert {source} to {target}",
+  "@cannotConvert": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      },
+      "target": {
+        "type": "Object"
+      }
+    }
+  },
+  "incompatibleUnitDimensions": "Incompatible unit dimensions",
+  "readTextAs": "Read “{original}” as {corrected}",
+  "@readTextAs": {
+    "placeholders": {
+      "original": {
+        "type": "Object"
+      },
+      "corrected": {
+        "type": "Object"
+      }
+    }
+  },
+  "unitSpellingCorrected": "Unit spelling corrected",
+  "cantReadThisAsTheSelectedType": "Can't read this as the selected type",
+  "monthHasDays": "{month} has {count} days",
+  "@monthHasDays": {
+    "placeholders": {
+      "month": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "thisDateDoesNotExist": "This date does not exist",
+  "mCouldMeanMonthsOrMinutes": "“m” could mean months or minutes",
+  "ambiguousUnit": "Ambiguous unit",
+  "ambiguousCurrencySymbol": "Ambiguous currency symbol",
+  "ambiguousTimezone": "Ambiguous timezone",
+  "nonexistentLocalTimeDstGap": "Nonexistent local time (DST gap)",
+  "ambiguousLocalTimeDstFold": "Ambiguous local time (DST fold)",
+  "doesNotFitIn": "Doesn't fit in {type} ({min}–{max})",
+  "@doesNotFitIn": {
+    "placeholders": {
+      "type": {
+        "type": "Object"
+      },
+      "min": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "numericOverflow": "Numeric overflow",
+  "expressionExceedsComplexityOrSizeLimit": "Expression exceeds complexity or size limit",
+  "calculationInterrupted": "Calculation interrupted",
+  "exchangeRateUnavailable": "Exchange rate unavailable",
+  "exchangeRateIsStale": "Exchange rate is stale",
+  "unsupportedFormat": "Unsupported format",
+  "calculatorBackendUnavailable": "Calculator backend unavailable",
+  "internalCalculatorError": "Internal calculator error",
+  "circularVariableDefinition": "Circular variable definition",
+  "calculationError": "Calculation error",
+  "bitwiseType": "bitwise {type}",
+  "@bitwiseType": {
+    "placeholders": {
+      "type": {
+        "type": "Object"
+      }
+    }
+  },
+  "bitLayout": "{layout} bits",
+  "@bitLayout": {
+    "placeholders": {
+      "layout": {
+        "type": "Object"
+      }
+    }
+  },
+  "toComplete": "→ to complete",
+  "catalog": "catalog",
+  "readingCount": "{count, plural, =1{{count} reading} other{{count} readings}}",
+  "@readingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openInCalc": "Open in Calc",
+  "calculatorServiceIsUnavailable": "Calculator service is unavailable.",
+  "variableNameAndExpressionAreRequired": "Variable name and expression are required.",
+  "couldNotSaveVariable": "Could not save variable.",
+  "copyRetainedResult": "Copy retained result ({result})",
+  "@copyRetainedResult": {
+    "placeholders": {
+      "result": {
+        "type": "Object"
+      }
+    }
+  },
+  "editExpression": "Edit expression",
+  "unpinHistoryItem": "Unpin history item",
+  "pinHistoryItem": "Pin history item",
+  "deleteHistoryItem": "Delete history item",
+  "clearCalculatorHistory": "Clear calculator history…",
+  "copyResult": "Copy result",
+  "copyExpression": "Copy expression",
+  "pasteToLastWindow": "Paste to last window",
+  "saveAsVariable": "Save as variable…",
+  "copyAsFormat": "Copy as {format}",
+  "@copyAsFormat": {
+    "placeholders": {
+      "format": {
+        "type": "Object"
+      }
+    }
+  },
+  "useReading": "Use: {reading}",
+  "@useReading": {
+    "placeholders": {
+      "reading": {
+        "type": "Object"
+      }
+    }
+  },
+  "cycleBitWidth": "Cycle bit width ({bits}-bit)",
+  "@cycleBitWidth": {
+    "placeholders": {
+      "bits": {
+        "type": "Object"
+      }
+    }
+  },
+  "switchToUnsignedIntegers": "Switch to unsigned integers",
+  "switchToSignedIntegers": "Switch to signed integers",
+  "overflowModeWrap": "Overflow mode: wrap",
+  "overflowModeError": "Overflow mode: error",
+  "refreshExchangeRates": "Refresh exchange rates",
+  "malformedCalculatorPreview": "Malformed calculator preview.",
+  "updatingRates": "Updating rates",
+  "updatingRates2": "Updating rates…",
+  "evaluatingQuery": "Evaluating query",
+  "allFormatsHeading": "ALL FORMATS",
+  "checkingExpression": "Checking expression…",
+  "noCalculatorResult": "No calculator result.",
+  "copy": "Copy",
+  "readAs": "Read as {assumptions}",
+  "@readAs": {
+    "placeholders": {
+      "assumptions": {
+        "type": "Object"
+      }
+    }
+  },
+  "nextDay": "(next day)",
+  "previousDay": "(previous day)",
+  "bitWidth": "Bit width",
+  "storedAs": "Stored as {bits}",
+  "@storedAs": {
+    "placeholders": {
+      "bits": {
+        "type": "Object"
+      }
+    }
+  },
+  "absoluteError": "error {error}",
+  "@absoluteError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "sign": "sign",
+  "exponent": "exponent",
+  "mantissa": "mantissa",
+  "pinnedZonesHeading": "PINNED ZONES",
+  "inThisExpressionHeading": "IN THIS EXPRESSION",
+  "squareRoot": "Square root",
+  "previewWithTheSelectedCompletion": "Preview with the selected completion",
+  "favouriteCurrenciesHeading": "FAVOURITE CURRENCIES",
+  "ecbRate": "ECB rate",
+  "ecbRateFrom": "ECB rate from {date}",
+  "@ecbRateFrom": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "sourceUpdatingRates": "{source}. Updating rates…",
+  "@sourceUpdatingRates": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      }
+    }
+  },
+  "refresh": "Refresh",
+  "otherReadingsHeading": "OTHER READINGS",
+  "completionsHeading": "COMPLETIONS",
+  "accept": "Accept",
+  "catalogHeading": "CATALOG",
+  "insert": "Insert",
+  "loadingCalculatorHistory": "Loading calculator history",
+  "variablesHeading": "VARIABLES",
+  "variable": "Variable",
+  "deleteNamed": "Delete {name}",
+  "@deleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "historyHeading": "HISTORY",
+  "select": "Select",
+  "examplesHeading": "EXAMPLES",
+  "use": "Use",
+  "pinnedQuery": "Pinned: {query}",
+  "@pinnedQuery": {
+    "placeholders": {
+      "query": {
+        "type": "Object"
+      }
+    }
+  },
+  "unpin": "Unpin",
+  "pin": "Pin",
+  "edit": "Edit  →",
+  "copy2": "Copy  ↵",
+  "suggestedFix": "Suggested fix: {fix}",
+  "@suggestedFix": {
+    "placeholders": {
+      "fix": {
+        "type": "Object"
+      }
+    }
+  },
+  "applyFix": "Apply fix",
+  "unableToEvaluateExpression": "Unable to evaluate expression",
+  "refreshRates": "Refresh rates",
+  "chooseAUnitWithTheSameDimension": "Choose a unit with the same dimension, or change the operation.",
+  "tryExample": "Try {example}, or choose another type.",
+  "@tryExample": {
+    "placeholders": {
+      "example": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldntUpdateExchangeRates": "Couldn't update exchange rates.",
+  "tryInsteadHeading": "TRY INSTEAD",
+  "weightUnderStandardGravity": "Weight under standard gravity",
+  "sameDimension": "Same dimension",
+  "auto": "Auto",
+  "math": "Math",
+  "arithmeticFunctionsVariables": "arithmetic, functions, variables",
+  "arithmeticWithParentheses": "Arithmetic with parentheses",
+  "functionsAndPowers": "Functions and powers",
+  "constants": "Constants",
+  "units": "Units",
+  "measurementsAndChemicalAmounts": "measurements and chemical amounts",
+  "dataRatesAndSizes": "Data rates and sizes",
+  "everydayMeasurements": "Everyday measurements",
+  "chemicalAmounts": "Chemical amounts",
+  "currency": "Currency",
+  "dailyReferenceRates": "daily reference rates",
+  "currencyCodes": "Currency codes",
+  "currencySymbols": "Currency symbols",
+  "date": "Date",
+  "addSubtractCompareTimeZones": "add, subtract, compare, time zones",
+  "addOrSubtractDWMoY": "Add or subtract d, w, mo, y, h, min",
+  "daysBetweenTwoDates": "Days between two dates",
+  "sayItAgoFromNowSinceUntil": "Say it: ago, from now, since, until, next friday",
+  "convertBetweenTimeZones": "Convert between time zones",
+  "bits": "Bits",
+  "numberBasesBitwiseFloatFormats": "number bases, bitwise, float formats",
+  "hexDecimalOctalAndBinary": "Hex, decimal, octal and binary",
+  "bitwiseOperations": "Bitwise operations",
+  "storedAsFp32Fp16AndBf16": "Stored as fp32, fp16 and bf16",
+  "expressionConversionOrSearchFunctionsUnits": "Expression, conversion, or search functions & units",
+  "aCommandContainingANullCharacterCannot": "A command containing a null character cannot run in the terminal.",
+  "pasteKeepsFormatting": "Paste (keeps formatting)",
+  "pasteImage": "Paste image",
+  "pasteUrl": "Paste URL",
+  "pasteFiles": "Paste files",
+  "pasteAsCopied": "Paste as copied",
+  "paste": "Paste",
+  "pasteAsPlainText": "Paste as plain text",
+  "runInTerminal": "Run in terminal",
+  "openInEditor": "Open in editor",
+  "saveAs": "Save as…",
+  "openInBrowser": "Open in browser",
+  "pasteAsMarkdownLink": "Paste as Markdown link",
+  "pastePathsAsText": "Paste paths as text",
+  "revealInFileManager": "Reveal in file manager",
+  "editBeforePasting": "Edit before pasting",
+  "pasteInThatFormat": "Paste in that format",
+  "copyOnly": "Copy only",
+  "clearNow": "Clear now",
+  "delete": "Delete",
+  "text": "Text",
+  "command": "Command",
+  "code": "Code",
+  "image": "Image",
+  "link": "Link",
+  "color": "Color",
+  "files": "Files",
+  "hidden": "Hidden",
+  "clipboardPolicyIsUnavailable": "Clipboard policy is unavailable.",
+  "clipboardServiceIsUnavailable": "Clipboard service is unavailable.",
+  "clipboardServiceDidNotRespond": "Clipboard service did not respond.",
+  "clipboardResponseIsTooLarge": "Clipboard response is too large.",
+  "incompleteClipboardResponse": "Incomplete clipboard response.",
+  "clipboardHistoryIsPaused": "Clipboard history is paused.",
+  "pinUnpin": "pin / unpin",
+  "paste2": "Paste  ↵",
+  "pinned": "Pinned",
+  "todayHeading": "TODAY",
+  "yesterdayHeading": "YESTERDAY",
+  "earlierHeading": "EARLIER",
+  "all": "All",
+  "images": "Images",
+  "links": "Links",
+  "colors": "Colors",
+  "remyaCoreCannotProvideTheClipboardPolicy": "Remy'a Core cannot provide the clipboard policy.",
+  "couldNotCompleteTheClipboardAction": "Could not complete the clipboard action.",
+  "copiedPasteItInTheTargetWindow": "Copied. Paste it in the target window.",
+  "copiedToClipboard": "Copied {text} to the clipboard.",
+  "@copiedToClipboard": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "savedVariable": "Saved variable {name}.",
+  "@savedVariable": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "clearCalculatorHistory2": "Clear calculator history?",
+  "unpinnedCalculationsOfEveryTypeWillBe": "Unpinned calculations of every type will be removed.",
+  "allCalculatorHistoryWillBeRemoved": "All calculator history will be removed.",
+  "includePinnedItems": "Include pinned items",
+  "clearHistory": "Clear history",
+  "calculatorHistoryCleared": "Calculator history cleared.",
+  "calculatorActions": "Calculator actions",
+  "filterNamed": "Filter: {filter}",
+  "@filterNamed": {
+    "placeholders": {
+      "filter": {
+        "type": "Object"
+      }
+    }
+  },
+  "editQuery": "Edit query",
+  "useExample": "Use example",
+  "close": "Close",
+  "backToAuto": "Back to Auto",
+  "useSuggestion": "Use suggestion",
+  "keepEditing": "Keep editing",
+  "applyEdit": "Apply edit",
+  "nextFormat": "Next format",
+  "changeType": "Change type",
+  "copyFormat": "Copy format",
+  "copyBits": "Copy bits",
+  "nextReading": "Next reading",
+  "insertSymbol": "Insert symbol",
+  "saveVariable": "Save variable",
+  "expressionValue": "Expression: {expression}",
+  "@expressionValue": {
+    "placeholders": {
+      "expression": {
+        "type": "Object"
+      }
+    }
+  },
+  "variableName": "Variable name",
+  "eGTaxRate": "e.g. tax_rate",
+  "clearClipboardHistory": "Clear clipboard history?",
+  "thisRemovesAllRemyaLauncherHistoryIncluding": "This removes all Remy'a Launcher history, including pinned entries.",
+  "clipboardHistoryCleared": "Clipboard history cleared.",
+  "reviewClipboardCommand": "Review clipboard command",
+  "invisibleCharactersAndBackslashesAreEscaped": "Invisible characters and backslashes are escaped.",
+  "openOnWorkspace2": "Open on workspace",
+  "workspaceNumber": "Workspace number",
+  "enterAPositiveWorkspaceNumber": "Enter a positive workspace number.",
+  "emoji": "Emoji",
+  "symbols": "Symbols",
+  "pastedIntoThePreviousWindow": "Pasted into the previous window.",
+  "copyAndPaste": "Copy and paste",
+  "variants": "Variants",
+  "emojiVersion": "Emoji {version}",
+  "@emojiVersion": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "contentsSearchIsDisabledInFilesSettings": "Contents search is disabled in Files settings.",
+  "couldNotLoadFileActions": "Could not load file actions.",
+  "openAtLineNumber": "Open at line {line}",
+  "@openAtLineNumber": {
+    "placeholders": {
+      "line": {
+        "type": "Object"
+      }
+    }
+  },
+  "openWith": "Open with…",
+  "rename": "Rename…",
+  "unpinFromLauncher2": "Unpin from Launcher",
+  "pinToLauncher2": "Pin to Launcher",
+  "forgetFromRecent": "Forget from recent",
+  "moveToTrash": "Move to trash…",
+  "openNamedWith": "Open {name} with…",
+  "@openNamedWith": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "thisPathCannotBeCreated": "This path cannot be created.",
+  "thisPathCannotBeRepresentedAsClipboard": "This path cannot be represented as clipboard text.",
+  "pinnedToLauncher": "Pinned to Launcher",
+  "unpinned": "Unpinned",
+  "removedFromRecentFiles": "Removed from recent files",
+  "renamed": "Renamed",
+  "movedToTrash": "Moved to trash",
+  "folderCreated": "Folder created",
+  "fileCreated": "File created",
+  "undone": "Undone",
+  "couldNotCompleteTheFileAction": "Could not complete the file action.",
+  "moveToTrash2": "Move to trash?",
+  "runInTerminal2": "Run in terminal?",
+  "moveToTrash3": "Move to trash",
+  "contents": "Contents",
+  "exitContentsSearch": "Exit contents search",
+  "acceptLower": "accept",
+  "removeFilter": "remove filter",
+  "couldNotStartDraggingTheFile": "Could not start dragging the file.",
+  "fileDraggingIsUnavailable": "File dragging is unavailable.",
+  "couldNotOpenFilesSettings": "Could not open Files settings.",
+  "create": "Create",
+  "openAtLine": "Open at line",
+  "complete": "Complete",
+  "browseInto": "Browse into",
+  "createFolder": "Create folder",
+  "searchNames": "Search names",
+  "recentFilesAreOff": "Recent files are off",
+  "hidePreview": "Hide preview",
+  "showPreview": "Show preview",
+  "removeFilterNamed": "Remove {filter}",
+  "@removeFilterNamed": {
+    "placeholders": {
+      "filter": {
+        "type": "Object"
+      }
+    }
+  },
+  "renameFolder": "Rename folder",
+  "renameFile": "Rename file",
+  "name": "Name",
+  "rename2": "Rename",
+  "couldNotOpenLauncherSettings": "Could not open Launcher Settings.",
+  "removeSearchEngine": "Remove {engine} search engine",
+  "@removeSearchEngine": {
+    "placeholders": {
+      "engine": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchInsideFiles": "Search inside files…",
+  "searchFilesByNameOrStartWith": "Search files by name, or start with / or ~…",
+  "searchHistoryBookmarksOrTypeAUrl": "Search history & bookmarks, or type a URL…",
+  "filterClipboard": "Filter clipboard…",
+  "filterApps": "{count, plural, =1{Filter {count} app by name, kind or keyword…} other{Filter {count} apps by name, kind or keyword…}}",
+  "@filterApps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterAppsByNameKindOrKeyword": "Filter apps by name, kind or keyword…",
+  "filterWindowsByTitleOrClass": "Filter windows by title or class…",
+  "searchSymbolsByNameOrCodePoint": "Search symbols by name or code point…",
+  "filterActions": "Filter actions…",
+  "searchLauncher": "Search launcher…",
+  "windowCount": "{count, plural, =1{{count} window} other{{count} windows}}",
+  "@windowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemCount": "{count, plural, =1{{count} item} other{{count} items}}",
+  "@itemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backToAutoLower": "back to Auto",
+  "noMatchingActions": "No matching actions.",
+  "clearClipboardHistory2": "Clear clipboard history",
+  "clipboardHistory": "Clipboard history",
+  "searchAndPasteRecentlyCopiedItems": "Search and paste recently copied items",
+  "calculator": "Calculator",
+  "searchInstalledApplications": "Search installed applications",
+  "searchFilesAndFolders": "Search files and folders",
+  "searchBrowsingHistoryBookmarksOrTheWeb": "Search browsing history, bookmarks, or the web",
+  "mathUnitsCurrencyDatesTimeZonesNumber": "Math, units, currency, dates, time zones, number bases",
+  "focusAnOpenWindowOrMoveIt": "Focus an open window or move it here",
+  "findAndCopyEmojiAndSymbols": "Find and copy emoji and symbols",
+  "noMatchingResults": "No matching results.",
+  "loadingClipboardHistory": "Loading clipboard history",
+  "clipboardHistoryIsEmpty": "Clipboard history is empty.",
+  "noMatchingClipboardEntries": "No matching clipboard entries.",
+  "previewUnavailable": "Preview unavailable.",
+  "launcherSettings": "Launcher Settings",
+  "revealHidden": "Reveal hidden",
+  "removeEngine": "remove engine",
+  "hideThisSite": "Hide this site?",
+  "hideThisPage": "Hide this page?",
+  "siteWillBeHidden": "{site} will be hidden in Launcher. Your browsers keep their own history and bookmarks.",
+  "@siteWillBeHidden": {
+    "placeholders": {
+      "site": {
+        "type": "Object"
+      }
+    }
+  },
+  "thisPageWillBeHiddenInLauncher": "This page will be hidden in Launcher. Your browsers keep their own history and bookmarks.",
+  "hideLabel": "Hide",
+  "webSearchKeywords": "Web search keywords",
+  "searchEnginesAreUnavailable": "Search engines are unavailable.",
+  "justNow": "Just now",
+  "shortMinutes": "{count} min",
+  "@shortMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "no": "No",
+  "loadingPreview": "Loading preview",
+  "moreFiles": "{count, plural, =1{+{count} more file} other{+{count} more files}}",
+  "@moreFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clipboardImage": "Clipboard image",
+  "moreLines": "{count, plural, =1{+{count} more line} other{+{count} more lines}}",
+  "@moreLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "imagePreviewUnavailable": "Image preview unavailable",
+  "thumbnailOnlyOriginalImageUnavailable": "Thumbnail only. Original image unavailable.",
+  "noLongerExists": "{path} · No longer exists",
+  "@noLongerExists": {
+    "placeholders": {
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "expired": "Expired",
+  "holdToReveal": "Hold {keys} to reveal · Clears in {time}",
+  "@holdToReveal": {
+    "placeholders": {
+      "keys": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "timeRemaining": "Time remaining",
+  "couldNotOpenTheLink": "Could not open the link.",
+  "couldNotRevealTheFiles": "Could not reveal the files.",
+  "couldNotOpenTheContainingFolder": "Could not open the containing folder.",
+  "couldNotMakeTheClipboardImagePrivate": "Could not make the clipboard image private.",
+  "couldNotPreserveTheSavedClipboardImage": "Could not preserve the saved clipboard image permissions.",
+  "theDesktopDidNotRespond": "The desktop did not respond.",
+  "remyaCoreDidNotRespond": "Remy'a Core did not respond.",
+  "screenshotThumbnail": "Screenshot thumbnail",
+  "clipboard": "Clipboard",
+  "about": "About",
+  "licenses": "Licenses",
+  "remyaLauncherApplicationIcon": "Remy'a Launcher application icon",
+  "thisRemovesEveryEntryFromRemyaLaunchers": "This removes every entry from Remy'a Launcher’s history, including pinned entries.",
+  "clipboardHistoryCleared2": "Clipboard history cleared",
+  "unavailable": "Unavailable",
+  "remyaCoreCannotProvideTheClipboardPolicyWithError": "Remy'a Core cannot provide the clipboard policy.\n{error}",
+  "@remyaCoreCannotProvideTheClipboardPolicyWithError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "remyaCoreCannotProvideTheClipboardPolicyShowingTheLastValuesRead": "Remy'a Core cannot provide the clipboard policy.\n{error}\nShowing the last values read.",
+  "@remyaCoreCannotProvideTheClipboardPolicyShowingTheLastValuesRead": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "clipboardHistoryServiceError": "Clipboard history service error.\n{error}",
+  "@clipboardHistoryServiceError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "history": "History",
+  "recordNewItemsInRemyaLauncherTurning": "Record new items in Remy'a Launcher. Turning this off keeps the existing history.",
+  "aLowerLimitImmediatelyRemovesTheOldest": "A lower limit immediately removes the oldest unpinned items above the limit.",
+  "aShorterPeriodImmediatelyRemovesUnpinnedItems": "A shorter period immediately removes unpinned items older than the new limit.",
+  "removeEverySavedItemIncludingPinnedItems": "Remove every saved item, including pinned items, from Remy'a Launcher.",
+  "maximumHistoryItems": "Maximum history items",
+  "retentionPeriod": "Retention period",
+  "enterAWholeNumber": "Enter a whole number from {min} to {max}.",
+  "@enterAWholeNumber": {
+    "placeholders": {
+      "min": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "setLimit": "Set limit",
+  "loadingEmoji": "Loading emoji",
+  "emojiSearchUnavailable": "Emoji search unavailable",
+  "noMatchingSymbolsTryANameOr": "No matching symbols. Try a name or code point.",
+  "noMatchingEmojiTryANameOr": "No matching emoji. Try a name or shortcode.",
+  "variantsFor": "Variants for {name}",
+  "@variantsFor": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "emojiVariants": "Emoji variants",
+  "couldNotSaveEmojiPreferences": "Could not save Emoji preferences.",
+  "clearRecentEmoji": "Clear recent emoji?",
+  "removeAllSavedRecentEmojiFromThis": "Remove all saved recent emoji from this device.",
+  "clearRecents": "Clear recents",
+  "couldNotClearRecentEmoji": "Could not clear recent emoji.",
+  "recentEmojiCleared": "Recent emoji cleared",
+  "remyaCoreCannotProvideEmojiPreferences": "Remy'a Core cannot provide Emoji preferences.\n{error}",
+  "@remyaCoreCannotProvideEmojiPreferences": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "emojiSearch": "Emoji search",
+  "copyAndPasteEmoji": "Copy and paste emoji",
+  "useCtrlEnterToCopyAndPaste": "Use Ctrl+Enter to copy and paste into the previously focused window.",
+  "rememberRecentEmoji": "Remember recent emoji",
+  "saveCopiedEmojiLocallySoTheyAppear": "Save copied emoji locally so they appear first when the search is empty.",
+  "clearRecentEmoji2": "Clear recent emoji",
+  "typeToFilter": "Type to filter",
+  "setAsDefault": "Set as default",
+  "filesServiceIsClosed": "Files service is closed.",
+  "filesRequestIsTooLong": "Files request is too long.",
+  "filesServiceDisconnected": "Files service disconnected.",
+  "filesServiceTimedOutTryAgain": "Files service timed out. Try again.",
+  "filesServiceCouldNotStart": "Files service could not start.",
+  "filesRequestFailed": "Files request failed.",
+  "filesServiceDisconnectedTryAgain": "Files service disconnected. Try again.",
+  "pinnedFilesHeading": "PINNED FILES",
+  "filesHeading": "FILES",
+  "createHeading": "CREATE",
+  "createNamed": "Create {name}",
+  "@createNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "createFolderNamed": "Create folder {name}",
+  "@createFolderNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "addFilterHeading": "ADD FILTER",
+  "accept2": "→ accept",
+  "placesHeading": "PLACES",
+  "recentHeading": "RECENT",
+  "similarNamesHeading": "SIMILAR NAMES",
+  "pathHeading": "PATH",
+  "everywhereHeading": "EVERYWHERE",
+  "matchesHeading": "MATCHES",
+  "filesystem": "Filesystem",
+  "searchWithinThisFolder": "Search within this folder",
+  "showOnlyFiles": "Show only files",
+  "keyValueSpace": "key:value + space",
+  "elsewhereHeading": "ELSEWHERE",
+  "searchContentsFor": "Search contents for “{query}”",
+  "@searchContentsFor": {
+    "placeholders": {
+      "query": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchTextInFiles": "Search text in files",
+  "ctrlG": "Ctrl + G",
+  "refineFileResults": "Refine file results",
+  "showMoreHits": "{count, plural, =1{Show {count} more available hit} other{Show {count} more available hits}}",
+  "@showMoreHits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countMore": "+{count} more",
+  "@countMore": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchingContents": "Searching contents…",
+  "searching": "Searching…",
+  "searchUnavailable": "Search unavailable",
+  "pathNotFound": "Path not found",
+  "filesystemRecent": "Filesystem + recent",
+  "typeAtLeast3Characters": "Type at least 3 characters",
+  "hitsInFiles": "rg · {hits, plural, =1{1 hit} other{{hits} hits}} in {files, plural, =1{1 file} other{{files} files}}",
+  "@hitsInFiles": {
+    "placeholders": {
+      "hits": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  },
+  "filesSearchIsUnavailable": "Files search is unavailable.",
+  "appliedForThisSessionCouldNotSave": "Applied for this session. Could not save the preference.",
+  "resultUndo": "{result} · {keys} Undo",
+  "@resultUndo": {
+    "placeholders": {
+      "result": {
+        "type": "Object"
+      },
+      "keys": {
+        "type": "Object"
+      }
+    }
+  },
+  "unableToOpenTheRepository": "Unable to open the repository.",
+  "checking": "Checking…",
+  "providerSummary": "Selected: {selected}. Effective: {effective}.",
+  "@providerSummary": {
+    "placeholders": {
+      "selected": {
+        "type": "Object"
+      },
+      "effective": {
+        "type": "Object"
+      }
+    }
+  },
+  "historyIsOff": "History is off",
+  "externalOff": "External off",
+  "summaryExternalOff": "{summary} External providers are off.",
+  "@summaryExternalOff": {
+    "placeholders": {
+      "summary": {
+        "type": "Object"
+      }
+    }
+  },
+  "disabled": "Disabled",
+  "ready": "Ready",
+  "available": "Available",
+  "summaryReady": "{summary} Ready to query on refresh.",
+  "@summaryReady": {
+    "placeholders": {
+      "summary": {
+        "type": "Object"
+      }
+    }
+  },
+  "providerOnGitHub": "{provider} on GitHub",
+  "@providerOnGitHub": {
+    "placeholders": {
+      "provider": {
+        "type": "Object"
+      }
+    }
+  },
+  "none": "None",
+  "externalProvidersAreOff": "External providers are off",
+  "localXbelFileIsUnreadable": "Local XBEL file is unreadable",
+  "providerIsNotInstalled": "Provider is not installed",
+  "providerCouldNotStart": "Provider could not start",
+  "unsupportedProviderVersion": "Unsupported provider version",
+  "providerTimedOut": "Provider timed out",
+  "providerOutputExceededLimit": "Provider output exceeded limit",
+  "providerReturnedAnError": "Provider returned an error",
+  "providerReturnedInvalidOutput": "Provider returned invalid output",
+  "providerIsUnavailable": "Provider is unavailable",
+  "selectAFileOrFolderToPreview": "Select a file or folder to preview",
+  "newFolder": "New folder",
+  "newFile": "New file",
+  "destinationFolderIsNotWritable": "Destination folder is not writable.",
+  "untitled": "Untitled",
+  "searchingFiles": "Searching files",
+  "noFiles": "No files.",
+  "noMatchingFiles": "No matching files.",
+  "placeAt": "Place {name}, {path}",
+  "@placeAt": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "path": {
+        "type": "Object"
+      }
+    }
+  },
+  "placeNamed": "Place {name}",
+  "@placeNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "readOnlyLocation": "Read-only location",
+  "readOnly": "Read-only",
+  "search": "Search",
+  "apply": "Apply",
+  "showLabel": "Show",
+  "lineInFile": "Line {line} in {file}: {text}",
+  "@lineInFile": {
+    "placeholders": {
+      "line": {
+        "type": "Object"
+      },
+      "file": {
+        "type": "Object"
+      },
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "systemRecentFilesXbel": "System recent files (XBEL)",
+  "readOnly2": "Read only",
+  "launcherWrites": "Launcher writes",
+  "delegateToEditor": "Delegate to editor",
+  "preview": "Preview",
+  "clearLauncherHistory": "Clear Launcher history?",
+  "thisRemovesRecentFilesAndFoldersRecorded": "This removes recent files and folders recorded by Remy'a Launcher. System recent files (XBEL) and external providers like Memy and Zoxide are not changed.",
+  "launcherFilesHistoryCleared": "Launcher files history cleared",
+  "filesHistoryStaysOnThisComputerAnd": "Files history stays on this computer and lets frequently used files and folders rank first, including folders outside the search roots. File history and directory history use independent providers. External providers are only read unless you change the write mode.",
+  "remyaCoreCannotProvideFilesPreferences": "Remy'a Core cannot provide Files preferences.\n{error}",
+  "@remyaCoreCannotProvideFilesPreferences": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "remyaCoreCannotProvideFilesPreferencesShowing": "Remy'a Core cannot provide Files preferences.\n{error}\nShowing the last values read.",
+  "@remyaCoreCannotProvideFilesPreferencesShowing": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotSaveFilesPreferences": "Could not save Files preferences.\n{error}",
+  "@couldNotSaveFilesPreferences": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "reload": "Reload",
+  "locations": "Locations",
+  "matchingAndLimits": "Matching and limits",
+  "respectIgnoreFiles": "Respect ignore files",
+  "skipPathsMatchedByGitignoreAndIgnore": "Skip paths matched by .gitignore and .ignore files.",
+  "showHiddenFiles": "Show hidden files",
+  "includeDotfilesAndHiddenDirectoriesInSearch": "Include dotfiles and hidden directories in search results.",
+  "searchFileContents": "Search file contents",
+  "searchInsideTextFilesInAdditionTo": "Search inside text files in addition to file and folder names.",
+  "privacyAndSources": "Privacy and sources",
+  "filesHistory": "Files history",
+  "useRecentFilesAndFoldersWhenRanking": "Use recent files and folders when ranking and browsing in Launcher.",
+  "recordLocalLaunches": "Record local launches",
+  "saveFilesAndFoldersOpenedFromLauncher": "Save files and folders opened from Launcher in local history.",
+  "readSystemRecentFilesXbel": "Read system recent files (XBEL)",
+  "optInReadTheDesktopRecentlyUsed": "Opt-in: read the desktop recently-used.xbel store populated by other apps.",
+  "enableExternalProviders": "Enable external providers",
+  "allowLauncherToQueryTheSelectedExternal": "Allow Launcher to query the selected external file and directory providers.",
+  "providers": "Providers",
+  "fileHistoryProvider": "File history provider",
+  "independentProviderUsedForRecentFiles": "Independent provider used for recent files.",
+  "directoryHistoryProvider": "Directory history provider",
+  "independentProviderUsedForRecentFolders": "Independent provider used for recent folders.",
+  "externalProviderWriteMode": "External provider write mode",
+  "controlsWhetherExternalStoresStayReadOnly": "Controls whether external stores stay read-only, receive writes from Launcher, or delegate to the launched editor.",
+  "providerStatus": "Provider status",
+  "refreshing": "Refreshing…",
+  "couldNotCheckFilesHistoryStatus": "Could not check Files history status.\n{error}",
+  "@couldNotCheckFilesHistoryStatus": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fileHistoryStatus": "File history status",
+  "directoryHistoryStatus": "Directory history status",
+  "retention": "Retention",
+  "localHistory": "Local history",
+  "couldNotClearLauncherFilesHistory": "Could not clear Launcher files history.\n{error}",
+  "@couldNotClearLauncherFilesHistory": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "clearLauncherHistory2": "Clear Launcher history",
+  "removeLaunchersSavedRecentFilesAndFolders": "Remove Launcher’s saved recent files and folders. System recent files and external providers are not changed.",
+  "previewPane": "Preview pane",
+  "showFilePreview": "Show file preview",
+  "displayAPreviewPaneForTheSelected": "Display a preview pane for the selected file or folder in Launcher.",
+  "openWith2": "Open with",
+  "searchRoots": "Search roots",
+  "foldersSearchedByLauncherOneAbsolutePath": "Folders searched by Launcher, one absolute path (/...) or ~/... path per line.",
+  "foldersOnePerLine": "Folders (one per line)",
+  "enterOneAbsolutePathOrPathPer": "Enter one absolute path (/...) or ~/... path per line.",
+  "excludedPaths": "Excluded paths",
+  "literalLocalPathsSkippedDuringSearchOne": "Literal local paths skipped during search, one absolute path (/...) or ~/... path per line (no glob or relative syntax).",
+  "excludedPathsOnePerLine": "Excluded paths (one per line)",
+  "enterOneLiteralAbsolutePathOrPath": "Enter one literal absolute path (/...) or ~/... path per line (for example, ~/Projects/build). Leave empty for none.",
+  "folderCount": "{count, plural, =1{{count} folder} other{{count} folders}}",
+  "@folderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pathCount": "{count, plural, =1{{count} path} other{{count} paths}}",
+  "@pathCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "enterAtLeastOneRootPath": "Enter at least one root path.",
+  "enterAtMost": "Enter at most {count} entries.",
+  "@enterAtMost": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeDuplicateEntries": "Remove duplicate entries.",
+  "eachRootMustBeAnAbsolutePath": "Each root must be an absolute path (/...) or ~/... path without control characters.",
+  "excludedPathRule": "Each excluded path must be a literal absolute path (/...) or ~/... path of 1 to {count} characters without control characters.",
+  "@excludedPathRule": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "contentSearchSizeLimit": "Content search size limit",
+  "skipSearchingFileContentsForFilesLarger": "Skip searching file contents for files larger than this byte limit.",
+  "sizeInBytes": "Size in bytes",
+  "resultLimit": "Result limit",
+  "maximumNumberOfFileResultsReturnedPer": "Maximum number of file results returned per search query.",
+  "maximumResults": "Maximum results",
+  "howManyDaysLocalFileAndFolder": "How many days local file and folder history entries are kept.",
+  "maximumRecordsPerKind": "Maximum records per kind",
+  "maximumNumberOfFileEntriesAndDirectory": "Maximum number of file entries and directory entries stored separately.",
+  "maximumRecords": "Maximum records",
+  "textPreviewSizeLimit": "Text preview size limit",
+  "maximumFileSizeInBytesLoadedInto": "Maximum file size in bytes loaded into the text preview pane.",
+  "imagePreviewSizeLimit": "Image preview size limit",
+  "maximumFileSizeInBytesDecodedFor": "Maximum file size in bytes decoded for the image preview pane.",
+  "enterBytes": "Enter {min} to {max} bytes (current: {current}).",
+  "@enterBytes": {
+    "placeholders": {
+      "min": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      },
+      "current": {
+        "type": "Object"
+      }
+    }
+  },
+  "editor": "Editor",
+  "executableNameOrAbsolutePathnameNoArguments": "Executable name or absolute pathname (no arguments or shell command). Leave empty to use VISUAL/EDITOR, then the default text app.",
+  "editorExecutableOrPath": "Editor executable or path",
+  "enterAnExecutableNameForExampleNvim": "Enter an executable name (for example, nvim) or an absolute pathname (for example, /usr/bin/hx). Leave empty to use VISUAL/EDITOR, then the default text app.",
+  "enterAnExecutableNameWithoutSpacesOr": "Enter an executable name (without spaces) or an absolute path (/...) without shell operators or control characters.",
+  "terminal": "Terminal",
+  "executableNameOrAbsolutePathnameNoArgumentsOrShellCommandLeaveEmpty": "Executable name or absolute pathname (no arguments or shell command). Leave empty for automatic selection.",
+  "terminalExecutableOrPath": "Terminal executable or path",
+  "enterAnExecutableNameForExampleKitty": "Enter an executable name (for example, kitty) or an absolute pathname (for example, /usr/bin/foot). Leave empty for automatic.",
+  "fileManager": "File manager",
+  "fileManagerExecutableOrPath": "File manager executable or path",
+  "enterAnExecutableNameForExampleNautilus": "Enter an executable name (for example, nautilus) or an absolute pathname (for example, /usr/bin/dolphin). Leave empty for automatic.",
+  "web": "Web",
+  "calc": "Calc",
+  "windows": "Windows",
+  "chars": "Chars",
+  "approximate": "approx.",
+  "typeToFilterLower": "type to filter",
+  "detected": "Detected",
+  "startup": "Startup",
+  "couldNotReadTheStartupPreferenceFrom": "Could not read the startup preference from Remy'a Core.",
+  "fastStartupWasSavedLauncherCouldNot": "Fast startup was saved. Launcher could not prewarm in this session.",
+  "couldNotSaveTheStartupPreference": "Could not save the startup preference.",
+  "startupMode": "Startup mode",
+  "onDemandExitsWhenClosedFastStartup": "On demand exits when closed. Fast startup keeps Launcher in memory and preloads it at sign-in.",
+  "onDemand": "On demand",
+  "fastStartup": "Fast startup",
+  "webSearchReturnedAnInvalidResponse": "Web search returned an invalid response.",
+  "webSearchDisconnectedTryAgain": "Web search disconnected. Try again.",
+  "webSearchIsClosed": "Web search is closed.",
+  "webRequestIsTooLong": "Web request is too long.",
+  "webSearchTimedOutTryAgain": "Web search timed out. Try again.",
+  "webSearchIsUnavailable": "Web search is unavailable.",
+  "loadingWebResults": "Loading Web results",
+  "browserHistoryIsOff": "Browser history is off.",
+  "webSettings": "Web settings",
+  "frequentSitesHeading": "FREQUENT SITES",
+  "searchEngineHeading": "SEARCH {engine}",
+  "@searchEngineHeading": {
+    "placeholders": {
+      "engine": {
+        "type": "Object"
+      }
+    }
+  },
+  "keywordMeta": "keyword {keyword}",
+  "@keywordMeta": {
+    "placeholders": {
+      "keyword": {
+        "type": "Object"
+      }
+    }
+  },
+  "pagesOnHost": "PAGES ON {host}",
+  "@pagesOnHost": {
+    "placeholders": {
+      "host": {
+        "type": "Object"
+      }
+    }
+  },
+  "onHost": "ON {host}",
+  "@onHost": {
+    "placeholders": {
+      "host": {
+        "type": "Object"
+      }
+    }
+  },
+  "bookmarksHistoryHeading": "BOOKMARKS & HISTORY",
+  "searchThisSite": "Search this site",
+  "searchHeading": "SEARCH",
+  "otherEnginesHeading": "OTHER ENGINES",
+  "indexingBrowserProfiles": "Indexing browser profiles",
+  "typeAQueryToSearch": "Type a query to search {engine}.",
+  "@typeAQueryToSearch": {
+    "placeholders": {
+      "engine": {
+        "type": "Object"
+      }
+    }
+  },
+  "noRecentPagesOrBookmarks": "No recent pages or bookmarks.",
+  "bookmarks": "Bookmarks",
+  "visitedTimes": "{count, plural, =1{visited {count} time} other{visited {count} times}}",
+  "@visitedTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "defaultEngine": "Default engine",
+  "keywordNamed": "Keyword {keyword}",
+  "@keywordNamed": {
+    "placeholders": {
+      "keyword": {
+        "type": "Object"
+      }
+    }
+  },
+  "keywordOrType": "Keyword {keyword} · or type “{example}”",
+  "@keywordOrType": {
+    "placeholders": {
+      "keyword": {
+        "type": "Object"
+      },
+      "example": {
+        "type": "Object"
+      }
+    }
+  },
+  "visitCount": "{count, plural, =1{{count} visit} other{{count} visits}}",
+  "@visitCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesAgo": "{count} min ago",
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "hoursAgo": "{count} h ago",
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "yesterday": "Yesterday",
+  "daysAgo": "{count, plural, =1{{count} day ago} other{{count} days ago}}",
+  "@daysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lastWeek": "Last week",
+  "couldNotOpenWebSettings": "Could not open Web settings.",
+  "copyUrl": "Copy URL",
+  "openInPrivateWindow": "Open in private window",
+  "openInBrowserNamed": "Open in {browser}",
+  "@openInBrowserNamed": {
+    "placeholders": {
+      "browser": {
+        "type": "Object"
+      }
+    }
+  },
+  "copyAsMarkdownLink": "Copy as Markdown link",
+  "hiddenFromLauncher": "Hidden from Launcher.",
+  "updatedPinnedSites": "Updated pinned sites.",
+  "couldNotCompleteTheWebAction": "Could not complete the Web action.",
+  "actionUnavailable": "{action} (unavailable)",
+  "@actionUnavailable": {
+    "placeholders": {
+      "action": {
+        "type": "Object"
+      }
+    }
+  },
+  "nextEngine": "Next engine",
+  "searchInstead": "Search instead",
+  "engineKeywords": "Engine keywords",
+  "couldNotLoadBrowserProfiles": "Could not load browser profiles.",
+  "couldNotLoadWebPreferences": "Could not load Web preferences.",
+  "couldNotClearLauncherWebData": "Could not clear Launcher Web data.",
+  "clearLauncherWebData": "Clear Launcher Web data?",
+  "thisTurnsOffAllBrowserProfilesAnd": "This turns off all browser profiles and clears indexed pages, bookmarks, icons, hidden sites, and Web usage from Launcher. Your browser keeps its own history and bookmarks.",
+  "clearData": "Clear data",
+  "browserDataIsTemporarilyLocked": "Browser data is temporarily locked",
+  "browserDataIsInaccessible": "Browser data is inaccessible",
+  "browserDataFormatIsUnsupported": "Browser data format is unsupported",
+  "profileNotFound": "Profile not found",
+  "couldNotSyncThisProfile": "Could not sync this profile",
+  "off": "Off",
+  "syncing": "Syncing…",
+  "indexed": "Indexed",
+  "waitingForFirstSync": "Waiting for first sync",
+  "lastSynced": "{status} · Last synced {date} {time}",
+  "@lastSynced": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      },
+      "date": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "searchBrowserProfile": "Search {browser} profile {profile}",
+  "@searchBrowserProfile": {
+    "placeholders": {
+      "browser": {
+        "type": "Object"
+      },
+      "profile": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotUpdateTheBrowserProfile": "Could not update the browser profile.",
+  "defaultSearchEngine": "Default search engine",
+  "usedByCtrlEnterAndTheFirst": "Used by Ctrl+Enter and the first suggestion in Web search.",
+  "couldNotChangeTheDefaultSearchEngine": "Could not change the default search engine.",
+  "openWebPagesIn": "Open web pages in",
+  "currentWorkspaceReusesABrowserWindowOn": "Current workspace reuses a browser window on it or opens a new one there. Browser window follows the browser’s choice.",
+  "currentWorkspace": "Current workspace",
+  "browserWindow": "Browser window",
+  "couldNotChangeWhereWebPagesOpen": "Could not change where web pages open.",
+  "turnOnABrowserProfileToSearch": "Turn on a browser profile to search its recent history and bookmarks. Launcher keeps the index on this device and removes a profile’s indexed data when you turn it off.",
+  "browserProfiles": "Browser profiles",
+  "couldNotStartBrowserSync": "Could not start browser sync.",
+  "noSupportedBrowserProfilesFound": "No supported browser profiles found.",
+  "localWebData": "Local Web data",
+  "clearWebData": "Clear Web data",
+  "removeTheWebIndexAndSavedWeb": "Remove the Web index and saved Web activity from Launcher.",
+  "clear2": "Clear…",
+  "windowsFailed": "Windows failed.",
+  "couldNotReachTheWindow": "Could not reach the window.",
+  "loadingWindows": "Loading windows",
+  "noOpenWindows": "No open windows.",
+  "noMatchingWindows": "No matching windows.",
+  "hyprlandRecentFirst": "Hyprland · recent first",
+  "moveHere": "Move here",
+  "focusRow": "Focus row",
+  "countOfTotal": "{count} of {total}",
+  "@countOfTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "matchedKind": "{kind} · matched kind",
+  "@matchedKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "matchedKeyword": "matched keyword “{text}”",
+  "@matchedKeyword": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "matchedComment": "matched comment “{text}”",
+  "@matchedComment": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "usingSavedRates": "Couldn't update. Using saved rates",
+  "usingRatesFrom": "Couldn't update. Using rates from {date}",
+  "@usingRatesFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotCopyEmoji": "Could not copy the emoji.",
+  "couldNotCopySymbol": "Could not copy the symbol.",
+  "matchCount": "{count, plural, =1{{count} match} other{{count} matches}}",
+  "@matchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "atLeastMatches": "{count, plural, =1{At least {count} match} other{At least {count} matches}}",
+  "@atLeastMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shortHours": "{count} h",
+  "@shortHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shortDays": "{count} d",
+  "@shortDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "enterItems": "{count, plural, =1{Enter 1} other{Enter 1 to {count} items}}",
+  "@enterItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "enterDays": "{count, plural, =1{Enter 1} other{Enter 1 to {count} days}}",
+  "@enterDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "disabledLower": "disabled",
+  "folderAt": "Folder {name}, {location}",
+  "@folderAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "fileAt": "File {name}, {location}",
+  "@fileAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "enterResults": "Enter {min} to {max} results.",
+  "@enterResults": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "enterDaysRange": "Enter {min} to {max} days.",
+  "@enterDaysRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "enterRecords": "Enter {min} to {max} records.",
+  "@enterRecords": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "resultCount": "{count, plural, =1{{count} result} other{{count} results}}",
+  "@resultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordCount": "{count, plural, =1{{count} record} other{{count} records}}",
+  "@recordCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "misreadMath": "Can't read this as math",
+  "misreadUnits": "Can't read this as a unit conversion",
+  "misreadCurrency": "Can't read this as a currency conversion",
+  "misreadDate": "Can't read this as a date",
+  "misreadBits": "Can't read this as bits",
+  "calculatorPlaceholder": "{type}, e.g. {example}",
+  "@calculatorPlaceholder": {
+    "description": "Search field hint for a pinned calculation type",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "searchEmojiPlaceholder": "Search emoji by name, feeling, or shortcode…",
+  "copied": "Copied",
+  "timesCopied": "Times copied",
+  "size": "Size",
+  "storedOnDisk": "Stored on disk",
+  "@copied": {
+    "description": "Label of the date and time of the copy"
+  },
+  "searchAppsFilesHistory": "Search apps, files, history…",
+  "openTerminalHere": "Open terminal here",
+  "runInTerminalAsk": "Run in terminal…",
+  "copyPath": "Copy path",
+  "copyFile": "Copy file"
+}

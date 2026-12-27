@@ -10,7 +10,7 @@ extension _LauncherView on _ClipboardLauncherState {
       ], mode: .detached);
     } on ProcessException {
       if (mounted) {
-        _rebuild(() => _status = 'Could not open Launcher Settings.');
+        _rebuild(() => _status = l10n.couldNotOpenLauncherSettings);
       }
       return;
     }
@@ -89,8 +89,9 @@ extension _LauncherView on _ClipboardLauncherState {
                               : _inWeb && _web.engine != null
                               ? LauncherQueryToken(
                                   _web.engine!.label,
-                                  removeLabel:
-                                      'Remove ${_web.engine!.label} search engine',
+                                  removeLabel: l10n.removeSearchEngine(
+                                    engine: _web.engine!.label,
+                                  ),
                                   onRemove: () => _setScope(
                                     .web,
                                     initialQuery: _search.text,
@@ -110,29 +111,27 @@ extension _LauncherView on _ClipboardLauncherState {
                               : null,
                           placeholder: _inFiles
                               ? (_files.contents
-                                    ? 'Search inside files…'
-                                    : 'Search files by name, or start with / or ~…')
+                                    ? l10n.searchInsideFiles
+                                    : l10n.searchFilesByNameOrStartWith)
                               : _inWeb
-                              ? 'Search history & bookmarks, or type a URL…'
+                              ? l10n.searchHistoryBookmarksOrTypeAUrl
                               : _inClipboard
-                              ? 'Filter clipboard…'
+                              ? l10n.filterClipboard
                               : _inCalculator
                               ? _calculator.type.placeholder
                               : _inApps
                               ? (_apps.ready
-                                    ? 'Filter ${_apps.result.total} apps by name, kind or keyword…'
-                                    : 'Filter apps by name, kind or keyword…')
+                                    ? l10n.filterApps(count: _apps.result.total)
+                                    : l10n.filterAppsByNameKindOrKeyword)
                               : _inWindows
-                              ? 'Filter windows by title or class…'
+                              ? l10n.filterWindowsByTitleOrClass
                               : _inEmoji
                               ? (_inSymbols
-                                    ? 'Search symbols by name or code point…'
-                                    : emojiSearchPlaceholder(
-                                        Localizations.localeOf(context),
-                                      ))
+                                    ? l10n.searchSymbolsByNameOrCodePoint
+                                    : l10n.searchEmojiPlaceholder)
                               : _inActions
-                              ? 'Filter actions…'
-                              : 'Search launcher…',
+                              ? l10n.filterActions
+                              : l10n.searchLauncher,
                           onChanged: _searchChanged,
                           trailing: _inFiles && !compact
                               ? _filesSearchHint()
@@ -142,18 +141,22 @@ extension _LauncherView on _ClipboardLauncherState {
                               ? AppsSearchHint(_apps)
                               : _inWindows && _windows.ready
                               ? Text(
-                                  '${_windows.windows.length} windows',
+                                  l10n.windowCount(
+                                    count: _windows.windows.length,
+                                  ),
                                   style: Theme.of(context).textTheme.bodySmall,
                                 )
                               : _inClipboard && _error == null
                               ? Text(
-                                  '${_visibleEntries.length} items',
+                                  l10n.itemCount(count: _visibleEntries.length),
                                   style: Theme.of(context).textTheme.bodySmall,
                                 )
                               : _inCalculator &&
                                     _calculator.type != .auto &&
                                     _search.text.isEmpty
-                              ? const RemyaKeyHint(['⌫'], label: 'back to Auto')
+                              ? RemyaKeyHint(const [
+                                  '⌫',
+                                ], label: l10n.backToAutoLower)
                               : _inCalculator && _calculator.searchHint != null
                               ? Text(
                                   _calculator.searchHint!,
@@ -242,10 +245,10 @@ extension _LauncherView on _ClipboardLauncherState {
     if (_inActions) {
       if (_error != null) return _unavailable();
       if (_loading) return const RemyaLoadingBar();
-      if (!_showsClear) return const _Message('No matching actions.');
+      if (!_showsClear) return _Message(l10n.noMatchingActions);
       return LauncherResultRow(
-        title: const TextSpan(text: 'Clear clipboard history'),
-        subtitle: 'Remy\'a Launcher',
+        title: TextSpan(text: l10n.clearClipboardHistory2),
+        subtitle: l10n.remyaLauncher,
         leading: const LauncherSymbolTile(.trash, selected: true),
         trailing: const RemyaKeyHint(['↵']),
         selected: true,
@@ -253,8 +256,8 @@ extension _LauncherView on _ClipboardLauncherState {
       );
     }
     final clipboardRow = LauncherResultRow(
-      title: const TextSpan(text: 'Clipboard history'),
-      subtitle: 'Search and paste recently copied items',
+      title: TextSpan(text: l10n.clipboardHistory),
+      subtitle: l10n.searchAndPasteRecentlyCopiedItems,
       leading: const LauncherSymbolTile(.clipboard),
       trailing: RemyaKeyHint(['Ctrl', LauncherScope.clipboard.shortcutNumber]),
       onPressed: () => _setScope(.clipboard),
@@ -277,16 +280,15 @@ extension _LauncherView on _ClipboardLauncherState {
             else
               LauncherResultRow(
                 title: TextSpan(
-                  text: scope == .calculator ? 'Calculator' : scope.label,
+                  text: scope == .calculator ? l10n.calculator : scope.label,
                 ),
                 subtitle: switch (scope) {
-                  .apps => 'Search installed applications',
-                  .files => 'Search files and folders',
-                  .web => 'Search browsing history, bookmarks, or the web',
-                  .calculator =>
-                    'Math, units, currency, dates, time zones, number bases',
-                  .windows => 'Focus an open window or move it here',
-                  .emoji => 'Find and copy emoji and symbols',
+                  .apps => l10n.searchInstalledApplications,
+                  .files => l10n.searchFilesAndFolders,
+                  .web => l10n.searchBrowsingHistoryBookmarksOrTheWeb,
+                  .calculator => l10n.mathUnitsCurrencyDatesTimeZonesNumber,
+                  .windows => l10n.focusAnOpenWindowOrMoveIt,
+                  .emoji => l10n.findAndCopyEmojiAndSymbols,
                   _ => '',
                 },
                 leading: LauncherSymbolTile(scope.icon),
@@ -329,7 +331,7 @@ extension _LauncherView on _ClipboardLauncherState {
         list,
         if (rowsFirst) ?calculator,
         if (_all.settled && _all.rows.isEmpty && calculator == null)
-          const _Message('No matching results.'),
+          _Message(l10n.noMatchingResults),
       ],
     );
   }
@@ -341,8 +343,8 @@ extension _LauncherView on _ClipboardLauncherState {
   }) {
     if (_error != null) return _unavailable();
     if (_loading && _entries.isEmpty) {
-      return const LinearProgressIndicator(
-        semanticsLabel: 'Loading clipboard history',
+      return LinearProgressIndicator(
+        semanticsLabel: l10n.loadingClipboardHistory,
       );
     }
     final visible = _visibleEntries;
@@ -371,9 +373,9 @@ extension _LauncherView on _ClipboardLauncherState {
           _Message(
             _entries.isEmpty
                 ? _enabled
-                      ? 'Clipboard history is empty.'
-                      : 'Clipboard history is paused.'
-                : 'No matching clipboard entries.',
+                      ? l10n.clipboardHistoryIsEmpty
+                      : l10n.clipboardHistoryIsPaused
+                : l10n.noMatchingClipboardEntries,
           ),
         ],
       );
@@ -409,7 +411,7 @@ extension _LauncherView on _ClipboardLauncherState {
       for (final action in actions)
         if (action.key != LogicalKeyboardKey.keyD && !action.alt) action.hint,
       if (selected.kind == .color && clipboardColor(selected.color) != null)
-        const RemyaKeyHint(['Alt', '1–4'], label: 'Paste in that format'),
+        RemyaKeyHint(const ['Alt', '1–4'], label: l10n.pasteInThatFormat),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -426,7 +428,7 @@ extension _LauncherView on _ClipboardLauncherState {
                 : null;
             if (selected.kind == .command) _shownCommandPreview = detail?.text;
             if (snapshot.hasError) {
-              return const _Message('Preview unavailable.');
+              return _Message(l10n.previewUnavailable);
             }
             return ClipboardLivePreview(
               entry: selected,
@@ -451,7 +453,7 @@ extension _LauncherView on _ClipboardLauncherState {
       _Message(_error!),
       TextButton(
         onPressed: _loading ? null : _startWatch,
-        child: const Text('Retry'),
+        child: Text(l10n.retry),
       ),
     ],
   );
@@ -468,7 +470,7 @@ extension _LauncherView on _ClipboardLauncherState {
       leading: footer.leading,
       trailing: [
         ...footer.trailing,
-        const RemyaKeyHint(['Ctrl', ','], label: 'Launcher Settings'),
+        RemyaKeyHint(const ['Ctrl', ','], label: l10n.launcherSettings),
       ],
     );
   }
@@ -510,14 +512,14 @@ extension _LauncherView on _ClipboardLauncherState {
             ].contains(action.key))
               action.hint,
         if (_scope == .all && _calculator.hasInlineResult) ...[
-          const RemyaKeyHint(['↵'], label: 'Copy'),
+          RemyaKeyHint(const ['↵'], label: l10n.copy),
           RemyaKeyHint(const ['Tab'], label: _calculator.openLabel),
         ],
-        if (!_inClipboard) const RemyaKeyHint(['Esc'], label: 'Close'),
+        if (!_inClipboard) RemyaKeyHint(const ['Esc'], label: l10n.close),
       ],
       trailing: [
         if (selected?.kind == .hidden && _error == null)
-          const RemyaKeyHint(['Ctrl', 'Space'], label: 'Reveal hidden'),
+          RemyaKeyHint(const ['Ctrl', 'Space'], label: l10n.revealHidden),
       ],
     );
   }

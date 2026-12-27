@@ -5,19 +5,28 @@ import 'dart:typed_data';
 
 import 'package:remya_client/remya_client.dart';
 
+import '../../l10n/l10n.dart';
+
 enum ClipboardKind {
-  text('Text'),
-  command('Command'),
-  code('Code'),
-  image('Image'),
-  link('Link'),
-  color('Color'),
-  files('Files'),
-  hidden('Hidden');
+  text,
+  command,
+  code,
+  image,
+  link,
+  color,
+  files,
+  hidden;
 
-  const ClipboardKind(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    .text => l10n.text,
+    .command => l10n.command,
+    .code => l10n.code,
+    .image => l10n.image,
+    .link => l10n.link,
+    .color => l10n.color,
+    .files => l10n.files,
+    .hidden => l10n.hidden,
+  };
 }
 
 class ClipboardEntry {
@@ -100,9 +109,7 @@ class ClipboardClient {
       if (reply['id'] != 'remya-launcher.clipboard-history' ||
           reply['availability'] != 'available' ||
           reply['value'] is! bool) {
-        throw const ClipboardServiceException(
-          'Clipboard policy is unavailable.',
-        );
+        throw ClipboardServiceException(l10n.clipboardPolicyIsUnavailable);
       }
       return reply['value'] as bool;
     } finally {
@@ -163,13 +170,9 @@ class ClipboardClient {
           .timeout(const Duration(seconds: 8))
           .first;
     } on SocketException {
-      throw const ClipboardServiceException(
-        'Clipboard service is unavailable.',
-      );
+      throw ClipboardServiceException(l10n.clipboardServiceIsUnavailable);
     } on TimeoutException {
-      throw const ClipboardServiceException(
-        'Clipboard service did not respond.',
-      );
+      throw ClipboardServiceException(l10n.clipboardServiceDidNotRespond);
     }
   }
 
@@ -179,18 +182,14 @@ class ClipboardClient {
         yield null;
       }
     } on SocketException {
-      throw const ClipboardServiceException(
-        'Clipboard service is unavailable.',
-      );
+      throw ClipboardServiceException(l10n.clipboardServiceIsUnavailable);
     }
   }
 
   Stream<Object?> _exchange(Map<String, Object?> request) async* {
     final runtime = Platform.environment['XDG_RUNTIME_DIR'];
     if (runtime == null || !runtime.startsWith('/')) {
-      throw const ClipboardServiceException(
-        'Clipboard service is unavailable.',
-      );
+      throw ClipboardServiceException(l10n.clipboardServiceIsUnavailable);
     }
     final socket = await Socket.connect(
       InternetAddress('$runtime/remya-launcher/clipboard.sock', type: .unix),
@@ -220,9 +219,7 @@ class ClipboardClient {
         final end = newline < 0 ? chunk.length : newline;
         // A 20 MB source image expands to less than 28 MB in base64.
         if (line.length + end - start > 32 * 1024 * 1024) {
-          throw const ClipboardServiceException(
-            'Clipboard response is too large.',
-          );
+          throw ClipboardServiceException(l10n.clipboardResponseIsTooLarge);
         }
         line.add(Uint8List.sublistView(chunk, start, end));
         if (newline < 0) break;
@@ -231,7 +228,7 @@ class ClipboardClient {
       }
     }
     if (line.isNotEmpty) {
-      throw const ClipboardServiceException('Incomplete clipboard response.');
+      throw ClipboardServiceException(l10n.incompleteClipboardResponse);
     }
   }
 }

@@ -3,10 +3,10 @@ part of 'clipboard_launcher.dart';
 extension _WebLauncher on _ClipboardLauncherState {
   Widget? _webSearchHint(BuildContext context) {
     if (_web.completionSuffix(_search.text) != null) {
-      return const RemyaKeyHint(['→'], label: 'accept');
+      return RemyaKeyHint(const ['→'], label: l10n.acceptLower);
     }
     if (_web.engine != null && _search.text.isEmpty) {
-      return const RemyaKeyHint(['⌫'], label: 'remove engine');
+      return RemyaKeyHint(const ['⌫'], label: l10n.removeEngine);
     }
     final result = _web.result;
     if (result == null) return null;
@@ -16,7 +16,7 @@ extension _WebLauncher on _ClipboardLauncherState {
     final count = result.matchedCount;
     final label = [
       if (browsers.isNotEmpty) browsers,
-      if (_search.text.isNotEmpty) '$count ${count == 1 ? 'match' : 'matches'}',
+      if (_search.text.isNotEmpty) l10n.matchCount(count: count),
     ].join(' · ');
     return label.isEmpty
         ? null
@@ -56,20 +56,20 @@ extension _WebLauncher on _ClipboardLauncherState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(site ? 'Hide this site?' : 'Hide this page?'),
+        title: Text(site ? l10n.hideThisSite : l10n.hideThisPage),
         content: Text(
           site
-              ? '${choice.hostname} will be hidden in Launcher. Your browsers keep their own history and bookmarks.'
-              : 'This page will be hidden in Launcher. Your browsers keep their own history and bookmarks.',
+              ? l10n.siteWillBeHidden(site: choice.hostname)
+              : l10n.thisPageWillBeHiddenInLauncher,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Hide'),
+            child: Text(l10n.hideLabel),
           ),
         ],
       ),
@@ -84,7 +84,7 @@ extension _WebLauncher on _ClipboardLauncherState {
     final engine = await showDialog<WebEngine>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Web search keywords'),
+        title: Text(l10n.webSearchKeywords),
         children: [
           for (final engine in _web.engines)
             SimpleDialogOption(
@@ -95,9 +95,9 @@ extension _WebLauncher on _ClipboardLauncherState {
               ),
             ),
           if (_web.engines.isEmpty)
-            const Padding(
-              padding: .all(16),
-              child: Text('Search engines are unavailable.'),
+            Padding(
+              padding: const .all(16),
+              child: Text(l10n.searchEnginesAreUnavailable),
             ),
         ],
       ),

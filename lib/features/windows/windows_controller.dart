@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../apps/apps_client.dart';
 
 /// Lists open Hyprland windows for the Windows scope and focuses or moves them.
@@ -90,7 +91,7 @@ class WindowsController extends ChangeNotifier {
       }
     } on Object catch (failure) {
       if (_disposed || revision != _revision || request != _request) return;
-      error = failure is AppsException ? failure.message : 'Windows failed.';
+      error = failure is AppsException ? failure.message : l10n.windowsFailed;
     } finally {
       if (request == _request) _requesting = false;
     }
@@ -132,7 +133,7 @@ class WindowsController extends ChangeNotifier {
       if (_disposed || revision != _revision) return;
       actionError = failure is AppsException
           ? failure.message
-          : 'Could not reach the window.';
+          : l10n.couldNotReachTheWindow;
       unawaited(_refresh());
     } finally {
       busy = false;

@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
 
 typedef CalculatorExample = ({
@@ -8,142 +9,130 @@ typedef CalculatorExample = ({
 
 /// Calculation types the user can pin. [auto] lets the backend decide.
 enum CalculatorType {
-  auto('Auto'),
-  math(
-    'Math',
-    icon: .calculate,
-    noun: 'math',
-    summary: 'arithmetic, functions, variables',
-    sample: '(42 - 7) * 1.08',
-    kinds: {'math'},
-    examples: [
-      (
-        query: '(42 - 7) * 1.08',
-        description: 'Arithmetic with parentheses',
-        icon: .calculate,
-      ),
-      (
-        query: 'sqrt(2) * 3^2',
-        description: 'Functions and powers',
-        icon: .functions,
-      ),
-      (query: '2 * pi * 6', description: 'Constants', icon: .pi),
-    ],
-  ),
+  auto,
+  math(icon: .calculate, sample: '(42 - 7) * 1.08', kinds: {'math'}),
   units(
-    'Units',
     icon: .straighten,
-    noun: 'a unit conversion',
-    summary: 'measurements and chemical amounts',
     sample: '100 Mbps to MB/s',
     kinds: {'unit_conversion', 'chemistry_conversion'},
-    examples: [
-      (
-        query: '100 Mbps to MB/s',
-        description: 'Data rates and sizes',
-        icon: .straighten,
-      ),
-      (
-        query: '100 km/h to mph',
-        description: 'Everyday measurements',
-        icon: .straighten,
-      ),
-      (
-        query: '2 mmol to mg using NaCl',
-        description: 'Chemical amounts',
-        icon: .straighten,
-      ),
-    ],
   ),
-  currency(
-    'Currency',
-    icon: .money,
-    noun: 'a currency conversion',
-    summary: 'daily reference rates',
-    sample: '100 usd to eur',
-    kinds: {'currency'},
-    examples: [
-      (query: '100 usd to eur', description: 'Currency codes', icon: .money),
-      (query: '¥2999 in usd', description: 'Currency symbols', icon: .money),
-    ],
-  ),
+  currency(icon: .money, sample: '100 usd to eur', kinds: {'currency'}),
   date(
-    'Date',
     icon: .event,
-    noun: 'a date',
-    summary: 'add, subtract, compare, time zones',
     sample: 'today + 2 weeks',
     kinds: {'date', 'time_conversion'},
-    examples: [
-      (
-        query: 'today + 2 weeks 3 days',
-        description: 'Add or subtract d, w, mo, y, h, min',
-        icon: .event,
-      ),
-      (
-        query: 'today - (2025-01-01 + 1 week)',
-        description: 'Days between two dates',
-        icon: .event,
-      ),
-      (
-        query: '3 weeks after Mar 20 2026',
-        description: 'Say it: ago, from now, since, until, next friday',
-        icon: .event,
-      ),
-      (
-        query: '3pm PST in beijing',
-        description: 'Convert between time zones',
-        icon: .schedule,
-      ),
-    ],
   ),
   bits(
-    'Bits',
     icon: .memory,
-    noun: 'bits',
-    summary: 'number bases, bitwise, float formats',
     sample: '0xff & 12',
     kinds: {'programmer', 'float_format'},
-    examples: [
-      (
-        query: '255',
-        description: 'Hex, decimal, octal and binary',
-        icon: .memory,
-      ),
-      (query: '0xff & 12', description: 'Bitwise operations', icon: .memory),
-      (
-        query: '1.5',
-        description: 'Stored as fp32, fp16 and bf16',
-        icon: .memory,
-      ),
-    ],
   );
 
-  const CalculatorType(
-    this.label, {
-    this.icon,
-    this.noun = '',
-    this.summary = '',
-    this.sample = '',
-    this.kinds = const {},
-    this.examples = const [],
-  });
-
-  final String label;
+  const CalculatorType({this.icon, this.sample = '', this.kinds = const {}});
 
   /// Null for [auto], which is not a type of its own.
   final LauncherIconName? icon;
-  final String noun;
-  final String summary;
   final String sample;
 
   /// Backend candidate kinds that belong to this type.
   final Set<String> kinds;
-  final List<CalculatorExample> examples;
+
+  String get label => switch (this) {
+    .auto => l10n.auto,
+    .math => l10n.math,
+    .units => l10n.units,
+    .currency => l10n.currency,
+    .date => l10n.date,
+    .bits => l10n.bits,
+  };
+
+  String get summary => switch (this) {
+    .auto => '',
+    .math => l10n.arithmeticFunctionsVariables,
+    .units => l10n.measurementsAndChemicalAmounts,
+    .currency => l10n.dailyReferenceRates,
+    .date => l10n.addSubtractCompareTimeZones,
+    .bits => l10n.numberBasesBitwiseFloatFormats,
+  };
+
+  /// Says that the input does not fit this type.
+  String get misread => switch (this) {
+    .auto => l10n.cantReadThisAsTheSelectedType,
+    .math => l10n.misreadMath,
+    .units => l10n.misreadUnits,
+    .currency => l10n.misreadCurrency,
+    .date => l10n.misreadDate,
+    .bits => l10n.misreadBits,
+  };
+
+  List<CalculatorExample> get examples => switch (this) {
+    .auto => const [],
+    .math => [
+      (
+        query: '(42 - 7) * 1.08',
+        description: l10n.arithmeticWithParentheses,
+        icon: .calculate,
+      ),
+      (
+        query: 'sqrt(2) * 3^2',
+        description: l10n.functionsAndPowers,
+        icon: .functions,
+      ),
+      (query: '2 * pi * 6', description: l10n.constants, icon: .pi),
+    ],
+    .units => [
+      (
+        query: '100 Mbps to MB/s',
+        description: l10n.dataRatesAndSizes,
+        icon: .straighten,
+      ),
+      (
+        query: '100 km/h to mph',
+        description: l10n.everydayMeasurements,
+        icon: .straighten,
+      ),
+      (
+        query: '2 mmol to mg using NaCl',
+        description: l10n.chemicalAmounts,
+        icon: .straighten,
+      ),
+    ],
+    .currency => [
+      (query: '100 usd to eur', description: l10n.currencyCodes, icon: .money),
+      (query: '¥2999 in usd', description: l10n.currencySymbols, icon: .money),
+    ],
+    .date => [
+      (
+        query: 'today + 2 weeks 3 days',
+        description: l10n.addOrSubtractDWMoY,
+        icon: .event,
+      ),
+      (
+        query: 'today - (2025-01-01 + 1 week)',
+        description: l10n.daysBetweenTwoDates,
+        icon: .event,
+      ),
+      (
+        query: '3 weeks after Mar 20 2026',
+        description: l10n.sayItAgoFromNowSinceUntil,
+        icon: .event,
+      ),
+      (
+        query: '3pm PST in beijing',
+        description: l10n.convertBetweenTimeZones,
+        icon: .schedule,
+      ),
+    ],
+    .bits => [
+      (query: '255', description: l10n.hexDecimalOctalAndBinary, icon: .memory),
+      (query: '0xff & 12', description: l10n.bitwiseOperations, icon: .memory),
+      (query: '1.5', description: l10n.storedAsFp32Fp16AndBf16, icon: .memory),
+    ],
+  };
 
   String get placeholder => this == auto
-      ? 'Expression, conversion, or search functions & units'
-      : '$label, e.g. $sample';
+      ? l10n.expressionConversionOrSearchFunctionsUnits
+      : l10n.calculatorPlaceholder(type: label, example: sample);
 
   static CalculatorType? forKind(String? kind) =>
       values.where((type) => type.kinds.contains(kind)).firstOrNull;

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../apps/apps_icon.dart';
 import '../launcher/launcher_panel.dart';
 import '../launcher/launcher_results.dart';
@@ -24,19 +25,19 @@ class WindowsResults extends StatelessWidget {
           spacing: 8,
           children: [
             Expanded(child: Text(error)),
-            TextButton(onPressed: c.retry, child: const Text('Retry')),
+            TextButton(onPressed: c.retry, child: Text(l10n.retry)),
           ],
         ),
       );
     }
     if (!c.ready && c.windows.isEmpty) {
-      return const LinearProgressIndicator(semanticsLabel: 'Loading windows');
+      return LinearProgressIndicator(semanticsLabel: l10n.loadingWindows);
     }
     if (c.windows.isEmpty) {
       return Padding(
         padding: const .all(12),
         child: Text(
-          c.query.trim().isEmpty ? 'No open windows.' : 'No matching windows.',
+          c.query.trim().isEmpty ? l10n.noOpenWindows : l10n.noMatchingWindows,
         ),
       );
     }
@@ -46,9 +47,9 @@ class WindowsResults extends StatelessWidget {
       crossAxisAlignment: .stretch,
       children: [
         LauncherSectionHeader(
-          'OPEN WINDOWS',
+          l10n.openWindowsHeading,
           height: 28,
-          trailing: Text('Hyprland · recent first', style: style),
+          trailing: Text(l10n.hyprlandRecentFirst, style: style),
         ),
         Flexible(
           child: SizedBox(
@@ -107,7 +108,7 @@ class _WindowRow extends StatelessWidget {
           children: [
             if (c.showIndices && index < 9) RemyaKeycap('${index + 1}'),
             Text(
-              'Workspace ${window.workspace}',
+              l10n.workspaceNamed(id: window.workspace),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             if (selected) const RemyaKeycap('↵'),
@@ -129,16 +130,16 @@ LauncherFooter windowsFooter(WindowsController c, {required bool singleLine}) =>
     LauncherFooter(
       singleLine: singleLine,
       leading: [
-        if (c.selected != null) ...const [
-          RemyaKeyHint(['↵'], label: 'Focus'),
-          RemyaKeyHint(['Ctrl', '↵'], label: 'Move here'),
+        if (c.selected != null) ...[
+          RemyaKeyHint(const ['↵'], label: l10n.focus),
+          RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.moveHere),
         ],
-        const RemyaKeyHint(['Esc'], label: 'Back'),
+        RemyaKeyHint(const ['Esc'], label: l10n.back),
       ],
       trailing: [
-        if (c.windows.length > 1) ...const [
-          RemyaKeyHint(['↑', '↓'], label: 'Navigate'),
-          RemyaKeyHint(['Alt', '1–9'], label: 'Focus row'),
+        if (c.windows.length > 1) ...[
+          RemyaKeyHint(const ['↑', '↓'], label: l10n.navigate),
+          RemyaKeyHint(const ['Alt', '1–9'], label: l10n.focusRow),
         ],
       ],
     );

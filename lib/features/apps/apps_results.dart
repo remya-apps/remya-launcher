@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
 import '../launcher/launcher_panel.dart';
@@ -50,7 +51,7 @@ class _AppsResultsState extends State<AppsResults> {
                   Expanded(child: Text(error)),
                   TextButton(
                     onPressed: () => c.update(.apps, c.query, immediate: true),
-                    child: const Text('Retry'),
+                    child: Text(l10n.retry),
                   ),
                 ],
               ),
@@ -59,7 +60,7 @@ class _AppsResultsState extends State<AppsResults> {
     }
     if (c.loading && c.result.total == 0) {
       return c.inApps
-          ? const LinearProgressIndicator(semanticsLabel: 'Loading apps')
+          ? LinearProgressIndicator(semanticsLabel: l10n.loadingApps)
           : const SizedBox.shrink();
     }
 
@@ -115,7 +116,7 @@ class _AppsResultsState extends State<AppsResults> {
       add(
         28,
         () => LauncherSectionHeader(
-          c.inApps ? 'FREQUENT' : 'PINNED',
+          c.inApps ? l10n.frequentHeading : l10n.pinnedHeading,
           height: 28,
           trailing: Row(
             spacing: 4,
@@ -159,31 +160,31 @@ class _AppsResultsState extends State<AppsResults> {
     if (c.apps.isNotEmpty) {
       header(
         c.result.hidden
-            ? 'HIDDEN'
+            ? l10n.hiddenHeading
             : c.empty
-            ? 'ALL APPS'
-            : 'APPS',
+            ? l10n.allAppsHeading
+            : l10n.appsHeading,
         meta: !c.inApps
             ? null
             : c.result.hidden
-            ? 'Ctrl H to show'
+            ? l10n.ctrlHToShow
             : c.expandedId != null
-            ? '${c.result.matched} of ${c.result.total}'
+            ? l10n.countOfTotal(count: c.result.matched, total: c.result.total)
             : c.empty
-            ? '${c.result.total} · by name'
-            : 'name › kind › keywords',
+            ? l10n.countByName(count: c.result.total)
+            : l10n.nameKindKeywords,
       );
       for (final app in c.apps) {
         row(AppChoice(app));
         if (c.expandedId != app.id || app.actionId != null) continue;
         if (app.windows.isNotEmpty) {
-          header('OPEN WINDOWS', meta: 'Hyprland', child: true);
+          header(l10n.openWindowsHeading, meta: 'Hyprland', child: true);
           for (final window in app.windows) {
             row(AppChoice(app, window: window), child: true);
           }
         }
         if (app.actions.isNotEmpty) {
-          header('DESKTOP ACTIONS', meta: app.id, child: true);
+          header(l10n.desktopActionsHeading, meta: app.id, child: true);
           for (final action in app.actions) {
             row(AppChoice(app, action: action), child: true);
           }
@@ -203,27 +204,25 @@ class _AppsResultsState extends State<AppsResults> {
             spacing: 12,
             children: [
               const LauncherIcon(.apps, size: 18),
-              Expanded(
-                child: Text('No installed app matches “${c.query.trim()}”'),
-              ),
+              Expanded(child: Text(l10n.noAppMatches(query: c.query.trim()))),
               if (widget.tileColumns == 6)
-                const _Meta('Checked names, kinds, keywords and hidden apps'),
+                _Meta(l10n.checkedNamesKindsKeywordsAndHiddenApps),
             ],
           ),
         ),
       );
       if (c.result.packages.isNotEmpty) {
-        header('INSTALL', meta: 'local package databases · offline');
+        header(l10n.installHeading, meta: l10n.localPackageDatabasesOffline);
         for (final package in c.result.packages) {
           row(AppChoice.install(package));
         }
       }
       add(
         28,
-        () => const LauncherSectionHeader(
-          'ELSEWHERE',
+        () => LauncherSectionHeader(
+          l10n.elsewhereHeading,
           height: 28,
-          trailing: RemyaKeyHint(['Ctrl', '↵']),
+          trailing: const RemyaKeyHint(['Ctrl', '↵']),
         ),
       );
       row(const AppChoice.web());
@@ -235,7 +234,7 @@ class _AppsResultsState extends State<AppsResults> {
         () => Padding(
           padding: const .all(12),
           child: Text(
-            c.empty ? 'No visible applications.' : 'No matching apps.',
+            c.empty ? l10n.noVisibleApplications : l10n.noMatchingApps,
           ),
         ),
       );
@@ -389,21 +388,21 @@ class AppResultRow extends StatelessWidget {
     var title = '';
     var description = '';
     var meta = '';
-    var primary = 'Open';
+    var primary = l10n.open;
     var match = query;
     var icon = LauncherIconName.apps;
     InlineSpan? subtitle;
     if (window != null) {
       title = window.title.isEmpty ? app!.name : window.title;
-      description = 'Workspace ${window.workspace}';
-      meta = 'ws ${window.workspace}';
-      primary = 'Focus';
+      description = l10n.workspaceNamed(id: window.workspace);
+      meta = l10n.workspaceShort(id: window.workspace);
+      primary = l10n.focus;
       icon = .window;
       match = '';
     } else if (action != null) {
       title = action.name;
-      description = 'Action ${action.id}';
-      primary = 'Run';
+      description = l10n.actionNamed(id: action.id);
+      primary = l10n.run;
       icon = action.id.contains('private') || action.id.contains('incognito')
           ? .lock
           : .openNew;
@@ -419,53 +418,62 @@ class AppResultRow extends StatelessWidget {
       description = app.description;
       if (app.matchKind == 'kind') {
         final kind = app.matchText ?? app.description;
+        final (before, after) = messageParts(
+          (value) => l10n.matchedKind(kind: value),
+        );
         subtitle = TextSpan(
+          text: before,
           children: [
             launcherHighlight(kind, query, colors.primary),
-            const TextSpan(text: ' · matched kind'),
+            TextSpan(text: after),
           ],
         );
       } else if (app.matchKind == 'keyword' || app.matchKind == 'comment') {
         final matchText = app.matchText ?? '';
+        final (before, after) = messageParts(
+          app.matchKind == 'keyword'
+              ? (value) => l10n.matchedKeyword(text: value)
+              : (value) => l10n.matchedComment(text: value),
+        );
         subtitle = TextSpan(
           text:
-              '${description.isEmpty || description == matchText ? '' : '$description · '}matched ${app.matchKind} “',
+              '${description.isEmpty || description == matchText ? '' : '$description · '}$before',
           children: [
             launcherHighlight(matchText, query, colors.primary),
-            const TextSpan(text: '”'),
+            TextSpan(text: after),
           ],
         );
       } else {
         final detail = directAction != null
-            ? 'Action ${directAction.id}'
+            ? l10n.actionNamed(id: directAction.id)
             : running && selected
-            ? 'running on workspace ${app.windows.first.workspace}'
+            ? l10n.runningOnWorkspace(id: app.windows.first.workspace)
             : running && c.expandedId == app.id
-            ? '${app.windows.length} open windows'
+            ? l10n.openWindowCount(count: app.windows.length)
             : app.source == 'Flatpak'
             ? app.id.replaceFirst(RegExp(r'\.desktop$'), '')
             : app.terminal
-            ? 'opens in terminal'
+            ? l10n.opensInTerminal
             : '';
         description = [
           description,
           detail,
         ].where((s) => s.isNotEmpty).join(' · ');
       }
-      primary = directAction != null ? 'Run' : 'Open';
+      primary = directAction != null ? l10n.run : l10n.open;
       meta = c.expandedId == app.id && directAction == null
-          ? 'Expanded'
+          ? l10n.expanded
           : running
-          ? 'Running · ${app.windows.length}'
-          : app.source ?? (app.terminal ? 'Terminal app' : '');
+          ? l10n.runningCount(count: app.windows.length)
+          : app.source ?? (app.terminal ? l10n.terminalApp : '');
     } else if (package != null) {
       title = package.name;
       description = package.description;
       meta = package.source;
-      primary = 'Install';
+      primary = l10n.install;
       icon = .download;
     } else {
-      title = 'Search the web for “$query”';
+      title = l10n.searchTheWebFor(query: query);
       description = 'DuckDuckGo';
       icon = .search;
     }
@@ -566,12 +574,15 @@ class AppsSearchHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = this.controller;
     if (controller.expandedId != null) {
-      return const RemyaKeyHint(['Ctrl', '←'], label: 'collapse');
+      return RemyaKeyHint(const ['Ctrl', '←'], label: l10n.collapse);
     }
     return _Meta(
       controller.empty
-          ? '${controller.result.total} apps'
-          : '${controller.result.matched} of ${controller.result.total}',
+          ? l10n.appCount(count: controller.result.total)
+          : l10n.countOfTotal(
+              count: controller.result.matched,
+              total: controller.result.total,
+            ),
     );
   }
 }
@@ -584,23 +595,23 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
   if (c.menuApp != null) {
     return LauncherFooter(
       singleLine: singleLine,
-      leading: const [
-        RemyaKeyHint(['↑', '↓'], label: 'Choose'),
-        RemyaKeyHint(['↵'], label: 'Run action'),
-        RemyaKeyHint(['Esc'], label: 'Back to results'),
+      leading: [
+        RemyaKeyHint(const ['↑', '↓'], label: l10n.choose),
+        RemyaKeyHint(const ['↵'], label: l10n.runAction),
+        RemyaKeyHint(const ['Esc'], label: l10n.backToResults),
       ],
     );
   }
   if (c.expandedId != null) {
     return LauncherFooter(
       singleLine: singleLine,
-      leading: const [
-        RemyaKeyHint(['↑', '↓'], label: 'Choose'),
-        RemyaKeyHint(['↵'], label: 'Run'),
-        RemyaKeyHint(['Ctrl', '←'], label: 'Collapse'),
+      leading: [
+        RemyaKeyHint(const ['↑', '↓'], label: l10n.choose),
+        RemyaKeyHint(const ['↵'], label: l10n.run),
+        RemyaKeyHint(const ['Ctrl', '←'], label: l10n.collapse2),
       ],
-      trailing: const [
-        RemyaKeyHint(['Esc'], label: 'Back'),
+      trailing: [
+        RemyaKeyHint(const ['Esc'], label: l10n.back),
       ],
     );
   }
@@ -609,13 +620,13 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
       singleLine: singleLine,
       leading: [
         if (selected?.package != null)
-          const RemyaKeyHint(['↵'], label: 'Install in terminal'),
-        const RemyaKeyHint(['Ctrl', '↵'], label: 'Search web'),
+          RemyaKeyHint(const ['↵'], label: l10n.installInTerminal),
+        RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.searchWeb),
         if (selected?.package != null)
-          const RemyaKeyHint(['Ctrl', 'I'], label: 'Package info'),
+          RemyaKeyHint(const ['Ctrl', 'I'], label: l10n.packageInfo),
       ],
-      trailing: const [
-        RemyaKeyHint(['Esc'], label: 'Clear'),
+      trailing: [
+        RemyaKeyHint(const ['Esc'], label: l10n.clear),
       ],
     );
   }
@@ -623,20 +634,22 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
   return LauncherFooter(
     singleLine: singleLine,
     leading: [
-      if (c.empty) const RemyaKeyHint(['↑', '↓'], label: 'Navigate'),
+      if (c.empty) RemyaKeyHint(const ['↑', '↓'], label: l10n.navigate),
       if (app != null) ...[
-        RemyaKeyHint(const ['↵'], label: app.actionId != null ? 'Run' : 'Open'),
-        const RemyaKeyHint(['Ctrl', '↵'], label: 'New window'),
+        RemyaKeyHint(const [
+          '↵',
+        ], label: app.actionId != null ? l10n.run : l10n.open),
+        RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.newWindow),
         if (!c.empty && (app.windows.isNotEmpty || app.actions.isNotEmpty))
-          const RemyaKeyHint(['Ctrl', '→'], label: 'Expand app'),
+          RemyaKeyHint(const ['Ctrl', '→'], label: l10n.expandApp),
         if (app.hidden)
-          const RemyaKeyHint(['Ctrl', 'H'], label: 'Show in launcher'),
+          RemyaKeyHint(const ['Ctrl', 'H'], label: l10n.showInLauncher),
       ] else
-        RemyaKeyHint(const ['Esc'], label: c.empty ? 'Back' : 'Clear'),
+        RemyaKeyHint(const ['Esc'], label: c.empty ? l10n.back : l10n.clear),
     ],
     trailing: [
       if (selected?.isParent == true)
-        const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
+        RemyaKeyHint(const ['Ctrl', 'K'], label: l10n.actions),
     ],
   );
 }

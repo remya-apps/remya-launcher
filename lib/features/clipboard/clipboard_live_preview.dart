@@ -6,6 +6,7 @@ import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
 import 'clipboard_client.dart';
 import 'clipboard_color.dart';
@@ -13,10 +14,10 @@ import 'clipboard_preview.dart';
 
 String clipboardRelativeTime(DateTime timestamp) {
   final age = DateTime.now().difference(timestamp);
-  if (age.inMinutes < 1) return 'Just now';
-  if (age.inHours < 1) return '${age.inMinutes} min';
-  if (age.inDays < 1) return '${age.inHours} h';
-  return '${age.inDays} d';
+  if (age.inMinutes < 1) return l10n.justNow;
+  if (age.inHours < 1) return l10n.shortMinutes(count: age.inMinutes);
+  if (age.inDays < 1) return l10n.shortHours(count: age.inHours);
+  return l10n.shortDays(count: age.inDays);
 }
 
 class ClipboardLivePreview extends StatelessWidget {
@@ -46,7 +47,7 @@ class ClipboardLivePreview extends StatelessWidget {
         ? '${detail!.width} × ${detail.height}'
         : null;
     final summary = entry.kind == .image && dimensions != null
-        ? '$dimensions · ${entry.mimeTypes.firstOrNull?.split('/').last.toUpperCase() ?? 'Image'}'
+        ? '$dimensions · ${entry.mimeTypes.firstOrNull?.split('/').last.toUpperCase() ?? l10n.image}'
         : entry.summary;
     return ClipboardPreview(
       type: entry.kind.label,
@@ -54,18 +55,18 @@ class ClipboardLivePreview extends StatelessWidget {
       summary: summary,
       content: _content(context),
       metadata: {
-        'Copied':
+        l10n.copied:
             '${locale.formatShortDate(copied)} · ${locale.formatTimeOfDay(TimeOfDay.fromDateTime(copied))}',
         if (entry.mimeTypes.isNotEmpty && entry.kind != .hidden)
           'MIME': entry.mimeTypes.join(', '),
-        if (entry.timesCopied > 1) 'Times copied': '${entry.timesCopied}',
+        if (entry.timesCopied > 1) l10n.timesCopied: '${entry.timesCopied}',
         if (detail?.size case final size?)
-          'Size': size < 1024
+          l10n.size: size < 1024
               ? '$size B'
               : size < 1024 * 1024
               ? '${(size / 1024).toStringAsFixed(1)} KB'
               : '${(size / (1024 * 1024)).toStringAsFixed(1)} MB',
-        if (entry.kind == .hidden) 'Stored on disk': 'No',
+        if (entry.kind == .hidden) l10n.storedOnDisk: l10n.no,
       },
       hints: hints,
     );
@@ -83,7 +84,7 @@ class ClipboardLivePreview extends StatelessWidget {
       );
     }
     if (detail == null) {
-      return const LinearProgressIndicator(semanticsLabel: 'Loading preview');
+      return LinearProgressIndicator(semanticsLabel: l10n.loadingPreview);
     }
     final text = detail.text ?? '';
     final color = clipboardColor(entry.color);
@@ -123,7 +124,7 @@ class ClipboardLivePreview extends StatelessWidget {
         children: [
           for (final path in detail.files.take(24)) _FileLine(path),
           if (detail.files.length > 24)
-            Text('+${detail.files.length - 24} more files'),
+            Text(l10n.moreFiles(count: detail.files.length - 24)),
         ],
       ),
     );
@@ -131,7 +132,7 @@ class ClipboardLivePreview extends StatelessWidget {
       return RemyaSvgFile(
         path: detail.files.first,
         fit: .contain,
-        semanticLabel: 'Clipboard image',
+        semanticLabel: l10n.clipboardImage,
         fallback: fallback,
         wrapper: (context, child) => RemyaPreviewImageFrame(child: child),
       );
@@ -159,7 +160,7 @@ class _TextLines extends StatelessWidget {
               ? remyaPreviewMono(context)
               : const TextStyle(fontSize: 13, height: 1.5),
         ),
-        if (lines.length > 8) Text('+${lines.length - 8} more lines'),
+        if (lines.length > 8) Text(l10n.moreLines(count: lines.length - 8)),
       ],
     );
   }
@@ -181,15 +182,14 @@ class _ImagePreview extends StatelessWidget {
           child: Image.memory(
             thumbnail,
             fit: .contain,
-            semanticLabel: 'Clipboard image',
+            semanticLabel: l10n.clipboardImage,
             errorBuilder: (context, error, stack) =>
-                const Text('Image preview unavailable'),
+                Text(l10n.imagePreviewUnavailable),
           ),
         )
       else
-        const Text('Image preview unavailable'),
-      if (thumbnailOnly)
-        const Text('Thumbnail only. Original image unavailable.'),
+        Text(l10n.imagePreviewUnavailable),
+      if (thumbnailOnly) Text(l10n.thumbnailOnlyOriginalImageUnavailable),
     ],
   );
 }
@@ -288,7 +288,7 @@ class _FileLineState extends State<_FileLine> {
                     Text(title, maxLines: 1, overflow: .ellipsis),
                     if (parent.isNotEmpty || missing)
                       Text(
-                        missing ? '$parent · No longer exists' : parent,
+                        missing ? l10n.noLongerExists(path: parent) : parent,
                         maxLines: 2,
                         overflow: .ellipsis,
                         style: Theme.of(context).textTheme.bodySmall,
@@ -351,7 +351,7 @@ class _HiddenPreviewState extends State<_HiddenPreview> {
       children: [
         const LauncherIcon(.lock, size: 28),
         Text(
-          remaining > 0 ? widget.revealed ?? '••••••••••••' : 'Expired',
+          remaining > 0 ? widget.revealed ?? '••••••••••••' : l10n.expired,
           maxLines: 8,
           overflow: .ellipsis,
           textAlign: .center,
@@ -359,13 +359,16 @@ class _HiddenPreviewState extends State<_HiddenPreview> {
         ),
         if (remaining > 0)
           Text(
-            'Hold Ctrl + Space to reveal · Clears in 0:${remaining.toString().padLeft(2, '0')}',
+            l10n.holdToReveal(
+              keys: 'Ctrl + Space',
+              time: '0:${remaining.toString().padLeft(2, '0')}',
+            ),
           ),
         if (widget.expiry != null)
           LinearProgressIndicator(
             value: remaining / 45,
             borderRadius: .circular(3),
-            semanticsLabel: 'Time remaining',
+            semanticsLabel: l10n.timeRemaining,
           ),
       ],
     );

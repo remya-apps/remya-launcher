@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../apps/apps_client.dart';
 import '../apps/apps_results.dart';
 import '../apps/apps_search_controller.dart';
@@ -92,16 +93,21 @@ class ClipboardLauncher extends StatefulWidget {
 }
 
 enum _ClipboardFilter {
-  all('All'),
-  text('Text'),
-  image('Images'),
-  link('Links'),
-  files('Files'),
-  color('Colors');
+  all,
+  text,
+  image,
+  link,
+  files,
+  color;
 
-  const _ClipboardFilter(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    .all => l10n.all,
+    .text => l10n.text,
+    .image => l10n.images,
+    .link => l10n.links,
+    .files => l10n.files,
+    .color => l10n.colors,
+  };
 
   bool accepts(ClipboardKind kind) => switch (this) {
     .all => true,
@@ -379,10 +385,10 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     _refreshQueued = false;
   }
 
-  void _setUnavailable([String message = 'Clipboard service is unavailable.']) {
+  void _setUnavailable([String? message]) {
     if (!mounted || !_watchingClipboard) return;
     _maskSecret();
-    setState(() => _error = message);
+    setState(() => _error = message ?? l10n.clipboardServiceIsUnavailable);
   }
 
   Future<void> _refresh() async {
@@ -419,7 +425,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
       if (!isCurrent()) return;
       final (AsyncError? history, AsyncError? _) = error.errors;
       history == null
-          ? _setUnavailable('Remy\'a Core cannot provide the clipboard policy.')
+          ? _setUnavailable(l10n.remyaCoreCannotProvideTheClipboardPolicy)
           : _setUnavailable();
     } on Object {
       if (isCurrent()) _setUnavailable();
@@ -740,7 +746,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
         ClipboardServiceException(:final message) => message,
         FormatException(:final message) => message,
         ProcessException(:final message) => message,
-        _ => 'Could not complete the clipboard action.',
+        _ => l10n.couldNotCompleteTheClipboardAction,
       };
       setState(() => _status = message);
     } finally {
@@ -753,7 +759,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     _maskSecret();
     final delivered = await widget.platform.pasteToPreviousWindow();
     if (!delivered && mounted) {
-      setState(() => _status = 'Copied. Paste it in the target window.');
+      setState(() => _status = l10n.copiedPasteItInTheTargetWindow);
     }
   }
 
@@ -776,7 +782,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
       return;
     }
     if (mounted) {
-      setState(() => _status = 'Copied $text to the clipboard.');
+      setState(() => _status = l10n.copiedToClipboard(text: text));
     }
   }
 

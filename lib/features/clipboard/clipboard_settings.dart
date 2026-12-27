@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../apps/apps_client.dart';
 import '../apps/apps_settings.dart';
 import '../emoji/emoji_settings.dart';
@@ -83,7 +84,7 @@ class _ClipboardSettingsWindowState extends State<ClipboardSettingsWindow> {
     children: [
       RemyaTitleBar(
         icon: SvgPicture.asset(_appIcon),
-        title: 'Remy\'a Launcher Settings',
+        title: l10n.remyaLauncherSettings,
         dragArea: (child) => GestureDetector(
           behavior: .opaque,
           onPanStart: (_) => unawaited(_window.invokeMethod<void>('beginMove')),
@@ -106,7 +107,7 @@ class _ClipboardSettingsWindowState extends State<ClipboardSettingsWindow> {
               startupSettingsPage(_client),
               RemyaSettingsPage(
                 id: 'clipboard',
-                title: 'Clipboard',
+                title: l10n.clipboard,
                 icon: Icons.content_paste_rounded,
                 category: .system,
                 builder: (_) => _ClipboardPage(controller: _controller),
@@ -116,17 +117,18 @@ class _ClipboardSettingsWindowState extends State<ClipboardSettingsWindow> {
               filesSettingsPage(_client, files: _files),
               emojiSettingsPage(_client),
               remyaMaterialThemePage(client: _client),
+              remyaLanguagePage(client: _client),
             ],
             footerPages: [
               RemyaSettingsPage(
                 id: 'about',
-                title: 'About',
+                title: l10n.about,
                 icon: Icons.info_outline_rounded,
                 tabs: false,
                 children: [
                   RemyaSettingsPage(
                     id: 'about',
-                    title: 'About',
+                    title: l10n.about,
                     icon: Icons.info_outline_rounded,
                     builder: (_) => _AboutPage(
                       version: _version,
@@ -135,7 +137,7 @@ class _ClipboardSettingsWindowState extends State<ClipboardSettingsWindow> {
                   ),
                   RemyaSettingsPage(
                     id: 'licenses',
-                    title: 'Licenses',
+                    title: l10n.licenses,
                     icon: Icons.description_outlined,
                     fill: true,
                     builder: (_) => const RemyaLicensesView(),
@@ -165,7 +167,7 @@ class _AboutPage extends StatelessWidget {
         builder: (context, snapshot) => RemyaAboutHeader(
           icon: SvgPicture.asset(
             _appIcon,
-            semanticsLabel: 'Remy\'a Launcher application icon',
+            semanticsLabel: l10n.remyaLauncherApplicationIcon,
           ),
           name: 'Remy\'a Launcher',
           version: snapshot.data,
@@ -206,30 +208,26 @@ class _ClipboardPage extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.delete_sweep_rounded),
-        title: const Text('Clear clipboard history?'),
-        content: const Text(
-          'This removes every entry from Remy\'a Launcher’s history, including '
-          'pinned entries.',
-        ),
+        title: Text(l10n.clearClipboardHistory),
+        content: Text(l10n.thisRemovesEveryEntryFromRemyaLaunchers),
         actions: [
           TextButton(
             autofocus: true,
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: destructiveFilledButtonStyle(context),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear history'),
+            child: Text(l10n.clearHistory),
           ),
         ],
       ),
     );
     if (confirmed != true || !context.mounted) return;
     if (await controller.clearHistory() && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Clipboard history cleared')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.clipboardHistoryCleared2)));
     }
   }
 
@@ -238,7 +236,7 @@ class _ClipboardPage extends StatelessWidget {
         onPressed: value == null || !_canChange
             ? null
             : () => _changeLimit(context, limit, value),
-        label: value == null ? 'Unavailable' : '$value ${limit.unit}',
+        label: value == null ? l10n.unavailable : limit.format(value),
       );
 
   @override
@@ -250,29 +248,30 @@ class _ClipboardPage extends StatelessWidget {
         if (controller.policyError case final error?)
           SettingsErrorCard(
             message: policy == null
-                ? 'Remy\'a Core cannot provide the clipboard policy.\n$error'
-                : 'Remy\'a Core cannot provide the clipboard policy.\n$error\n'
-                      'Showing the last values read.',
+                ? l10n.remyaCoreCannotProvideTheClipboardPolicyWithError(
+                    error: error,
+                  )
+                : l10n.remyaCoreCannotProvideTheClipboardPolicyShowingTheLastValuesRead(
+                    error: error,
+                  ),
             onRetry: controller.busy ? null : controller.refresh,
           ),
         if (controller.historyError case final error?)
           SettingsErrorCard(
-            message: 'Clipboard history service error.\n$error',
+            message: l10n.clipboardHistoryServiceError(error: error),
             actionLabel: null,
           ),
         SettingsGroup(
-          title: 'History',
+          title: l10n.history,
           children: [
             SettingRow(
               id: clipboardHistoryKey,
-              label: const SettingLabel(
-                'Clipboard history',
-                description:
-                    'Record new items in Remy\'a Launcher. Turning this off '
-                    'keeps the existing history.',
+              label: SettingLabel(
+                l10n.clipboardHistory,
+                description: l10n.recordNewItemsInRemyaLauncherTurning,
               ),
               control: policy == null
-                  ? const Text('Unavailable')
+                  ? Text(l10n.unavailable)
                   : Switch(
                       value: policy.enabled,
                       onChanged: _canChange ? controller.setEnabled : null,
@@ -284,9 +283,7 @@ class _ClipboardPage extends StatelessWidget {
                 id: clipboardMaxItemsKey,
                 label: SettingLabel(
                   _Limit.maxItems.title,
-                  description:
-                      'A lower limit immediately removes the oldest unpinned '
-                      'items above the limit.',
+                  description: l10n.aLowerLimitImmediatelyRemovesTheOldest,
                 ),
                 control: _limit(context, .maxItems, policy?.maxItems),
               ),
@@ -295,26 +292,23 @@ class _ClipboardPage extends StatelessWidget {
                 label: SettingLabel(
                   _Limit.retentionDays.title,
                   description:
-                      'A shorter period immediately removes unpinned items '
-                      'older than the new limit.',
+                      l10n.aShorterPeriodImmediatelyRemovesUnpinnedItems,
                 ),
                 control: _limit(context, .retentionDays, policy?.retentionDays),
               ),
             ],
             SettingRow(
               id: 'clear-history',
-              label: const SettingLabel(
-                'Clear clipboard history',
-                description:
-                    'Remove every saved item, including pinned items, from '
-                    'Remy\'a Launcher.',
+              label: SettingLabel(
+                l10n.clearClipboardHistory2,
+                description: l10n.removeEverySavedItemIncludingPinnedItems,
               ),
               control: SettingsButton(
                 variant: .destructive,
                 onPressed: controller.busy
                     ? null
                     : () => _clearHistory(context),
-                label: 'Clear history',
+                label: l10n.clearHistory,
               ),
             ),
           ],
@@ -325,14 +319,27 @@ class _ClipboardPage extends StatelessWidget {
 }
 
 enum _Limit {
-  maxItems('Maximum history items', 'items', 5000),
-  retentionDays('Retention period', 'days', 365);
+  maxItems(5000),
+  retentionDays(365);
 
-  const _Limit(this.title, this.unit, this.max);
+  const _Limit(this.max);
 
-  final String title;
-  final String unit;
   final int max;
+
+  String get title => switch (this) {
+    .maxItems => l10n.maximumHistoryItems,
+    .retentionDays => l10n.retentionPeriod,
+  };
+
+  String format(int value) => switch (this) {
+    .maxItems => l10n.itemCount(count: value),
+    .retentionDays => l10n.days(count: value),
+  };
+
+  String get prompt => switch (this) {
+    .maxItems => l10n.enterItems(count: max),
+    .retentionDays => l10n.enterDays(count: max),
+  };
 }
 
 class _LimitDialog extends StatefulWidget {
@@ -364,15 +371,13 @@ class _LimitDialogState extends State<_LimitDialog> {
           autofocus: true,
           initialValue: '${widget.current}',
           keyboardType: .number,
-          decoration: InputDecoration(
-            labelText: 'Enter 1 to ${limit.max} ${limit.unit}',
-          ),
+          decoration: InputDecoration(labelText: limit.prompt),
           onChanged: (text) => _value = int.tryParse(text),
           onFieldSubmitted: (_) => _submit(),
           validator: (text) {
             final value = int.tryParse(text ?? '');
             return value == null || value < 1 || value > limit.max
-                ? 'Enter a whole number from 1 to ${limit.max}.'
+                ? l10n.enterAWholeNumber(min: 1, max: limit.max)
                 : null;
           },
         ),
@@ -380,9 +385,9 @@ class _LimitDialogState extends State<_LimitDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Set limit')),
+        FilledButton(onPressed: _submit, child: Text(l10n.setLimit)),
       ],
     );
   }

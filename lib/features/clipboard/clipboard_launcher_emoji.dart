@@ -1,12 +1,15 @@
 part of 'clipboard_launcher.dart';
 
 enum _CharFilter {
-  all('All'),
-  emoji('Emoji'),
-  symbols('Symbols');
+  all,
+  emoji,
+  symbols;
 
-  const _CharFilter(this.label);
-  final String label;
+  String get label => switch (this) {
+    .all => l10n.all,
+    .emoji => l10n.emoji,
+    .symbols => l10n.symbols,
+  };
 }
 
 extension _LauncherEmoji on _ClipboardLauncherState {
@@ -141,12 +144,11 @@ extension _LauncherEmoji on _ClipboardLauncherState {
     final session = _emojiSession;
     final remember = item.kind == .emoji && _emojiPreferences.recents;
     _emojiCopying = true;
-    final kind = item.kind == .symbol ? 'symbol' : 'emoji';
     String message;
     var close = false;
     try {
       final durable = await _writePlainText(item.emoji);
-      message = 'Copied. Paste it in the target window.';
+      message = l10n.copiedPasteItInTheTargetWindow;
       if (remember) {
         try {
           final ids = await _emojiRecents.record(item.codePoints);
@@ -162,7 +164,7 @@ extension _LauncherEmoji on _ClipboardLauncherState {
           _canPasteEmoji) {
         try {
           if (await widget.platform.pasteToPreviousWindow()) {
-            message = 'Pasted into the previous window.';
+            message = l10n.pastedIntoThePreviousWindow;
           }
         } on Object {
           // Retain the copy and manual paste status if the window disappeared.
@@ -172,7 +174,9 @@ extension _LauncherEmoji on _ClipboardLauncherState {
         close = durable;
       }
     } on Object {
-      message = 'Could not copy the $kind.';
+      message = item.kind == .emoji
+          ? l10n.couldNotCopyEmoji
+          : l10n.couldNotCopySymbol;
     } finally {
       _emojiCopying = false;
     }
@@ -279,15 +283,18 @@ extension _LauncherEmoji on _ClipboardLauncherState {
     return LauncherFooter(
       singleLine: singleLine,
       leading: [
-        if (item != null) const RemyaKeyHint(['↵'], label: 'Copy'),
+        if (item != null) RemyaKeyHint(const ['↵'], label: l10n.copy),
         if (item != null && _canPasteEmoji)
-          const RemyaKeyHint(['Ctrl', '↵'], label: 'Copy and paste'),
+          RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.copyAndPaste),
         if (item != null && _hasEmojiVariants(item))
-          const RemyaKeyHint(['Ctrl', '→'], label: 'Variants'),
-        RemyaKeyHint(['Esc'], label: _search.text.isEmpty ? 'Back' : 'Clear'),
+          RemyaKeyHint(const ['Ctrl', '→'], label: l10n.variants),
+        RemyaKeyHint([
+          'Esc',
+        ], label: _search.text.isEmpty ? l10n.back : l10n.clear),
       ],
       trailing: [
-        if (version != null) RemyaKeyHint(const [], label: 'Emoji $version'),
+        if (version != null)
+          RemyaKeyHint(const [], label: l10n.emojiVersion(version: version)),
       ],
     );
   }

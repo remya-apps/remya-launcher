@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'startup_mode.dart';
 
 const startupSettingsPageId = 'startup';
@@ -12,7 +13,7 @@ const startupSettingsPageId = 'startup';
 RemyaSettingsPage startupSettingsPage(SettingsClient client) =>
     RemyaSettingsPage(
       id: startupSettingsPageId,
-      title: 'Startup',
+      title: l10n.startup,
       icon: Icons.speed_rounded,
       category: .system,
       builder: (_) => _StartupSettings(client: client),
@@ -52,7 +53,7 @@ class _StartupSettingsState extends State<_StartupSettings> {
           (resident) => setState(() => _resident = resident),
           onError: (Object _) => setState(() {
             _resident = null;
-            _error = 'Could not read the startup preference from Remy\'a Core.';
+            _error = l10n.couldNotReadTheStartupPreferenceFrom;
           }),
         );
   }
@@ -86,8 +87,8 @@ class _StartupSettingsState extends State<_StartupSettings> {
       if (mounted) {
         setState(
           () => _error = saved
-              ? 'Fast startup was saved. Launcher could not prewarm in this session.'
-              : 'Could not save the startup preference.',
+              ? l10n.fastStartupWasSavedLauncherCouldNot
+              : l10n.couldNotSaveTheStartupPreference,
         );
       }
     } finally {
@@ -116,16 +117,14 @@ class _StartupSettingsState extends State<_StartupSettings> {
         padding: .zero,
         child: SettingRow(
           id: residentStartupKey,
-          label: const SettingLabel(
-            'Startup mode',
-            description:
-                'On demand exits when closed. Fast startup keeps Launcher '
-                'in memory and preloads it at sign-in.',
+          label: SettingLabel(
+            l10n.startupMode,
+            description: l10n.onDemandExitsWhenClosedFastStartup,
           ),
           control: SettingsSegmentedButton<bool>(
-            segments: const [
-              SettingsSegment(false, 'On demand'),
-              SettingsSegment(true, 'Fast startup'),
+            segments: [
+              SettingsSegment(false, l10n.onDemand),
+              SettingsSegment(true, l10n.fastStartup),
             ],
             selected: _resident,
             onSelected: _resident == null || _saving ? null : _save,

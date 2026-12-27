@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
 import '../launcher/launcher_panel.dart';
@@ -137,7 +138,7 @@ class WebSearchController extends ChangeNotifier {
       loading = false;
       error = failure is WebException
           ? failure.message
-          : 'Web search is unavailable.';
+          : l10n.webSearchIsUnavailable;
       notifyListeners();
     }
   }
@@ -216,7 +217,7 @@ class WebSearchController extends ChangeNotifier {
       await onClose();
     } on Object {
       if (!_disposed) {
-        status = 'Could not open Web settings.';
+        status = l10n.couldNotOpenWebSettings;
         notifyListeners();
       }
     }
@@ -228,9 +229,9 @@ class WebSearchController extends ChangeNotifier {
     menuChoice = choice;
     menuIndex = 0;
     menuFilter.clear();
-    _actions = const [
-      WebAction(action: 'open.default', label: 'Open', enabled: true),
-      WebAction(action: 'copy.url', label: 'Copy URL', enabled: true),
+    _actions = [
+      WebAction(action: 'open.default', label: l10n.open, enabled: true),
+      WebAction(action: 'copy.url', label: l10n.copyUrl, enabled: true),
     ];
     notifyListeners();
     menuFocus.requestFocus();
@@ -250,21 +251,21 @@ class WebSearchController extends ChangeNotifier {
   Future<List<WebAction>> _directActions() async {
     final capabilities = await client!.capabilities();
     return [
-      const WebAction(action: 'open.default', label: 'Open'),
+      WebAction(action: 'open.default', label: l10n.open),
       WebAction(
         action: 'open.private',
-        label: 'Open in private window',
+        label: l10n.openInPrivateWindow,
         enabled: capabilities.defaultPrivate,
       ),
       for (final browser in capabilities.browsers)
         if (browser.canOpen)
           WebAction(
             action: 'open.browser',
-            label: 'Open in ${browser.label}',
+            label: l10n.openInBrowserNamed(browser: browser.label),
             browserId: browser.browserId,
           ),
-      const WebAction(action: 'copy.url', label: 'Copy URL'),
-      const WebAction(action: 'search.site', label: 'Search this site'),
+      WebAction(action: 'copy.url', label: l10n.copyUrl),
+      WebAction(action: 'search.site', label: l10n.searchThisSite),
     ];
   }
 
@@ -281,9 +282,9 @@ class WebSearchController extends ChangeNotifier {
     for (final action in _actions) {
       yield action;
       if (action.action == 'copy.url') {
-        yield const WebAction(
+        yield WebAction(
           action: 'copy.markdown',
-          label: 'Copy as Markdown link',
+          label: l10n.copyAsMarkdownLink,
           enabled: true,
         );
       }
@@ -348,7 +349,7 @@ class WebSearchController extends ChangeNotifier {
       );
       if (_disposed) return;
       if (localHide || action == 'pin.local') {
-        status = localHide ? 'Hidden from Launcher.' : 'Updated pinned sites.';
+        status = localHide ? l10n.hiddenFromLauncher : l10n.updatedPinnedSites;
         retry();
       } else {
         await onClose();
@@ -356,7 +357,7 @@ class WebSearchController extends ChangeNotifier {
     } on Object catch (failure) {
       status = failure is WebException
           ? failure.message
-          : 'Could not complete the Web action.';
+          : l10n.couldNotCompleteTheWebAction;
     } finally {
       _busy = false;
       if (!_disposed) notifyListeners();
@@ -423,7 +424,9 @@ class WebActionsMenu extends StatelessWidget {
         actions: [
           for (final action in actions)
             LauncherAction(
-              action.enabled ? action.label : '${action.label} (unavailable)',
+              action.enabled
+                  ? action.label
+                  : l10n.actionUnavailable(action: action.label),
               switch (action.action) {
                 'open.private' => .lock,
                 'open.browser' => .swap,
@@ -450,33 +453,33 @@ LauncherFooter webFooter(WebSearchController web, {required bool singleLine}) =>
     LauncherFooter(
       singleLine: singleLine,
       leading: web.menuChoice != null
-          ? const [
-              RemyaKeyHint(['↑', '↓'], label: 'Choose'),
-              RemyaKeyHint(['↵'], label: 'Run action'),
-              RemyaKeyHint(['Esc'], label: 'Back to results'),
+          ? [
+              RemyaKeyHint(const ['↑', '↓'], label: l10n.choose),
+              RemyaKeyHint(const ['↵'], label: l10n.runAction),
+              RemyaKeyHint(const ['Esc'], label: l10n.backToResults),
             ]
           : [
               if (web.completionSuffix(web.query) != null)
-                const RemyaKeyHint(['→'], label: 'Accept'),
+                RemyaKeyHint(const ['→'], label: l10n.accept),
               if (web.query.isEmpty && web.engine == null)
-                const RemyaKeyHint(['↑', '↓'], label: 'Navigate'),
+                RemyaKeyHint(const ['↑', '↓'], label: l10n.navigate),
               if (web.selected != null)
                 RemyaKeyHint(const [
                   '↵',
-                ], label: web.selected!.isSearch ? 'Search' : 'Open'),
+                ], label: web.selected!.isSearch ? l10n.search : l10n.open),
               if (web.engine != null)
-                const RemyaKeyHint(['Tab'], label: 'Next engine')
+                RemyaKeyHint(const ['Tab'], label: l10n.nextEngine)
               else if (web.searchInstead != null)
-                const RemyaKeyHint(['Ctrl', '↵'], label: 'Search instead'),
+                RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.searchInstead),
               if (web.selected case final choice? when !choice.isSearch)
-                const RemyaKeyHint(['Ctrl', 'C'], label: 'Copy URL'),
+                RemyaKeyHint(const ['Ctrl', 'C'], label: l10n.copyUrl),
             ],
       trailing: [
         if (web.menuChoice == null && web.selected?.isSearch == false)
-          const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions')
+          RemyaKeyHint(const ['Ctrl', 'K'], label: l10n.actions)
         else if (web.menuChoice == null &&
             web.query.isEmpty &&
             web.engine == null)
-          const RemyaKeyHint(['?'], label: 'Engine keywords'),
+          RemyaKeyHint(const ['?'], label: l10n.engineKeywords),
       ],
     );

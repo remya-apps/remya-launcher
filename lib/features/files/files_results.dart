@@ -5,6 +5,7 @@ import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_results.dart';
 import 'files_models.dart';
@@ -184,8 +185,8 @@ class _FilesResultsState extends State<FilesResults> {
               );
             }
             if (widget.loading) {
-              return const LinearProgressIndicator(
-                semanticsLabel: 'Searching files',
+              return LinearProgressIndicator(
+                semanticsLabel: l10n.searchingFiles,
               );
             }
             return const SizedBox.shrink();
@@ -201,9 +202,9 @@ class _FilesResultsState extends State<FilesResults> {
             crossAxisAlignment: .stretch,
             children: [
               if (widget.loading)
-                const LinearProgressIndicator(
+                LinearProgressIndicator(
                   minHeight: 2,
-                  semanticsLabel: 'Searching files',
+                  semanticsLabel: l10n.searchingFiles,
                 ),
               for (final block in blocks)
                 SizedBox(height: block.height, child: block.build()),
@@ -227,8 +228,8 @@ class _FilesResultsState extends State<FilesResults> {
           if (widget.loading) {
             return ConstrainedBox(
               constraints: BoxConstraints(maxHeight: maxHeight),
-              child: const LinearProgressIndicator(
-                semanticsLabel: 'Searching files',
+              child: LinearProgressIndicator(
+                semanticsLabel: l10n.searchingFiles,
               ),
             );
           }
@@ -238,8 +239,8 @@ class _FilesResultsState extends State<FilesResults> {
               padding: const .all(12),
               child: Text(
                 widget.query.trim().isEmpty
-                    ? 'No files.'
-                    : 'No matching files.',
+                    ? l10n.noFiles
+                    : l10n.noMatchingFiles,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -274,9 +275,9 @@ class _FilesResultsState extends State<FilesResults> {
             crossAxisAlignment: .stretch,
             children: [
               if (showProgress)
-                const LinearProgressIndicator(
+                LinearProgressIndicator(
                   minHeight: 2,
-                  semanticsLabel: 'Searching files',
+                  semanticsLabel: l10n.searchingFiles,
                 ),
               Expanded(child: listView),
             ],
@@ -455,8 +456,8 @@ class _FilesResultsState extends State<FilesResults> {
     final label = entry?.name ?? choice.label;
     final shortcut = '$index';
     final semanticLabel = entry != null
-        ? 'Place ${entry.name}, ${entry.displayPath ?? entry.path}'
-        : 'Place $label';
+        ? l10n.placeAt(name: entry.name, path: entry.displayPath ?? entry.path)
+        : l10n.placeNamed(name: label);
     final drag = _dragCallback(choice);
     Widget tile = LauncherPinnedTile(
       key: keyFor(choice, selected),
@@ -591,7 +592,7 @@ class FileChoiceRow extends StatelessWidget {
           isDirectory: item.isDirectory,
           selected: effectiveSelected,
         );
-        actionLabel = 'Open';
+        actionLabel = l10n.open;
         final sizeText = item.size == null ? null : filesSize(item.size!);
         final modifiedText = item.modified == null
             ? null
@@ -601,28 +602,32 @@ class FileChoiceRow extends StatelessWidget {
           if (modifiedText != null && modifiedText.isNotEmpty) modifiedText,
         ];
         meta = parts.isEmpty ? null : parts.join(' · ');
-        semanticLabel =
-            '${item.isDirectory ? 'Folder' : 'File'} ${item.title}, ${item.location}';
+        semanticLabel = item.isDirectory
+            ? l10n.folderAt(name: item.title, location: item.location)
+            : l10n.fileAt(name: item.title, location: item.location);
       case .createFile:
       case .createDirectory:
         final isDir = choice.kind == .createDirectory;
         title = TextSpan(text: choice.label);
         subtitle = choice.detail.isNotEmpty
             ? choice.detail
-            : (enabled ? '' : 'Read-only location');
+            : (enabled ? '' : l10n.readOnlyLocation);
         leading = LauncherCommandTile.icon(
           isDir ? Icons.create_new_folder_outlined : Icons.note_add_outlined,
           enabled: enabled,
         );
-        actionLabel = 'Create';
-        meta = enabled ? 'Create' : 'Read-only';
-        semanticLabel =
-            '${choice.label}${subtitle.isEmpty ? '' : ', $subtitle'}${enabled ? '' : ', disabled'}';
+        actionLabel = l10n.create;
+        meta = enabled ? l10n.create : l10n.readOnly;
+        semanticLabel = [
+          choice.label,
+          if (subtitle.isNotEmpty) subtitle,
+          if (!enabled) l10n.disabledLower,
+        ].join(', ');
       case .contents:
         title = TextSpan(text: choice.label);
         subtitle = choice.detail;
         leading = const LauncherCommandTile.icon(Icons.manage_search_rounded);
-        actionLabel = 'Search';
+        actionLabel = l10n.search;
         meta = null;
         semanticLabel =
             '${choice.label}${subtitle.isEmpty ? '' : ', $subtitle'}';
@@ -630,7 +635,7 @@ class FileChoiceRow extends StatelessWidget {
         title = TextSpan(text: choice.label);
         subtitle = choice.detail;
         leading = const LauncherCommandTile.icon(Icons.tune_rounded);
-        actionLabel = 'Apply';
+        actionLabel = l10n.apply;
         meta = null;
         semanticLabel =
             '${choice.label}${subtitle.isEmpty ? '' : ', $subtitle'}';
@@ -638,7 +643,7 @@ class FileChoiceRow extends StatelessWidget {
         title = TextSpan(text: choice.label);
         subtitle = choice.detail;
         leading = const LauncherCommandTile.icon(Icons.more_horiz_rounded);
-        actionLabel = 'Show';
+        actionLabel = l10n.showLabel;
         meta = null;
         semanticLabel =
             '${choice.label}${subtitle.isEmpty ? '' : ', $subtitle'}';
@@ -734,7 +739,7 @@ class _ContentHitRow extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: true,
-      label: 'Line $lineNumber in ${entry.name}: $snippet',
+      label: l10n.lineInFile(line: lineNumber, file: entry.name, text: snippet),
       child: Padding(
         padding: .only(left: indent),
         child: Material(
@@ -869,7 +874,7 @@ class _DiagnosticBanner extends StatelessWidget {
                 tapTargetSize: .shrinkWrap,
                 visualDensity: .compact,
               ),
-              child: const Text('Retry'),
+              child: Text(l10n.retry),
             ),
         ],
       ),

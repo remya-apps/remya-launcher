@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 class ClipboardPreview extends StatelessWidget {
   const ClipboardPreview({
     required this.type,
@@ -74,7 +76,7 @@ class ClipboardImageThumbnail extends StatelessWidget {
     final width = square ? 40.0 : 288.0;
     final height = square ? 40.0 : 162.0;
     return Semantics(
-      label: 'Screenshot thumbnail',
+      label: l10n.screenshotThumbnail,
       image: true,
       child: AspectRatio(
         aspectRatio: width / height,

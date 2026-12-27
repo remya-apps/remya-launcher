@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/markdown_link.dart';
 import 'clipboard_client.dart';
 import 'clipboard_color.dart';
@@ -77,8 +78,8 @@ class ClipboardActions {
     final preview = commandPreview(entry);
     final command = await client.text(entry.id);
     if (command.contains('\x00')) {
-      throw const ClipboardServiceException(
-        'A command containing a null character cannot run in the terminal.',
+      throw ClipboardServiceException(
+        l10n.aCommandContainingANullCharacterCannot,
       );
     }
     final escaped = _hiddenCommandCharacter.hasMatch(command);
@@ -132,19 +133,19 @@ class ClipboardActions {
       if (entry.canPaste)
         ClipboardAction(LogicalKeyboardKey.enter, '↵', switch (entry.kind) {
           .text when entry.mimeTypes.contains('text/html') =>
-            'Paste (keeps formatting)',
-          .image => 'Paste image',
-          .link => 'Paste URL',
-          .files => 'Paste files',
-          .color => 'Paste as copied',
-          _ => 'Paste',
+            l10n.pasteKeepsFormatting,
+          .image => l10n.pasteImage,
+          .link => l10n.pasteUrl,
+          .files => l10n.pasteFiles,
+          .color => l10n.pasteAsCopied,
+          _ => l10n.paste,
         }, () => paste(entry)),
       ...switch (entry.kind) {
         .text => [
           ClipboardAction(
             LogicalKeyboardKey.enter,
             '↵',
-            'Paste as plain text',
+            l10n.pasteAsPlainText,
             () => paste(entry, mode: 'plain'),
             ctrl: true,
           ),
@@ -153,7 +154,7 @@ class ClipboardActions {
           ClipboardAction(
             LogicalKeyboardKey.enter,
             '↵',
-            'Run in terminal',
+            l10n.runInTerminal,
             () => _runCommand(entry),
             ctrl: true,
           ),
@@ -162,7 +163,7 @@ class ClipboardActions {
           ClipboardAction(
             LogicalKeyboardKey.enter,
             '↵',
-            'Open in editor',
+            l10n.openInEditor,
             () => _openCode(entry),
             ctrl: true,
           ),
@@ -171,14 +172,14 @@ class ClipboardActions {
           ClipboardAction(
             LogicalKeyboardKey.enter,
             '↵',
-            'Save as…',
+            l10n.saveAs,
             () => _imageAction(entry, save: true),
             ctrl: true,
           ),
           ClipboardAction(
             LogicalKeyboardKey.keyE,
             'E',
-            'Open in editor',
+            l10n.openInEditor,
             () => _imageAction(entry, save: false),
             ctrl: true,
           ),
@@ -187,14 +188,14 @@ class ClipboardActions {
           ClipboardAction(
             LogicalKeyboardKey.enter,
             '↵',
-            'Open in browser',
+            l10n.openInBrowser,
             () => _openLink(entry),
             ctrl: true,
           ),
           ClipboardAction(
             LogicalKeyboardKey.keyE,
             'E',
-            'Paste as Markdown link',
+            l10n.pasteAsMarkdownLink,
             () => _pasteMarkdown(entry),
             ctrl: true,
           ),
@@ -203,14 +204,14 @@ class ClipboardActions {
           ClipboardAction(
             LogicalKeyboardKey.enter,
             '↵',
-            'Paste paths as text',
+            l10n.pastePathsAsText,
             () => paste(entry, mode: 'paths'),
             ctrl: true,
           ),
           ClipboardAction(
             LogicalKeyboardKey.keyO,
             'O',
-            'Reveal in file manager',
+            l10n.revealInFileManager,
             () async {
               await platform.revealFiles((await client.detail(entry.id)).files);
               await platform.close();
@@ -228,7 +229,7 @@ class ClipboardActions {
         ClipboardAction(
           LogicalKeyboardKey.keyE,
           'E',
-          'Edit before pasting',
+          l10n.editBeforePasting,
           () => _edit(entry),
           ctrl: true,
         ),
@@ -241,7 +242,7 @@ class ClipboardActions {
             LogicalKeyboardKey.digit4,
           ][index],
           '${index + 1}',
-          'Paste in that format',
+          l10n.pasteInThatFormat,
           () => pasteText(format),
           alt: true,
         ),
@@ -249,7 +250,7 @@ class ClipboardActions {
         ClipboardAction(
           LogicalKeyboardKey.keyC,
           'C',
-          'Copy only',
+          l10n.copyOnly,
           () => _copy(entry),
           ctrl: true,
         ),
@@ -257,14 +258,14 @@ class ClipboardActions {
         ClipboardAction(
           LogicalKeyboardKey.keyD,
           'D',
-          entry.pinned ? 'Unpin' : 'Pin',
+          entry.pinned ? l10n.unpin : l10n.pin,
           () => _pin(entry),
           ctrl: true,
         ),
       ClipboardAction(
         LogicalKeyboardKey.delete,
         'Del',
-        entry.kind == .hidden ? 'Clear now' : 'Delete',
+        entry.kind == .hidden ? l10n.clearNow : l10n.delete,
         () => _delete(entry),
         shift: true,
       ),

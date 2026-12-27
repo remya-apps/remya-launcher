@@ -35,7 +35,7 @@ extension _FilesLauncher on _ClipboardLauncherState {
 
   void _switchFilesContents() {
     if (!_files.contentsEnabled && !_files.contents) {
-      _files.report('Contents search is disabled in Files settings.');
+      _files.report(l10n.contentsSearchIsDisabledInFilesSettings);
       return;
     }
     final wasPath = _files.mode == .path;
@@ -83,7 +83,7 @@ extension _FilesLauncher on _ClipboardLauncherState {
         _files.report(
           error is FilesException
               ? error.message
-              : 'Could not load file actions.',
+              : l10n.couldNotLoadFileActions,
         );
       }
     } finally {
@@ -116,13 +116,15 @@ extension _FilesLauncher on _ClipboardLauncherState {
           ]
         : [
             FileMenuItem(
-              entry.line == null ? 'Open' : 'Open at line ${entry.line}',
+              entry.line == null
+                  ? l10n.open
+                  : l10n.openAtLineNumber(line: entry.line!),
               Icons.open_in_new_rounded,
               () => perform(entry.line == null ? 'open' : 'editor'),
               keys: const ['↵'],
             ),
             FileMenuItem(
-              'Open with…',
+              l10n.openWith,
               Icons.swap_horiz_rounded,
               () => _rebuild(() {
                 _filesChoosingApp = true;
@@ -134,61 +136,61 @@ extension _FilesLauncher on _ClipboardLauncherState {
             ),
             if (_filesMenuData['editable'] == true || entry.line != null)
               FileMenuItem(
-                'Open in editor',
+                l10n.openInEditor,
                 Icons.edit_rounded,
                 () => perform('editor'),
                 keys: const ['Ctrl', 'E'],
               ),
             FileMenuItem(
-              'Reveal in file manager',
+              l10n.revealInFileManager,
               Icons.folder_open_rounded,
               () => perform('reveal'),
               keys: const ['Ctrl', 'R'],
             ),
             if (_filesMenuData['terminalAvailable'] == true)
               FileMenuItem(
-                'Open terminal here',
+                l10n.openTerminalHere,
                 Icons.terminal_rounded,
                 () => perform('terminal'),
                 keys: const ['Ctrl', '↵'],
               ),
             if (_filesMenuData['runAvailable'] == true)
               FileMenuItem(
-                'Run in terminal…',
+                l10n.runInTerminalAsk,
                 Icons.play_arrow_rounded,
                 () => perform('run'),
                 keys: const ['Ctrl', '⇧', '↵'],
               ),
             if (entry.completion != null)
               FileMenuItem(
-                'Copy path',
+                l10n.copyPath,
                 Icons.content_copy_rounded,
                 () => perform('copyPath'),
                 keys: const ['Ctrl', 'C'],
               ),
             if (_filesMenuData['copyFileAvailable'] == true)
               FileMenuItem(
-                'Copy file',
+                l10n.copyFile,
                 Icons.content_paste_rounded,
                 () => perform('copyFile'),
                 keys: const ['Ctrl', '⇧', 'C'],
               ),
             if (!entry.isPlace)
               FileMenuItem(
-                'Rename…',
+                l10n.rename,
                 Icons.edit_rounded,
                 () => perform('rename'),
                 keys: const ['F2'],
               ),
             FileMenuItem(
-              entry.pinned ? 'Unpin from Launcher' : 'Pin to Launcher',
+              entry.pinned ? l10n.unpinFromLauncher2 : l10n.pinToLauncher2,
               entry.pinned ? Icons.star_border_rounded : Icons.star_rounded,
               () => perform(entry.pinned ? 'unpin' : 'pin'),
               keys: const ['Ctrl', 'D'],
             ),
             if (entry.group == 'recent')
               FileMenuItem(
-                'Forget from recent',
+                l10n.forgetFromRecent,
                 Icons.history_rounded,
                 () => perform('forget'),
                 keys: const ['⇧', 'Del'],
@@ -196,7 +198,7 @@ extension _FilesLauncher on _ClipboardLauncherState {
               ),
             if (!entry.isPlace)
               FileMenuItem(
-                'Move to trash…',
+                l10n.moveToTrash,
                 Icons.delete_outline_rounded,
                 () => perform('trash'),
                 keys: const ['Ctrl', 'Del'],
@@ -209,7 +211,9 @@ extension _FilesLauncher on _ClipboardLauncherState {
   }
 
   Widget _filesMenu(FileEntry entry) => FilesActionsMenu(
-    title: _filesChoosingApp ? 'Open ${entry.name} with…' : entry.name,
+    title: _filesChoosingApp
+        ? l10n.openNamedWith(name: entry.name)
+        : entry.name,
     items: _fileMenuItems(entry),
     selected: _filesMenuIndex,
     search: _filesMenuQuery,
@@ -251,7 +255,7 @@ extension _FilesLauncher on _ClipboardLauncherState {
         result?.directoryId == null ||
         result?.directoryVersion == null ||
         result?.createRelative == null) {
-      _files.report('This path cannot be created.');
+      _files.report(l10n.thisPathCannotBeCreated);
       return;
     }
     await _performFileAction(
@@ -290,7 +294,7 @@ extension _FilesLauncher on _ClipboardLauncherState {
       };
       if (action == 'copyPath') {
         if (entry?.completion == null) {
-          _files.report('This path cannot be represented as clipboard text.');
+          _files.report(l10n.thisPathCannotBeRepresentedAsClipboard);
           return;
         }
         final data = await _files.request('action', {
@@ -336,9 +340,9 @@ extension _FilesLauncher on _ClipboardLauncherState {
         case 'forget':
           _files.retry();
           _files.report(switch (action) {
-            'pin' => 'Pinned to Launcher',
-            'unpin' => 'Unpinned',
-            _ => 'Removed from recent files',
+            'pin' => l10n.pinnedToLauncher,
+            'unpin' => l10n.unpinned,
+            _ => l10n.removedFromRecentFiles,
           });
           break;
         case 'rename':
@@ -352,22 +356,22 @@ extension _FilesLauncher on _ClipboardLauncherState {
             _files.retry();
           }
           _files.rememberUndo(data['undoId'] as String?, switch (action) {
-            'rename' => 'Renamed',
-            'trash' => 'Moved to trash',
-            'createDirectory' => 'Folder created',
-            _ => 'File created',
+            'rename' => l10n.renamed,
+            'trash' => l10n.movedToTrash,
+            'createDirectory' => l10n.folderCreated,
+            _ => l10n.fileCreated,
           });
           break;
         case 'undo':
           _files.retry();
-          _files.rememberUndo(null, 'Undone');
+          _files.rememberUndo(null, l10n.undone);
           break;
       }
     } on Object catch (error) {
       if (!mounted) return;
       final message = error is FilesException
           ? error.message
-          : 'Could not complete the file action.';
+          : l10n.couldNotCompleteTheFileAction;
       _files.report(message);
       if (action == 'open' &&
           entry != null &&
@@ -393,17 +397,17 @@ extension _FilesLauncher on _ClipboardLauncherState {
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text(trash ? 'Move to trash?' : 'Run in terminal?'),
+            title: Text(trash ? l10n.moveToTrash2 : l10n.runInTerminal2),
             content: SelectableText(entry.path),
             actions: [
               TextButton(
                 autofocus: true,
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: Text(l10n.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text(trash ? 'Move to trash' : 'Run'),
+                child: Text(trash ? l10n.moveToTrash3 : l10n.run),
               ),
             ],
           ),
@@ -423,9 +427,9 @@ extension _FilesLauncher on _ClipboardLauncherState {
           children: [
             if (_files.contents)
               LauncherQueryToken(
-                'Contents',
+                l10n.contents,
                 icon: .text,
-                removeLabel: 'Exit contents search',
+                removeLabel: l10n.exitContentsSearch,
                 onRemove: _switchFilesContents,
               ),
             for (final filter in _files.filters)
@@ -444,10 +448,10 @@ extension _FilesLauncher on _ClipboardLauncherState {
 
   Widget? _filesSearchHint() {
     if (_files.completionSuffix != null) {
-      return const RemyaKeyHint(['→'], label: 'accept');
+      return RemyaKeyHint(const ['→'], label: l10n.acceptLower);
     }
     if (_search.text.isEmpty && _files.filters.isNotEmpty) {
-      return const RemyaKeyHint(['⌫'], label: 'remove filter');
+      return RemyaKeyHint(const ['⌫'], label: l10n.removeFilter);
     }
     if (_files.hint case final hint?) {
       return ConstrainedBox(
@@ -496,9 +500,9 @@ extension _FilesLauncher on _ClipboardLauncherState {
       const channel = MethodChannel('top.remya.launcher/window');
       await channel.invokeMethod<bool>('beginFileDrag', entry.path);
     } on PlatformException catch (error) {
-      _files.report(error.message ?? 'Could not start dragging the file.');
+      _files.report(error.message ?? l10n.couldNotStartDraggingTheFile);
     } on MissingPluginException {
-      _files.report('File dragging is unavailable.');
+      _files.report(l10n.fileDraggingIsUnavailable);
     }
   }
 
@@ -509,7 +513,7 @@ extension _FilesLauncher on _ClipboardLauncherState {
         FilesPreferences.historyId,
       ], mode: .detached);
     } on ProcessException {
-      _files.report('Could not open Files settings.');
+      _files.report(l10n.couldNotOpenFilesSettings);
     }
   }
 
@@ -520,33 +524,33 @@ extension _FilesLauncher on _ClipboardLauncherState {
     return LauncherFooter(
       singleLine: singleLine,
       leading: [
-        if (actions) ...const [
-          RemyaKeyHint(['↑', '↓'], label: 'Choose'),
-          RemyaKeyHint(['↵'], label: 'Run action'),
-          RemyaKeyHint(['Esc'], label: 'Back'),
+        if (actions) ...[
+          RemyaKeyHint(const ['↑', '↓'], label: l10n.choose),
+          RemyaKeyHint(const ['↵'], label: l10n.runAction),
+          RemyaKeyHint(const ['Esc'], label: l10n.back),
         ] else ...[
           if (choice != null)
             RemyaKeyHint(
               ['↵'],
               label: creating
-                  ? 'Create'
+                  ? l10n.create
                   : choice.entry?.line != null
-                  ? 'Open at line'
-                  : 'Open',
+                  ? l10n.openAtLine
+                  : l10n.open,
             ),
           if ((_inFiles, _files.completion) case (true, final path?)
               when path != _search.text)
-            const RemyaKeyHint(['→'], label: 'Complete'),
+            RemyaKeyHint(const ['→'], label: l10n.complete),
           if (_inFiles &&
               _files.completionSuffix == null &&
               choice?.entry?.isDirectory == true)
-            const RemyaKeyHint(['Tab'], label: 'Browse into'),
+            RemyaKeyHint(const ['Tab'], label: l10n.browseInto),
           if (creating)
-            const RemyaKeyHint(['Ctrl', '↵'], label: 'Create folder')
+            RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.createFolder)
           else if (_files.contents)
-            const RemyaKeyHint(['Ctrl', 'G'], label: 'Search names'),
+            RemyaKeyHint(const ['Ctrl', 'G'], label: l10n.searchNames),
           if (choice?.entry != null)
-            const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
+            RemyaKeyHint(const ['Ctrl', 'K'], label: l10n.actions),
         ],
       ],
       trailing: [
@@ -564,13 +568,13 @@ extension _FilesLauncher on _ClipboardLauncherState {
               tapTargetSize: .shrinkWrap,
             ),
             onPressed: () => unawaited(_openFilesHistorySettings()),
-            child: const Text('Recent files are off'),
+            child: Text(l10n.recentFilesAreOff),
           ),
         if (_inFiles && !actions)
           RemyaKeyHint([
             'Ctrl',
             'Space',
-          ], label: _files.showPreview ? 'Hide preview' : 'Show preview'),
+          ], label: _files.showPreview ? l10n.hidePreview : l10n.showPreview),
       ],
     );
   }
@@ -595,7 +599,7 @@ class _FilesFilterToken extends StatelessWidget {
         color: colors.onSecondaryContainer,
       ),
       label: Text(filter, maxLines: 1, overflow: .ellipsis),
-      tooltip: 'Remove $filter',
+      tooltip: l10n.removeFilterNamed(filter: filter),
       onPressed: onRemove,
     );
   }
@@ -632,21 +636,21 @@ class _RenameFileDialogState extends State<_RenameFileDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.entry.isDirectory ? 'Rename folder' : 'Rename file'),
+    title: Text(widget.entry.isDirectory ? l10n.renameFolder : l10n.renameFile),
     content: TextField(
       controller: _text,
       autofocus: true,
-      decoration: const InputDecoration(labelText: 'Name'),
+      decoration: InputDecoration(labelText: l10n.name),
       onSubmitted: (value) => Navigator.pop(context, value),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(l10n.cancel),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, _text.text),
-        child: const Text('Rename'),
+        child: Text(l10n.rename2),
       ),
     ],
   );

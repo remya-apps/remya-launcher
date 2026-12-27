@@ -316,7 +316,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
     final error = await _calculator.saveVariable(name, expression);
     if (!mounted) return;
     _rebuild(() {
-      _status = error ?? 'Saved variable $name.';
+      _status = error ?? l10n.savedVariable(name: name);
     });
     _searchFocus.requestFocus();
   }
@@ -329,7 +329,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Clear calculator history?'),
+          title: Text(l10n.clearCalculatorHistory2),
           content: Column(
             mainAxisSize: .min,
             crossAxisAlignment: .start,
@@ -337,15 +337,15 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
             children: [
               Text(
                 hasPinned
-                    ? 'Unpinned calculations of every type will be removed.'
-                    : 'All calculator history will be removed.',
+                    ? l10n.unpinnedCalculationsOfEveryTypeWillBe
+                    : l10n.allCalculatorHistoryWillBeRemoved,
               ),
               if (hasPinned)
                 CheckboxListTile(
                   value: includePinned,
                   contentPadding: .zero,
                   controlAffinity: .leading,
-                  title: const Text('Include pinned items'),
+                  title: Text(l10n.includePinnedItems),
                   onChanged: (value) =>
                       setDialogState(() => includePinned = value ?? false),
                 ),
@@ -355,11 +355,11 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
             TextButton(
               autofocus: true,
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Clear history'),
+              child: Text(l10n.clearHistory),
             ),
           ],
         ),
@@ -368,7 +368,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
     if (confirmed != true || !mounted) return;
     await _calculator.clearHistory(includePinned: includePinned);
     if (!mounted) return;
-    _rebuild(() => _status = 'Calculator history cleared.');
+    _rebuild(() => _status = l10n.calculatorHistoryCleared);
     _searchFocus.requestFocus();
   }
 
@@ -450,9 +450,9 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
                 final candidate? => splitApproximate(
                   candidate.primaryDisplay(_calculator.selectedFormatId),
                 ).$1,
-                null => 'Calculator actions',
+                null => l10n.calculatorActions,
               }
-            : 'Filter: ${_calculator.actionFilter}',
+            : l10n.filterNamed(filter: _calculator.actionFilter),
         actions: [
           for (final action in actions)
             LauncherAction(
@@ -474,12 +474,12 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
     if (_calculator.actionsOpen) {
       return LauncherFooter(
         singleLine: singleLine,
-        leading: const [
-          RemyaKeyHint(['↵'], label: 'Run action'),
-          RemyaKeyHint(['Esc'], label: 'Back'),
+        leading: [
+          RemyaKeyHint(const ['↵'], label: l10n.runAction),
+          RemyaKeyHint(const ['Esc'], label: l10n.back),
         ],
-        trailing: const [
-          RemyaKeyHint(['↑', '↓'], label: 'Navigate'),
+        trailing: [
+          RemyaKeyHint(const ['↑', '↓'], label: l10n.navigate),
         ],
       );
     }
@@ -489,36 +489,36 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
         singleLine: singleLine,
         leading: [
           if (selectedHistory != null) ...[
-            const RemyaKeyHint(['↵'], label: 'Copy result'),
-            const RemyaKeyHint(['→'], label: 'Edit query'),
+            RemyaKeyHint(const ['↵'], label: l10n.copyResult),
+            RemyaKeyHint(const ['→'], label: l10n.editQuery),
             RemyaKeyHint(const [
               'Ctrl',
               'D',
-            ], label: selectedHistory.isPinned ? 'Unpin' : 'Pin'),
-            const RemyaKeyHint(['⇧', 'Del'], label: 'Delete'),
+            ], label: selectedHistory.isPinned ? l10n.unpin : l10n.pin),
+            RemyaKeyHint(const ['⇧', 'Del'], label: l10n.delete),
           ] else ...[
             if (_calculator.selectedExample != null)
-              const RemyaKeyHint(['↵'], label: 'Use example'),
+              RemyaKeyHint(const ['↵'], label: l10n.useExample),
             RemyaKeyHint(const [
               'Esc',
-            ], label: _calculator.type == .auto ? 'Close' : 'Back to Auto'),
+            ], label: _calculator.type == .auto ? l10n.close : l10n.backToAuto),
           ],
         ],
         trailing: [
           if (_calculator.canOpenActions)
-            const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
+            RemyaKeyHint(const ['Ctrl', 'K'], label: l10n.actions),
         ],
       );
     }
     if (_calculator.shouldShowError && _calculator.suggestions.isNotEmpty) {
       return LauncherFooter(
         singleLine: singleLine,
-        leading: const [
-          RemyaKeyHint(['↵'], label: 'Use suggestion'),
-          RemyaKeyHint(['↑', '↓'], label: 'Choose'),
+        leading: [
+          RemyaKeyHint(const ['↵'], label: l10n.useSuggestion),
+          RemyaKeyHint(const ['↑', '↓'], label: l10n.choose),
         ],
-        trailing: const [
-          RemyaKeyHint(['Esc'], label: 'Keep editing'),
+        trailing: [
+          RemyaKeyHint(const ['Esc'], label: l10n.keepEditing),
         ],
       );
     }
@@ -527,30 +527,31 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       singleLine: singleLine,
       leading: [
         if (_calculator.hasPendingCompletionOrCorrection)
-          const RemyaKeyHint(['→'], label: 'Apply edit'),
+          RemyaKeyHint(const ['→'], label: l10n.applyEdit),
         if (_calculator.isCopyableResult)
-          const RemyaKeyHint(['↵'], label: 'Copy'),
-        if (formatCount > 1) const RemyaKeyHint(['Tab'], label: 'Next format'),
-        if (_calculator.shouldShowError && _calculator.type != .auto) ...const [
-          RemyaKeyHint(['Ctrl', 'F'], label: 'Change type'),
-          RemyaKeyHint(['Esc'], label: 'Keep editing'),
+          RemyaKeyHint(const ['↵'], label: l10n.copy),
+        if (formatCount > 1)
+          RemyaKeyHint(const ['Tab'], label: l10n.nextFormat),
+        if (_calculator.shouldShowError && _calculator.type != .auto) ...[
+          RemyaKeyHint(const ['Ctrl', 'F'], label: l10n.changeType),
+          RemyaKeyHint(const ['Esc'], label: l10n.keepEditing),
         ],
-        if (_calculator.selectedCandidate?.kind == 'programmer') ...const [
-          RemyaKeyHint(['Alt', '1–4'], label: 'Copy format'),
-          RemyaKeyHint(['Ctrl', 'B'], label: 'Bit width'),
+        if (_calculator.selectedCandidate?.kind == 'programmer') ...[
+          RemyaKeyHint(const ['Alt', '1–4'], label: l10n.copyFormat),
+          RemyaKeyHint(const ['Ctrl', 'B'], label: l10n.bitWidth),
         ],
         if (_calculator.selectedCandidate?.kind == 'float_format')
-          const RemyaKeyHint(['Alt', '1–3'], label: 'Copy bits'),
+          RemyaKeyHint(const ['Alt', '1–3'], label: l10n.copyBits),
         if (_calculator.selectedCandidate?.kind == 'currency')
-          const RemyaKeyHint(['Ctrl', 'R'], label: 'Refresh rates'),
+          RemyaKeyHint(const ['Ctrl', 'R'], label: l10n.refreshRates),
         if (_calculator.candidates.length > 1)
-          const RemyaKeyHint(['Ctrl', 'I'], label: 'Next reading'),
+          RemyaKeyHint(const ['Ctrl', 'I'], label: l10n.nextReading),
         if (_calculator.selectedCatalogEntry != null)
-          const RemyaKeyHint(['→'], label: 'Insert symbol'),
+          RemyaKeyHint(const ['→'], label: l10n.insertSymbol),
       ],
       trailing: [
         if (_calculator.canOpenActions)
-          const RemyaKeyHint(['Ctrl', 'K'], label: 'Actions'),
+          RemyaKeyHint(const ['Ctrl', 'K'], label: l10n.actions),
       ],
     );
   }
@@ -582,7 +583,7 @@ class _SaveVariableDialogState extends State<_SaveVariableDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Save variable'),
+    title: Text(l10n.saveVariable),
     content: SizedBox(
       width: 360,
       child: Column(
@@ -591,15 +592,15 @@ class _SaveVariableDialogState extends State<_SaveVariableDialog> {
         spacing: 12,
         children: [
           Text(
-            'Expression: ${widget.expression}',
+            l10n.expressionValue(expression: widget.expression),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           TextField(
             autofocus: true,
             controller: _name,
-            decoration: const InputDecoration(
-              labelText: 'Variable name',
-              hintText: 'e.g. tax_rate',
+            decoration: InputDecoration(
+              labelText: l10n.variableName,
+              hintText: l10n.eGTaxRate,
             ),
             onSubmitted: (_) => _submit(),
           ),
@@ -609,9 +610,9 @@ class _SaveVariableDialogState extends State<_SaveVariableDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(l10n.cancel),
       ),
-      FilledButton(onPressed: _submit, child: const Text('Save')),
+      FilledButton(onPressed: _submit, child: Text(l10n.save)),
     ],
   );
 }

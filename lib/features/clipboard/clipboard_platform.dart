@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
 
 class ClipboardPlatform {
@@ -64,7 +65,7 @@ class ClipboardPlatform {
         uri.host.isEmpty) {
       throw const FormatException('This entry is not a web URL.');
     }
-    await _checked('gio', ['open', uri.toString()], 'Could not open the link.');
+    await _checked('gio', ['open', uri.toString()], l10n.couldNotOpenTheLink);
   }
 
   Future<void> revealFiles(List<String> files) async {
@@ -85,12 +86,12 @@ class ClipboardPlatform {
         'org.freedesktop.FileManager1.ShowItems',
         jsonEncode(uris),
         '',
-      ], 'Could not reveal the files.');
+      ], l10n.couldNotRevealTheFiles);
     } on ProcessException {
       await _checked('gio', [
         'open',
         File(paths.first).parent.path,
-      ], 'Could not open the containing folder.');
+      ], l10n.couldNotOpenTheContainingFolder);
     }
   }
 
@@ -154,7 +155,7 @@ class ClipboardPlatform {
   }
 
   static Future<void> _makeImagePrivate(File output) async {
-    const message = 'Could not make the clipboard image private.';
+    final message = l10n.couldNotMakeTheClipboardImagePrivate;
     await _checked('chmod', ['--', '0600', output.path], message);
     if ((await output.stat()).modeString() != 'rw-------') {
       throw FileSystemException(message, output.path);
@@ -165,7 +166,7 @@ class ClipboardPlatform {
     String path,
     File output,
   ) async {
-    const message = 'Could not preserve the saved clipboard image permissions.';
+    final message = l10n.couldNotPreserveTheSavedClipboardImage;
     await _checked('cp', [
       '--attributes-only',
       '--preserve=mode,ownership',
@@ -278,7 +279,7 @@ class ClipboardPlatform {
       throw ProcessException(
         executable,
         const [],
-        'The desktop did not respond.',
+        l10n.theDesktopDidNotRespond,
       );
     }
   }

@@ -7,6 +7,7 @@ import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_results.dart';
 import 'clipboard_client.dart';
 import 'clipboard_color.dart';
@@ -73,7 +74,7 @@ class ClipboardHistory extends StatelessWidget {
           Padding(
             padding: const .symmetric(horizontal: 12, vertical: 2),
             child: Text(
-              'Clipboard history is paused.',
+              l10n.clipboardHistoryIsPaused,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -119,10 +120,10 @@ class ClipboardHistory extends StatelessWidget {
     final entry = row.entry;
     if (entry == null) {
       return LauncherSectionHeader(
-        row.heading!,
+        row.group!.heading,
         height: row.height,
-        trailing: row.heading == 'PINNED'
-            ? const RemyaKeyHint(['Ctrl', 'D'], label: 'pin / unpin')
+        trailing: row.group == .pinned
+            ? RemyaKeyHint(const ['Ctrl', 'D'], label: l10n.pinUnpin)
             : null,
       );
     }
@@ -151,17 +152,19 @@ class ClipboardHistory extends StatelessWidget {
         trailing: selected && entry.canPaste
             ? compact
                   ? IconButton(
-                      tooltip: 'Paste',
+                      tooltip: l10n.paste,
                       onPressed: onPaste == null ? null : () => onPaste!(entry),
                       visualDensity: .compact,
                       icon: const Icon(Icons.keyboard_return_rounded, size: 18),
                     )
                   : TextButton(
                       onPressed: onPaste == null ? null : () => onPaste!(entry),
-                      child: const Text('Paste  ↵'),
+                      child: Text(l10n.paste2),
                     )
             : Text(
-                entry.pinned ? 'Pinned' : clipboardRelativeTime(entry.copiedAt),
+                entry.pinned
+                    ? l10n.pinned
+                    : clipboardRelativeTime(entry.copiedAt),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
         onPressed: () => onSelected(entry),
@@ -170,14 +173,28 @@ class ClipboardHistory extends StatelessWidget {
   }
 }
 
+enum _HistoryGroup {
+  pinned,
+  today,
+  yesterday,
+  earlier;
+
+  String get heading => switch (this) {
+    .pinned => l10n.pinnedHeading,
+    .today => l10n.todayHeading,
+    .yesterday => l10n.yesterdayHeading,
+    .earlier => l10n.earlierHeading,
+  };
+}
+
 class _HistoryRow {
-  const _HistoryRow.entry(this.entry) : heading = null, height = 58;
-  const _HistoryRow.heading(this.heading)
+  const _HistoryRow.entry(this.entry) : group = null, height = 58;
+  const _HistoryRow.heading(this.group)
     : entry = null,
-      height = heading == 'PINNED' ? 32 : 26;
+      height = group == _HistoryGroup.pinned ? 32 : 26;
 
   final ClipboardEntry? entry;
-  final String? heading;
+  final _HistoryGroup? group;
   final double height;
 }
 
@@ -185,21 +202,18 @@ List<_HistoryRow> _historyRows(List<ClipboardEntry> entries) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final yesterday = DateTime(now.year, now.month, now.day - 1);
-  final groups = <String, List<ClipboardEntry>>{
-    'PINNED': [],
-    'TODAY': [],
-    'YESTERDAY': [],
-    'EARLIER': [],
+  final groups = <_HistoryGroup, List<ClipboardEntry>>{
+    for (final group in _HistoryGroup.values) group: [],
   };
   for (final entry in entries) {
-    final name = entry.pinned
-        ? 'PINNED'
+    final _HistoryGroup group = entry.pinned
+        ? .pinned
         : !entry.copiedAt.isBefore(today)
-        ? 'TODAY'
+        ? .today
         : !entry.copiedAt.isBefore(yesterday)
-        ? 'YESTERDAY'
-        : 'EARLIER';
-    groups[name]!.add(entry);
+        ? .yesterday
+        : .earlier;
+    groups[group]!.add(entry);
   }
   return [
     for (final group in groups.entries)

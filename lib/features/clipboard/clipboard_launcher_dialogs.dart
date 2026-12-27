@@ -4,13 +4,13 @@ extension _LauncherDialogs on _ClipboardLauncherState {
   Future<void> _showAppInfo(String text) => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Package info'),
+      title: Text(l10n.packageInfo),
       content: SingleChildScrollView(child: SelectableText(text)),
       actions: [
         TextButton(
           autofocus: true,
           onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(l10n.close),
         ),
       ],
     ),
@@ -29,19 +29,17 @@ extension _LauncherDialogs on _ClipboardLauncherState {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear clipboard history?'),
-        content: const Text(
-          'This removes all Remy\'a Launcher history, including pinned entries.',
-        ),
+        title: Text(l10n.clearClipboardHistory),
+        content: Text(l10n.thisRemovesAllRemyaLauncherHistoryIncluding),
         actions: [
           TextButton(
             autofocus: true,
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear history'),
+            child: Text(l10n.clearHistory),
           ),
         ],
       ),
@@ -49,7 +47,7 @@ extension _LauncherDialogs on _ClipboardLauncherState {
     if (confirmed != true || !mounted) return;
     await widget.client.clear();
     await _refresh();
-    if (mounted) _rebuild(() => _status = 'Clipboard history cleared.');
+    if (mounted) _rebuild(() => _status = l10n.clipboardHistoryCleared);
   });
 
   Future<String?> _editText(String initial) async {
@@ -72,7 +70,7 @@ extension _LauncherDialogs on _ClipboardLauncherState {
       builder: (context) => AlertDialog(
         scrollable: true,
         insetPadding: const .symmetric(horizontal: 16, vertical: 24),
-        title: const Text('Review clipboard command'),
+        title: Text(l10n.reviewClipboardCommand),
         content: SizedBox(
           width: 480,
           child: Column(
@@ -81,7 +79,7 @@ extension _LauncherDialogs on _ClipboardLauncherState {
             spacing: 12,
             children: [
               if (escaped)
-                const Text('Invisible characters and backslashes are escaped.'),
+                Text(l10n.invisibleCharactersAndBackslashesAreEscaped),
               SelectableText(
                 command,
                 style: RemyaFonts.of(context).monospace,
@@ -94,11 +92,11 @@ extension _LauncherDialogs on _ClipboardLauncherState {
           TextButton(
             autofocus: true,
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Run in terminal'),
+            child: Text(l10n.runInTerminal),
           ),
         ],
       ),
@@ -124,26 +122,26 @@ class _WorkspaceDialogState extends State<_WorkspaceDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Open on workspace'),
+    title: Text(l10n.openOnWorkspace2),
     content: Form(
       key: _form,
       child: TextFormField(
         autofocus: true,
         keyboardType: .number,
-        decoration: const InputDecoration(labelText: 'Workspace number'),
+        decoration: InputDecoration(labelText: l10n.workspaceNumber),
         onChanged: (value) => _value = value,
         onFieldSubmitted: (_) => _submit(),
         validator: (value) => (int.tryParse(value?.trim() ?? '') ?? 0) > 0
             ? null
-            : 'Enter a positive workspace number.',
+            : l10n.enterAPositiveWorkspaceNumber,
       ),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(l10n.cancel),
       ),
-      FilledButton(onPressed: _submit, child: const Text('Open')),
+      FilledButton(onPressed: _submit, child: Text(l10n.open)),
     ],
   );
 }
@@ -168,7 +166,7 @@ class _EditDialogState extends State<_EditDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Edit before pasting'),
+    title: Text(l10n.editBeforePasting),
     content: SizedBox(
       width: 480,
       child: TextField(
@@ -181,11 +179,11 @@ class _EditDialogState extends State<_EditDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(l10n.cancel),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, _editor.text),
-        child: const Text('Paste'),
+        child: Text(l10n.paste),
       ),
     ],
   );

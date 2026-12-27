@@ -2,8 +2,11 @@ import 'dart:async';
 import 'dart:io' show pid;
 import 'dart:math';
 
+import 'package:intl/intl.dart';
+import 'package:remya_ui/remya_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
 import 'calculator_client.dart';
 import 'calculator_type.dart';
@@ -206,50 +209,59 @@ class CalculatorDiagnostic {
     if (paramMsg is String && paramMsg.isNotEmpty) return paramMsg;
     if (parameters['original'] case final original?) {
       if (parameters['corrected'] case final corrected?) {
-        return 'Corrected: $original → $corrected';
+        return l10n.correctedFromTo(original: original, corrected: corrected);
       }
     }
     return switch (code) {
-      'invalid_syntax' => 'Invalid expression syntax',
-      'incomplete_input' => 'Incomplete expression',
+      'invalid_syntax' => l10n.invalidExpressionSyntax,
+      'incomplete_input' => l10n.incompleteExpression,
       'unknown_identifier' => switch (parameters['identifier'] ??
           parameters['token']) {
-        final name? => 'Unknown identifier: $name',
-        null => 'Unknown identifier',
+        final name? => l10n.unknownIdentifierNamed(name: name),
+        null => l10n.unknownIdentifier,
       },
       'dimension_mismatch' => switch ((
         parameters['sourceDimension'] ?? parameters['source_dimension'],
         parameters['targetDimension'] ?? parameters['target_dimension'],
       )) {
-        (final src?, final dst?) => 'Cannot convert $src to $dst',
-        _ => 'Incompatible unit dimensions',
+        (final src?, final dst?) => l10n.cannotConvert(
+          source: src,
+          target: dst,
+        ),
+        _ => l10n.incompatibleUnitDimensions,
       },
       'unit_corrected' => switch ((
         parameters['originalToken'],
         parameters['correctedToken'],
       )) {
-        (final original?, final corrected?) => 'Read “$original” as $corrected',
-        _ => 'Unit spelling corrected',
+        (final original?, final corrected?) => l10n.readTextAs(
+          original: original,
+          corrected: corrected,
+        ),
+        _ => l10n.unitSpellingCorrected,
       },
       'type_mismatch' => switch (type) {
-        final type? => "Can't read this as ${type.noun}",
-        null => "Can't read this as the selected type",
+        final type? => type.misread,
+        null => l10n.cantReadThisAsTheSelectedType,
       },
       'invalid_date' => switch ((
         parameters['year'],
         parameters['month'],
         parameters['days'],
       )) {
-        (final int year, final int month, final int days) =>
-          '${_monthNames[month - 1]} $year has $days days',
-        _ => 'This date does not exist',
+        (final int year, final int month, final int days) => l10n.monthHasDays(
+          month: DateFormat.yMMMM(remyaIntlLocale)
+              .format(DateTime(year, month)),
+          count: days,
+        ),
+        _ => l10n.thisDateDoesNotExist,
       },
-      'ambiguous_time_unit' => '“m” could mean months or minutes',
-      'ambiguous_unit' => 'Ambiguous unit',
-      'ambiguous_currency' => 'Ambiguous currency symbol',
-      'ambiguous_timezone' => 'Ambiguous timezone',
-      'nonexistent_local_time' => 'Nonexistent local time (DST gap)',
-      'ambiguous_local_time' => 'Ambiguous local time (DST fold)',
+      'ambiguous_time_unit' => l10n.mCouldMeanMonthsOrMinutes,
+      'ambiguous_unit' => l10n.ambiguousUnit,
+      'ambiguous_currency' => l10n.ambiguousCurrencySymbol,
+      'ambiguous_timezone' => l10n.ambiguousTimezone,
+      'nonexistent_local_time' => l10n.nonexistentLocalTimeDstGap,
+      'ambiguous_local_time' => l10n.ambiguousLocalTimeDstFold,
       'numeric_overflow' => switch ((
         parameters['bitWidth'],
         parameters['signed'],
@@ -257,39 +269,28 @@ class CalculatorDiagnostic {
         parameters['max'],
       )) {
         (final width?, final bool signed, final min?, final max?) =>
-          "Doesn't fit in ${signed ? 'i' : 'u'}$width ($min–$max)",
-        _ => 'Numeric overflow',
+          l10n.doesNotFitIn(
+            type: '${signed ? 'i' : 'u'}$width',
+            min: min,
+            max: max,
+          ),
+        _ => l10n.numericOverflow,
       },
-      'resource_limit' => 'Expression exceeds complexity or size limit',
-      'interrupted' => 'Calculation interrupted',
-      'rate_unavailable' => 'Exchange rate unavailable',
-      'rate_stale' => 'Exchange rate is stale',
-      'unsupported_format' => 'Unsupported format',
-      'backend_unavailable' => 'Calculator backend unavailable',
-      'internal_error' => 'Internal calculator error',
-      'variable_cycle' => 'Circular variable definition',
+      'resource_limit' => l10n.expressionExceedsComplexityOrSizeLimit,
+      'interrupted' => l10n.calculationInterrupted,
+      'rate_unavailable' => l10n.exchangeRateUnavailable,
+      'rate_stale' => l10n.exchangeRateIsStale,
+      'unsupported_format' => l10n.unsupportedFormat,
+      'backend_unavailable' => l10n.calculatorBackendUnavailable,
+      'internal_error' => l10n.internalCalculatorError,
+      'variable_cycle' => l10n.circularVariableDefinition,
       _ => _humanizeCode(code),
     };
   }
 
-  static const _monthNames = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-
   static String _humanizeCode(String code) {
     final text = code.replaceAll('_', ' ').trim();
-    if (text.isEmpty) return 'Calculation error';
+    if (text.isEmpty) return l10n.calculationError;
     return text[0].toUpperCase() + text.substring(1);
   }
 }
@@ -791,16 +792,19 @@ class CalculatorController extends ChangeNotifier {
   }
 
   String? get searchHint => switch (selectedCandidate?.kind) {
-    'programmer' =>
-      'bitwise ${_settings.signed ? 'i' : 'u'}${_settings.bitWidth}',
+    'programmer' => l10n.bitwiseType(
+      type: '${_settings.signed ? 'i' : 'u'}${_settings.bitWidth}',
+    ),
     'unit_conversion' => selectedCandidate?.value?.str('unitSymbol'),
     'float_format' => switch (selectedCandidate?.floatValue(selectedFormatId)) {
-      final value? =>
-        '1 + ${value.str('exponentBits')?.length ?? 0} + ${value.str('fractionBits')?.length ?? 0} bits',
+      final value? => l10n.bitLayout(
+        layout:
+            '1 + ${value.str('exponentBits')?.length ?? 0} + ${value.str('fractionBits')?.length ?? 0}',
+      ),
       _ => null,
     },
-    _ when hasPendingCompletionOrCorrection => '→ to complete',
-    _ when catalogEntries.isNotEmpty => 'catalog',
+    _ when hasPendingCompletionOrCorrection => l10n.toComplete,
+    _ when catalogEntries.isNotEmpty => l10n.catalog,
     _ => null,
   };
   int _selectedCatalogIndex = 0;
@@ -1085,8 +1089,9 @@ class CalculatorController extends ChangeNotifier {
   }
 
   /// What opening the inline result in Calc offers.
-  String get openLabel =>
-      candidates.length > 1 ? '${candidates.length} readings' : 'Open in Calc';
+  String get openLabel => candidates.length > 1
+      ? l10n.readingCount(count: candidates.length)
+      : l10n.openInCalc;
 
   bool get hasRateDiagnostic => allDiagnostics.any(
     (d) => d.code == 'rate_unavailable' || d.code == 'rate_stale',
@@ -1514,7 +1519,7 @@ class CalculatorController extends ChangeNotifier {
       }
     } on Object {
       if (isCurrent() && _scope == .calculator && _query.trim().isEmpty) {
-        _backendError = 'Calculator service is unavailable.';
+        _backendError = l10n.calculatorServiceIsUnavailable;
       }
     } finally {
       if (isCurrent()) {
@@ -1647,7 +1652,7 @@ class CalculatorController extends ChangeNotifier {
     final trimmedName = name.trim();
     final trimmedExpr = expression.trim();
     if (trimmedName.isEmpty || trimmedExpr.isEmpty) {
-      return 'Variable name and expression are required.';
+      return l10n.variableNameAndExpressionAreRequired;
     }
     try {
       final envelope = await _ensureClient().request('saveVariable', {
@@ -1669,9 +1674,9 @@ class CalculatorController extends ChangeNotifier {
       if (err is Map && err['message'] != null) {
         return err['message'].toString();
       }
-      return 'Could not save variable.';
+      return l10n.couldNotSaveVariable;
     } on Object {
-      return 'Could not save variable.';
+      return l10n.couldNotSaveVariable;
     }
   }
 
@@ -1777,21 +1782,21 @@ class CalculatorController extends ChangeNotifier {
       if (history != null) ...[
         CalculatorMenuAction(
           id: 'copy_history_result',
-          label: 'Copy retained result (${history.retainedResult})',
+          label: l10n.copyRetainedResult(result: history.retainedResult),
           icon: .copy,
           keys: const ['↵'],
           run: () => onCopyAnswer(history.copyText),
         ),
         CalculatorMenuAction(
           id: 'edit_history_query',
-          label: 'Edit expression',
+          label: l10n.editExpression,
           icon: .text,
           keys: const [],
           run: () async => onEditQuery(history.query),
         ),
         CalculatorMenuAction(
           id: 'toggle_pin_history',
-          label: history.isPinned ? 'Unpin history item' : 'Pin history item',
+          label: history.isPinned ? l10n.unpinHistoryItem : l10n.pinHistoryItem,
           icon: .star,
           keys: const ['Ctrl', 'D'],
           run: () =>
@@ -1799,7 +1804,7 @@ class CalculatorController extends ChangeNotifier {
         ),
         CalculatorMenuAction(
           id: 'delete_history',
-          label: 'Delete history item',
+          label: l10n.deleteHistoryItem,
           icon: .trash,
           keys: const ['⇧', 'Del'],
           destructive: true,
@@ -1812,7 +1817,7 @@ class CalculatorController extends ChangeNotifier {
           onClearHistory != null)
         CalculatorMenuAction(
           id: 'clear_history',
-          label: 'Clear calculator history…',
+          label: l10n.clearCalculatorHistory,
           icon: .trash,
           destructive: true,
           run: onClearHistory,
@@ -1820,7 +1825,7 @@ class CalculatorController extends ChangeNotifier {
       if (candidate != null && isCopyableResult)
         CalculatorMenuAction(
           id: 'copy_selected_format',
-          label: 'Copy result',
+          label: l10n.copyResult,
           icon: .copy,
           keys: const ['↵'],
           run: onCommitAndCopy,
@@ -1828,7 +1833,7 @@ class CalculatorController extends ChangeNotifier {
       if (candidate != null && candidate.normalized.isNotEmpty)
         CalculatorMenuAction(
           id: 'copy_expression',
-          label: 'Copy expression',
+          label: l10n.copyExpression,
           icon: .code,
           keys: const ['Ctrl', '↵'],
           run: () => onCopyExpression(candidate.normalized),
@@ -1836,7 +1841,7 @@ class CalculatorController extends ChangeNotifier {
       if (onPasteResult != null && isCopyableResult)
         CalculatorMenuAction(
           id: 'paste_result',
-          label: 'Paste to last window',
+          label: l10n.pasteToLastWindow,
           icon: .clipboard,
           keys: const ['Alt', '↵'],
           run: onPasteResult,
@@ -1844,7 +1849,7 @@ class CalculatorController extends ChangeNotifier {
       if (onSaveVariable != null && saveExpr != null && saveExpr.isNotEmpty)
         CalculatorMenuAction(
           id: 'save_variable',
-          label: 'Save as variable…',
+          label: l10n.saveAsVariable,
           icon: .dataObject,
           keys: const ['Ctrl', 'S'],
           run: () => onSaveVariable(saveExpr),
@@ -1853,7 +1858,7 @@ class CalculatorController extends ChangeNotifier {
         for (final (index, format) in candidate.numberedFormats.take(4).indexed)
           CalculatorMenuAction(
             id: 'copy_format_${format.id}',
-            label: 'Copy as ${format.label}',
+            label: l10n.copyAsFormat(format: format.label),
             icon: .swap,
             keys: ['Alt', '${index + 1}'],
             run: () async {
@@ -1869,15 +1874,18 @@ class CalculatorController extends ChangeNotifier {
         if (alt.id != candidate?.id)
           CalculatorMenuAction(
             id: 'choose_candidate_${alt.id}',
-            label:
-                'Use: ${alt.interpretation.isEmpty ? alt.primaryDisplay() : alt.interpretation}',
+            label: l10n.useReading(
+              reading: alt.interpretation.isEmpty
+                  ? alt.primaryDisplay()
+                  : alt.interpretation,
+            ),
             icon: .tune,
             run: () async => selectCandidate(alt.id),
           ),
       if (candidate?.kind == 'programmer') ...[
         CalculatorMenuAction(
           id: 'cycle_bit_width',
-          label: 'Cycle bit width (${_settings.bitWidth}-bit)',
+          label: l10n.cycleBitWidth(bits: _settings.bitWidth),
           icon: .tune,
           keys: const ['Ctrl', 'B'],
           run: () async => cycleBitWidth(),
@@ -1885,16 +1893,16 @@ class CalculatorController extends ChangeNotifier {
         CalculatorMenuAction(
           id: 'toggle_signed',
           label: _settings.signed
-              ? 'Switch to unsigned integers'
-              : 'Switch to signed integers',
+              ? l10n.switchToUnsignedIntegers
+              : l10n.switchToSignedIntegers,
           icon: .tune,
           run: () async => toggleSigned(),
         ),
         CalculatorMenuAction(
           id: 'toggle_overflow',
           label: _settings.overflow == 'error'
-              ? 'Overflow mode: wrap'
-              : 'Overflow mode: error',
+              ? l10n.overflowModeWrap
+              : l10n.overflowModeError,
           icon: .tune,
           run: () async => toggleOverflow(),
         ),
@@ -1904,7 +1912,7 @@ class CalculatorController extends ChangeNotifier {
           hasRateDiagnostic)
         CalculatorMenuAction(
           id: 'refresh_rates',
-          label: 'Refresh exchange rates',
+          label: l10n.refreshExchangeRates,
           icon: .history,
           run: refreshRates,
         ),
@@ -1957,7 +1965,7 @@ class CalculatorController extends ChangeNotifier {
 
       final rawData = envelope['data'];
       if (rawData is! Map) {
-        _applyEnvelopeError(rev, scope, 'Malformed calculator preview.');
+        _applyEnvelopeError(rev, scope, l10n.malformedCalculatorPreview);
         return;
       }
       final data = rawData.map((k, v) => MapEntry(k.toString(), v));
@@ -2008,7 +2016,7 @@ class CalculatorController extends ChangeNotifier {
       }
     } on Object {
       if (!_disposed && rev == _revision && scope == 'calc') {
-        _backendError = 'Calculator service is unavailable.';
+        _backendError = l10n.calculatorServiceIsUnavailable;
       }
     } finally {
       if (_inFlightRevision == rev) _inFlightRevision = null;
@@ -2055,7 +2063,7 @@ class CalculatorController extends ChangeNotifier {
         : error?.toString();
     if (code == 'backend_unavailable') {
       if (scope == 'calc') {
-        _backendError = msg ?? 'Calculator service is unavailable.';
+        _backendError = msg ?? l10n.calculatorServiceIsUnavailable;
       }
       return;
     }

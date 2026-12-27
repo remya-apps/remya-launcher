@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'launcher_controls.dart';
 
 /// Small, faded `approx.` after a rounded result, so the number reads first.
 class LauncherApproximateMark extends TextSpan {
   LauncherApproximateMark(Color color)
     : super(
-        text: '  approx.',
+        text: '  ${l10n.approximate}',
         style: TextStyle(
           fontSize: 12,
           fontWeight: .w400,
@@ -68,11 +69,11 @@ class LauncherAnswerCard extends StatelessWidget {
                     InkWell(
                       onTap: onCopy,
                       borderRadius: .circular(6),
-                      child: const Row(
+                      child: Row(
                         spacing: 6,
                         children: [
-                          Text('Copy', style: TextStyle(fontSize: 12)),
-                          RemyaKeycap('↵'),
+                          Text(l10n.copy, style: const TextStyle(fontSize: 12)),
+                          const RemyaKeycap('↵'),
                         ],
                       ),
                     ),
@@ -234,7 +235,7 @@ class LauncherActionsMenu extends StatelessWidget {
                         ),
                   ),
                   Text(
-                    'type to filter',
+                    l10n.typeToFilterLower,
                     style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
                   ),
                 ],

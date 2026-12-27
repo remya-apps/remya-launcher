@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'web_client.dart';
 
 RemyaSettingsPage webSettingsPage(WebClient client) => RemyaSettingsPage(
   id: 'web',
-  title: 'Web',
+  title: l10n.web,
   icon: Icons.public_rounded,
   category: .system,
   builder: (_) => _WebSettings(client: client),
@@ -64,14 +65,14 @@ class _WebSettingsState extends State<_WebSettings> {
     try {
       status = await widget.client.syncStatus();
     } on Object {
-      error ??= 'Could not load browser profiles.';
+      error ??= l10n.couldNotLoadBrowserProfiles;
     }
     var prefs = _prefs;
     if (prefs == null && status != null) {
       try {
         prefs = await widget.client.prefs();
       } on Object {
-        error ??= 'Could not load Web preferences.';
+        error ??= l10n.couldNotLoadWebPreferences;
       }
     }
     if (!mounted) return;
@@ -87,26 +88,22 @@ class _WebSettingsState extends State<_WebSettings> {
   }
 
   Future<void> _confirmClear() => _update(
-    failure: 'Could not clear Launcher Web data.',
+    failure: l10n.couldNotClearLauncherWebData,
     action: () async {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Clear Launcher Web data?'),
-          content: const Text(
-            'This turns off all browser profiles and clears indexed pages, '
-            'bookmarks, icons, hidden sites, and Web usage from Launcher. '
-            'Your browser keeps its own history and bookmarks.',
-          ),
+          title: Text(l10n.clearLauncherWebData),
+          content: Text(l10n.thisTurnsOffAllBrowserProfilesAnd),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               style: destructiveFilledButtonStyle(context),
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Clear data'),
+              child: Text(l10n.clearData),
             ),
           ],
         ),
@@ -119,18 +116,18 @@ class _WebSettingsState extends State<_WebSettings> {
     final label = '${profile.browserLabel} · ${profile.label}';
     final status = switch ((profile.errorCode ?? profile.status)
         .toUpperCase()) {
-      'SOURCE_LOCKED' || 'LOCKED' => 'Browser data is temporarily locked',
+      'SOURCE_LOCKED' || 'LOCKED' => l10n.browserDataIsTemporarilyLocked,
       'PROFILE_PERMISSION_DENIED' ||
-      'PERMISSION_DENIED' => 'Browser data is inaccessible',
-      'UNSUPPORTED_SCHEMA' => 'Browser data format is unsupported',
+      'PERMISSION_DENIED' => l10n.browserDataIsInaccessible,
+      'UNSUPPORTED_SCHEMA' => l10n.browserDataFormatIsUnsupported,
       'MISSING' ||
       'PROFILE_MISSING' ||
-      'PROFILE_NOT_FOUND' => 'Profile not found',
-      'SYNC_FAILED' || 'ERROR' => 'Could not sync this profile',
-      _ when !profile.enabled => 'Off',
-      'SYNCING' || 'PENDING' || 'QUEUED' => 'Syncing…',
-      _ when profile.lastGoodSyncMs != null => 'Indexed',
-      _ => 'Waiting for first sync',
+      'PROFILE_NOT_FOUND' => l10n.profileNotFound,
+      'SYNC_FAILED' || 'ERROR' => l10n.couldNotSyncThisProfile,
+      _ when !profile.enabled => l10n.off,
+      'SYNCING' || 'PENDING' || 'QUEUED' => l10n.syncing,
+      _ when profile.lastGoodSyncMs != null => l10n.indexed,
+      _ => l10n.waitingForFirstSync,
     };
     final lastSync = profile.lastGoodSyncMs;
     final localizations = MaterialLocalizations.of(context);
@@ -144,11 +141,19 @@ class _WebSettingsState extends State<_WebSettings> {
         label,
         description: date == null || !profile.enabled
             ? status
-            : '$status · Last synced ${localizations.formatShortDate(date)} '
-                  '${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(date))}',
+            : l10n.lastSynced(
+                status: status,
+                date: localizations.formatShortDate(date),
+                time: localizations.formatTimeOfDay(
+                  TimeOfDay.fromDateTime(date),
+                ),
+              ),
       ),
       control: Semantics(
-        label: 'Search ${profile.browserLabel} profile ${profile.label}',
+        label: l10n.searchBrowserProfile(
+          browser: profile.browserLabel,
+          profile: profile.label,
+        ),
         child: Switch(
           value: profile.enabled,
           onChanged: _busy
@@ -158,7 +163,7 @@ class _WebSettingsState extends State<_WebSettings> {
                     profile.profileId,
                     enabled,
                   ),
-                  failure: 'Could not update the browser profile.',
+                  failure: l10n.couldNotUpdateTheBrowserProfile,
                 ),
         ),
       ),
@@ -180,46 +185,43 @@ class _WebSettingsState extends State<_WebSettings> {
       );
 
   Widget _searchSettings(WebPrefs prefs) => SettingsGroup(
-    title: 'Search',
+    title: l10n.search,
     children: [
       SettingRow(
         id: 'default-engine',
-        label: const SettingLabel(
-          'Default search engine',
-          description:
-              'Used by Ctrl+Enter and the first suggestion in Web search.',
+        label: SettingLabel(
+          l10n.defaultSearchEngine,
+          description: l10n.usedByCtrlEnterAndTheFirst,
         ),
         control: SettingsChoice<String>(
-          label: 'Default search engine',
+          label: l10n.defaultSearchEngine,
           selected: prefs.defaultEngine,
           choices: const {'duckduckgo': 'DuckDuckGo', 'google': 'Google'},
           onSelected: _busy
               ? null
               : (engine) => _setPrefs(
-                  'Could not change the default search engine.',
+                  l10n.couldNotChangeTheDefaultSearchEngine,
                   defaultEngine: engine,
                 ),
         ),
       ),
       SettingRow(
         id: 'open-target',
-        label: const SettingLabel(
-          'Open web pages in',
-          description:
-              'Current workspace reuses a browser window on it or opens a '
-              'new one there. Browser window follows the browser’s choice.',
+        label: SettingLabel(
+          l10n.openWebPagesIn,
+          description: l10n.currentWorkspaceReusesABrowserWindowOn,
         ),
         control: SettingsChoice<String>(
-          label: 'Open web pages in',
+          label: l10n.openWebPagesIn,
           selected: prefs.openTarget,
-          choices: const {
-            'current_workspace': 'Current workspace',
-            'browser_window': 'Browser window',
+          choices: {
+            'current_workspace': l10n.currentWorkspace,
+            'browser_window': l10n.browserWindow,
           },
           onSelected: _busy
               ? null
               : (target) => _setPrefs(
-                  'Could not change where web pages open.',
+                  l10n.couldNotChangeWhereWebPagesOpen,
                   openTarget: target,
                 ),
         ),
@@ -233,11 +235,7 @@ class _WebSettingsState extends State<_WebSettings> {
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        const Text(
-          'Turn on a browser profile to search its recent history and '
-          'bookmarks. Launcher keeps the index on this device and removes '
-          'a profile’s indexed data when you turn it off.',
-        ),
+        Text(l10n.turnOnABrowserProfileToSearch),
         if (_error case final error?)
           Padding(
             padding: const .only(top: 12),
@@ -250,40 +248,40 @@ class _WebSettingsState extends State<_WebSettings> {
         if (_prefs case final prefs?) _searchSettings(prefs),
         if (status != null) ...[
           SettingsGroup(
-            title: 'Browser profiles',
+            title: l10n.browserProfiles,
             trailing: TextButton.icon(
               onPressed: _busy || status.syncing
                   ? null
                   : () => _update(
                       action: () => widget.client.requestSync(full: true),
-                      failure: 'Could not start browser sync.',
+                      failure: l10n.couldNotStartBrowserSync,
                     ),
               icon: const Icon(Icons.refresh_rounded),
-              label: Text(status.syncing ? 'Syncing…' : 'Refresh'),
+              label: Text(status.syncing ? l10n.syncing : l10n.refresh),
             ),
             children: [
               if (status.profiles.isEmpty)
-                const Padding(
-                  padding: .all(20),
-                  child: Text('No supported browser profiles found.'),
+                Padding(
+                  padding: const .all(20),
+                  child: Text(l10n.noSupportedBrowserProfilesFound),
                 ),
               for (final profile in status.profiles)
                 _profileRow(context, profile),
             ],
           ),
           SettingsGroup(
-            title: 'Local Web data',
+            title: l10n.localWebData,
             children: [
               SettingRow(
                 id: 'clear-web-data',
-                label: const SettingLabel(
-                  'Clear Web data',
-                  description: 'Remove the Web index and saved Web activity from Launcher.',
+                label: SettingLabel(
+                  l10n.clearWebData,
+                  description: l10n.removeTheWebIndexAndSavedWeb,
                 ),
                 control: SettingsButton(
                   variant: .destructive,
                   onPressed: _busy ? null : _confirmClear,
-                  label: 'Clear…',
+                  label: l10n.clear2,
                 ),
               ),
             ],

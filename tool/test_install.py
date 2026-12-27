@@ -54,7 +54,7 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(registration["config"], "launcher")
         self.assertEqual(
             [page["id"] for page in registration["pages"]],
-            ["startup", "clipboard", "emoji", "files-search", "files-history", "files-preview", "files-actions", "material-theme"],
+            ["startup", "clipboard", "emoji", "files-search", "files-history", "files-preview", "files-actions", "language", "material-theme"],
         )
         self.assertEqual({key: row["default"] for key, row in registration["settings"].items() if not key.startswith("files-")}, {
             "clipboard-history": True, "clipboard-max-items": 500, "clipboard-retention-days": 30,

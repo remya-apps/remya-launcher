@@ -40,6 +40,7 @@ String? parseSettingsPage(List<String> arguments) {
         ...FilesPreferences.ids,
         emojiSettingsPageId,
         remyaMaterialThemePageId,
+        remyaLanguagePageId,
       ].contains(settingsPage)) {
     throw ArgumentError.value(settingsPage, 'page', 'Unknown settings page');
   }
@@ -90,7 +91,11 @@ Future<void> main(List<String> arguments) async {
   final onDemand = !resident && selectedExample == null && settingsPage == null;
   final core = SettingsClient();
   final theme = SettingsThemeController.service(client: core);
-  await Future.wait([theme.start(), FileIconAssets.ensureLoaded()]);
+  await Future.wait([
+    theme.start(),
+    RemyaLanguageController(client: core).start(),
+    FileIconAssets.ensureLoaded(),
+  ]);
   runApp(
     RemyaLauncherApp(
       theme: theme,

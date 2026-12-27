@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../../l10n/l10n.dart';
+
 class FilesException implements Exception {
   const FilesException(this.message, {this.code});
 
@@ -32,17 +34,17 @@ class FilesClient {
     Map<String, Object?> arguments = const {},
     void Function(Map<String, dynamic>)? onPartial,
   ]) async {
-    if (_closed) throw const FilesException('Files service is closed.');
+    if (_closed) throw FilesException(l10n.filesServiceIsClosed);
     final id = ++_nextId;
     final payload = utf8.encode(
       '${jsonEncode({...arguments, 'id': id, 'op': op})}\n',
     );
     if (payload.length > 4 * 1024 * 1024) {
-      throw const FilesException('Files request is too long.');
+      throw FilesException(l10n.filesRequestIsTooLong);
     }
     final process = _process ?? await (_starting ??= _start());
     if (_closed || _process != process) {
-      throw const FilesException('Files service disconnected.');
+      throw FilesException(l10n.filesServiceDisconnected);
     }
     final response = Completer<Map<String, dynamic>>();
     _pending[id] = _Request(response, onPartial);
@@ -50,7 +52,7 @@ class FilesClient {
       process.stdin.add(payload);
       return await response.future.timeout(const Duration(seconds: 15));
     } on TimeoutException {
-      throw const FilesException('Files service timed out. Try again.');
+      throw FilesException(l10n.filesServiceTimedOutTryAgain);
     } finally {
       _pending.remove(id);
     }
@@ -61,7 +63,7 @@ class FilesClient {
       final process = await Process.start(_executable, const []);
       if (_closed) {
         process.kill();
-        throw const FilesException('Files service is closed.');
+        throw FilesException(l10n.filesServiceIsClosed);
       }
       _process = process;
       unawaited(process.stderr.drain<void>().catchError((Object _) {}));
@@ -71,7 +73,7 @@ class FilesClient {
       _read(process);
       return process;
     } on ProcessException {
-      throw const FilesException('Files service could not start.');
+      throw FilesException(l10n.filesServiceCouldNotStart);
     } finally {
       _starting = null;
     }
@@ -120,7 +122,7 @@ class FilesClient {
       request.response.completeError(
         error is Map<String, dynamic>
             ? FilesException(
-                error['message'] as String? ?? 'Files request failed.',
+                error['message'] as String? ?? l10n.filesRequestFailed,
                 code: error['code'] as String?,
               )
             : FilesException(error.toString()),
@@ -142,7 +144,7 @@ class FilesClient {
     process.kill();
     for (final request in _pending.values) {
       request.response.completeError(
-        const FilesException('Files service disconnected. Try again.'),
+        FilesException(l10n.filesServiceDisconnectedTryAgain),
       );
     }
     _pending.clear();

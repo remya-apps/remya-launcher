@@ -26,9 +26,8 @@ class _HistoryStatusRow extends StatelessWidget {
       // The desktop opener may be unavailable.
     }
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Unable to open the repository.')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.unableToOpenTheRepository)));
   }
 
   @override
@@ -40,35 +39,38 @@ class _HistoryStatusRow extends StatelessWidget {
       return SettingRow(
         id: id,
         label: SettingLabel(title),
-        control: Text(busy ? 'Checking…' : 'Unavailable'),
+        control: Text(busy ? l10n.checking : l10n.unavailable),
       );
     }
     final selected = _providerLabel(status.selected);
     final effective = _providerLabel(status.effective);
-    final summary = 'Selected: $selected. Effective: $effective.';
+    final summary = l10n.providerSummary(
+      selected: selected,
+      effective: effective,
+    );
     final (badge, badgeColor, detail) = switch ((
       status.health,
       status.reason,
     )) {
       ('disabled', 'history_disabled') => (
-        'History is off',
+        l10n.historyIsOff,
         colors.onSurfaceVariant,
         summary,
       ),
       ('disabled', 'consent_required') => (
-        'External off',
+        l10n.externalOff,
         colors.onSurfaceVariant,
-        '$summary External providers are off.',
+        l10n.summaryExternalOff(summary: summary),
       ),
-      ('disabled', _) => ('Disabled', colors.onSurfaceVariant, summary),
-      ('ready', _) => ('Ready', colors.primary, summary),
+      ('disabled', _) => (l10n.disabled, colors.onSurfaceVariant, summary),
+      ('ready', _) => (l10n.ready, colors.primary, summary),
       ('available', _) => (
-        'Available',
+        l10n.available,
         colors.primary,
-        '$summary Ready to query on refresh.',
+        l10n.summaryReady(summary: summary),
       ),
       ('unavailable', final reason) => (
-        'Unavailable',
+        l10n.unavailable,
         colors.error,
         '$summary ${_describeStatusReason(reason)}.',
       ),
@@ -93,7 +95,7 @@ class _HistoryStatusRow extends StatelessWidget {
               children: [
                 statusText,
                 SettingsButton(
-                  label: '$selected on GitHub',
+                  label: l10n.providerOnGitHub(provider: selected),
                   icon: const Icon(Icons.open_in_new_rounded),
                   onPressed: () => _openRepository(context, repository),
                 ),
@@ -107,21 +109,21 @@ String _providerLabel(String provider) => switch (provider) {
   'memy' => 'Memy',
   'zoxide' => 'Zoxide',
   'xbel' => 'XBEL',
-  'none' => 'None',
+  'none' => l10n.none,
   _ => provider,
 };
 
 String _describeStatusReason(String reason) => switch (reason) {
-  'history_disabled' => 'History is off',
-  'consent_required' => 'External providers are off',
-  'invalid_xbel' => 'Local XBEL file is unreadable',
-  'not_installed' => 'Provider is not installed',
-  'spawn_failed' => 'Provider could not start',
-  'unsupported_version' => 'Unsupported provider version',
-  'timeout' => 'Provider timed out',
-  'output_too_large' => 'Provider output exceeded limit',
-  'provider_error' => 'Provider returned an error',
-  'invalid_output' => 'Provider returned invalid output',
-  '' => 'Provider is unavailable',
+  'history_disabled' => l10n.historyIsOff,
+  'consent_required' => l10n.externalProvidersAreOff,
+  'invalid_xbel' => l10n.localXbelFileIsUnreadable,
+  'not_installed' => l10n.providerIsNotInstalled,
+  'spawn_failed' => l10n.providerCouldNotStart,
+  'unsupported_version' => l10n.unsupportedProviderVersion,
+  'timeout' => l10n.providerTimedOut,
+  'output_too_large' => l10n.providerOutputExceededLimit,
+  'provider_error' => l10n.providerReturnedAnError,
+  'invalid_output' => l10n.providerReturnedInvalidOutput,
+  '' => l10n.providerIsUnavailable,
   _ => reason,
 };
