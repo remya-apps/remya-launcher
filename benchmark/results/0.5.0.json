@@ -1,0 +1,61 @@
+{
+  "version": "0.5.0",
+  "measured_at": "2026-12-28T23:46:37+08:00",
+  "environment": {
+    "machine": "Intel Core Ultra 7 255H",
+    "displays": 3
+  },
+  "passed": true,
+  "summary": "Launcher opens in 84 ms with fast startup, which keeps 150 MiB resident at 0.1% of one CPU core while idle, or in 423 ms on demand (median of 10 opens with 3 displays, Intel Core Ultra 7 255H).",
+  "metrics": [
+    {
+      "name": "on_demand",
+      "unit": "ms",
+      "value": 423,
+      "samples": [
+        425,
+        420,
+        416,
+        425,
+        426,
+        410,
+        437,
+        445,
+        399,
+        409
+      ],
+      "limit": 600
+    },
+    {
+      "name": "resident",
+      "unit": "ms",
+      "value": 84,
+      "samples": [
+        85,
+        76,
+        102,
+        100,
+        74,
+        87,
+        104,
+        66,
+        82,
+        78
+      ],
+      "limit": 200
+    },
+    {
+      "name": "memory",
+      "unit": "MiB",
+      "value": 150,
+      "limit": 170
+    },
+    {
+      "name": "cpu",
+      "unit": "% of one core",
+      "value": 0.1,
+      "limit": 1
+    }
+  ],
+  "bundle_sha256": "f5773b348689bc6f89e2d1477cc1eefdfe3d109786841faee791d99fdd9f9676"
+}
