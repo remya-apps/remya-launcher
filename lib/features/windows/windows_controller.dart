@@ -5,10 +5,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../apps/apps_client.dart';
+import '../shortcuts/launcher_shortcuts.dart';
+
+LauncherShortcuts _defaultWindowShortcuts() =>
+    const LauncherShortcuts.defaults();
 
 /// Lists open Hyprland windows for the Windows scope and focuses or moves them.
 class WindowsController extends ChangeNotifier {
-  WindowsController({required this.client, required this.onClose});
+  WindowsController({
+    required this.client,
+    required this.onClose,
+    this.shortcuts = _defaultWindowShortcuts,
+  });
 
   static const _digits = [
     LogicalKeyboardKey.digit1,
@@ -26,7 +34,10 @@ class WindowsController extends ChangeNotifier {
 
   final AppsClient? client;
   final Future<void> Function() onClose;
+  final LauncherShortcuts Function() shortcuts;
   final scroll = ScrollController();
+
+  LauncherShortcuts get currentShortcuts => shortcuts();
 
   List<LauncherWindow> windows = const [];
   String query = '';
@@ -147,14 +158,20 @@ class WindowsController extends ChangeNotifier {
     final key = event.logicalKey;
     final ctrl = keys.isControlPressed;
     final alt = keys.isAltPressed;
+    final shift = keys.isShiftPressed;
+    final meta =
+        keys.isMetaPressed ||
+        keys.isLogicalKeyPressed(LogicalKeyboardKey.superKey);
     if (showIndices != alt) {
       showIndices = alt;
       notifyListeners();
     }
-    if (event is KeyUpEvent || keys.isShiftPressed) return .ignored;
+    if (event is KeyUpEvent) return .ignored;
     final index = windows.indexWhere((window) => window.id == selectedId);
     if (!ctrl &&
         !alt &&
+        !shift &&
+        !meta &&
         (key == LogicalKeyboardKey.arrowUp ||
             key == LogicalKeyboardKey.arrowDown)) {
       if (windows.isNotEmpty) {
@@ -164,16 +181,30 @@ class WindowsController extends ChangeNotifier {
       return .handled;
     }
     if (event is! KeyDownEvent) return .ignored;
-    if (alt && !ctrl) {
+    if (alt && !ctrl && !shift && !meta) {
       final quick = _digits.indexOf(key);
       if (quick < 0 || quick >= windows.length) return .ignored;
       unawaited(run(windows[quick]));
       return .handled;
     }
-    if (!alt &&
+    if (currentShortcuts.matches(
+      .windowsMoveHere,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      if (selected case final window?) unawaited(run(window, here: true));
+      return .handled;
+    }
+    if (!ctrl &&
+        !alt &&
+        !shift &&
+        !meta &&
         (key == LogicalKeyboardKey.enter ||
             key == LogicalKeyboardKey.numpadEnter)) {
-      if (selected case final window?) unawaited(run(window, here: ctrl));
+      if (selected case final window?) unawaited(run(window));
       return .handled;
     }
     return .ignored;

@@ -3,9 +3,13 @@ import 'package:remya_ui/remya_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../launcher/markdown_link.dart';
+import '../shortcuts/launcher_shortcuts.dart';
+import '../shortcuts/shortcut_binding.dart';
 import 'clipboard_client.dart';
 import 'clipboard_color.dart';
 import 'clipboard_platform.dart';
+
+LauncherShortcuts _defaultShortcuts() => const LauncherShortcuts.defaults();
 
 final _hiddenCommandCharacter = RegExp(
   r'(?! )[\p{C}\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]',
@@ -22,6 +26,7 @@ class ClipboardActions {
     required this.editText,
     required this.commandPreview,
     required this.confirmCommand,
+    this.shortcuts = _defaultShortcuts,
   });
 
   final ClipboardClient client;
@@ -32,6 +37,7 @@ class ClipboardActions {
   final Future<String?> Function(String) editText;
   final String? Function(ClipboardEntry) commandPreview;
   final Future<bool> Function(String, {required bool escaped}) confirmCommand;
+  final LauncherShortcuts Function() shortcuts;
 
   Future<void> paste(ClipboardEntry entry, {String mode = 'original'}) async {
     await client.publish(entry.id, mode: mode);
@@ -125,177 +131,175 @@ class ClipboardActions {
   }
 
   List<ClipboardAction> forEntry(ClipboardEntry entry) {
+    final s = shortcuts();
+    final secondary = s.bindingOf(.clipboardSecondaryAction);
+    final edit = s.bindingOf(.clipboardEdit);
+    final revealFiles = s.bindingOf(.clipboardRevealFiles);
+    final copyOnly = s.bindingOf(.clipboardCopyOnly);
+    final pin = s.bindingOf(.clipboardPin);
+    final del = s.bindingOf(.clipboardDelete);
     final color = clipboardColor(entry.color);
     final formats = color == null
         ? const <String>[]
         : clipboardColorFormats(entry.color!, color);
     return [
       if (entry.canPaste)
-        ClipboardAction(LogicalKeyboardKey.enter, '↵', switch (entry.kind) {
-          .text when entry.mimeTypes.contains('text/html') =>
-            l10n.pasteKeepsFormatting,
-          .image => l10n.pasteImage,
-          .link => l10n.pasteUrl,
-          .files => l10n.pasteFiles,
-          .color => l10n.pasteAsCopied,
-          _ => l10n.paste,
-        }, () => paste(entry)),
+        ClipboardAction(
+          const LauncherShortcut(LogicalKeyboardKey.enter),
+          switch (entry.kind) {
+            .text when entry.mimeTypes.contains('text/html') =>
+              l10n.pasteKeepsFormatting,
+            .image => l10n.pasteImage,
+            .link => l10n.pasteUrl,
+            .files => l10n.pasteFiles,
+            .color => l10n.pasteAsCopied,
+            _ => l10n.paste,
+          },
+          () => paste(entry),
+          inFooter: true,
+        ),
       ...switch (entry.kind) {
-        .text => [
+        .text when secondary != null => [
           ClipboardAction(
-            LogicalKeyboardKey.enter,
-            '↵',
+            secondary,
             l10n.pasteAsPlainText,
             () => paste(entry, mode: 'plain'),
-            ctrl: true,
+            inFooter: true,
           ),
         ],
-        .command => [
+        .command when secondary != null => [
           ClipboardAction(
-            LogicalKeyboardKey.enter,
-            '↵',
+            secondary,
             l10n.runInTerminal,
             () => _runCommand(entry),
-            ctrl: true,
+            inFooter: true,
           ),
         ],
-        .code => [
+        .code when secondary != null => [
           ClipboardAction(
-            LogicalKeyboardKey.enter,
-            '↵',
+            secondary,
             l10n.openInEditor,
             () => _openCode(entry),
-            ctrl: true,
+            inFooter: true,
           ),
         ],
         .image when entry.canPaste => [
-          ClipboardAction(
-            LogicalKeyboardKey.enter,
-            '↵',
-            l10n.saveAs,
-            () => _imageAction(entry, save: true),
-            ctrl: true,
-          ),
-          ClipboardAction(
-            LogicalKeyboardKey.keyE,
-            'E',
-            l10n.openInEditor,
-            () => _imageAction(entry, save: false),
-            ctrl: true,
-          ),
+          if (secondary != null)
+            ClipboardAction(
+              secondary,
+              l10n.saveAs,
+              () => _imageAction(entry, save: true),
+              inFooter: true,
+            ),
+          if (edit != null)
+            ClipboardAction(
+              edit,
+              l10n.openInEditor,
+              () => _imageAction(entry, save: false),
+            ),
         ],
         .link => [
-          ClipboardAction(
-            LogicalKeyboardKey.enter,
-            '↵',
-            l10n.openInBrowser,
-            () => _openLink(entry),
-            ctrl: true,
-          ),
-          ClipboardAction(
-            LogicalKeyboardKey.keyE,
-            'E',
-            l10n.pasteAsMarkdownLink,
-            () => _pasteMarkdown(entry),
-            ctrl: true,
-          ),
+          if (secondary != null)
+            ClipboardAction(
+              secondary,
+              l10n.openInBrowser,
+              () => _openLink(entry),
+              inFooter: true,
+            ),
+          if (edit != null)
+            ClipboardAction(
+              edit,
+              l10n.pasteAsMarkdownLink,
+              () => _pasteMarkdown(entry),
+            ),
         ],
         .files => [
-          ClipboardAction(
-            LogicalKeyboardKey.enter,
-            '↵',
-            l10n.pastePathsAsText,
-            () => paste(entry, mode: 'paths'),
-            ctrl: true,
-          ),
-          ClipboardAction(
-            LogicalKeyboardKey.keyO,
-            'O',
-            l10n.revealInFileManager,
-            () async {
+          if (secondary != null)
+            ClipboardAction(
+              secondary,
+              l10n.pastePathsAsText,
+              () => paste(entry, mode: 'paths'),
+              inFooter: true,
+            ),
+          if (revealFiles != null)
+            ClipboardAction(revealFiles, l10n.revealInFileManager, () async {
               await platform.revealFiles((await client.detail(entry.id)).files);
               await platform.close();
-            },
-            ctrl: true,
-          ),
+            }),
         ],
         _ => const <ClipboardAction>[],
       },
-      if (const {
-        ClipboardKind.text,
-        ClipboardKind.command,
-        ClipboardKind.code,
-      }.contains(entry.kind))
-        ClipboardAction(
-          LogicalKeyboardKey.keyE,
-          'E',
-          l10n.editBeforePasting,
-          () => _edit(entry),
-          ctrl: true,
-        ),
+      if (edit != null &&
+          const {
+            ClipboardKind.text,
+            ClipboardKind.command,
+            ClipboardKind.code,
+          }.contains(entry.kind))
+        ClipboardAction(edit, l10n.editBeforePasting, () => _edit(entry)),
       for (final (index, format) in formats.indexed)
         ClipboardAction(
-          const [
-            LogicalKeyboardKey.digit1,
-            LogicalKeyboardKey.digit2,
-            LogicalKeyboardKey.digit3,
-            LogicalKeyboardKey.digit4,
-          ][index],
-          '${index + 1}',
+          LauncherShortcut(
+            const [
+              LogicalKeyboardKey.digit1,
+              LogicalKeyboardKey.digit2,
+              LogicalKeyboardKey.digit3,
+              LogicalKeyboardKey.digit4,
+            ][index],
+            alt: true,
+          ),
           l10n.pasteInThatFormat,
           () => pasteText(format),
-          alt: true,
+          inPreview: false,
         ),
-      if (entry.canPaste)
+      if (entry.canPaste && copyOnly != null)
+        ClipboardAction(copyOnly, l10n.copyOnly, () => _copy(entry)),
+      if (entry.kind != .hidden && pin != null)
         ClipboardAction(
-          LogicalKeyboardKey.keyC,
-          'C',
-          l10n.copyOnly,
-          () => _copy(entry),
-          ctrl: true,
-        ),
-      if (entry.kind != .hidden)
-        ClipboardAction(
-          LogicalKeyboardKey.keyD,
-          'D',
+          pin,
           entry.pinned ? l10n.unpin : l10n.pin,
           () => _pin(entry),
-          ctrl: true,
+          inFooter: true,
+          inPreview: false,
         ),
-      ClipboardAction(
-        LogicalKeyboardKey.delete,
-        'Del',
-        entry.kind == .hidden ? l10n.clearNow : l10n.delete,
-        () => _delete(entry),
-        shift: true,
-      ),
+      if (del != null)
+        ClipboardAction(
+          del,
+          entry.kind == .hidden ? l10n.clearNow : l10n.delete,
+          () => _delete(entry),
+          inFooter: true,
+        ),
     ];
   }
 }
 
 class ClipboardAction {
   const ClipboardAction(
-    this.key,
-    this.keyLabel,
+    this.binding,
     this.label,
     this.run, {
-    this.ctrl = false,
-    this.shift = false,
-    this.alt = false,
+    this.inFooter = false,
+    this.inPreview = true,
   });
 
-  final LogicalKeyboardKey key;
-  final String keyLabel;
+  final LauncherShortcut binding;
   final String label;
   final Future<void> Function() run;
-  final bool ctrl;
-  final bool shift;
-  final bool alt;
+  final bool inFooter;
+  final bool inPreview;
 
-  RemyaKeyHint get hint => RemyaKeyHint([
-    if (ctrl) 'Ctrl',
-    if (shift) '⇧',
-    if (alt) 'Alt',
-    keyLabel,
-  ], label: label);
+  bool matches(
+    LogicalKeyboardKey key, {
+    required bool ctrl,
+    required bool shift,
+    required bool alt,
+    bool meta = false,
+  }) => binding.matchesPressed(
+    key,
+    ctrl: ctrl,
+    shift: shift,
+    alt: alt,
+    meta: meta,
+  );
+
+  RemyaKeyHint get hint => RemyaKeyHint(binding.keycaps, label: label);
 }

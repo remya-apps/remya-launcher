@@ -32,6 +32,7 @@ import '../launcher/launcher_details.dart';
 import '../launcher/launcher_filters.dart';
 import '../launcher/launcher_panel.dart';
 import '../launcher/launcher_results.dart';
+import '../shortcuts/launcher_shortcuts.dart';
 import '../web/web_client.dart';
 import '../web/web_results.dart';
 import '../web/web_search_controller.dart';
@@ -70,6 +71,7 @@ class ClipboardLauncher extends StatefulWidget {
     this.loadSymbolCatalog = EmojiCatalog.loadSymbols,
     this.loadEmojiPreferences,
     this.emojiRecents,
+    this.shortcuts = const LauncherShortcuts.defaults(),
     super.key,
   });
 
@@ -87,6 +89,7 @@ class ClipboardLauncher extends StatefulWidget {
   final Future<EmojiCatalog> Function() loadSymbolCatalog;
   final Future<EmojiPreferences> Function()? loadEmojiPreferences;
   final EmojiRecents? emojiRecents;
+  final LauncherShortcuts shortcuts;
 
   @override
   State<ClipboardLauncher> createState() => _ClipboardLauncherState();
@@ -125,6 +128,8 @@ enum _ClipboardFilter {
 
 class _ClipboardLauncherState extends State<ClipboardLauncher>
     with WidgetsBindingObserver {
+  LauncherShortcuts get _shortcuts => widget.shortcuts;
+
   late final _clipboardActions = ClipboardActions(
     client: widget.client,
     platform: widget.platform,
@@ -137,6 +142,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     editText: _editText,
     commandPreview: _shownCommandPreviewFor,
     confirmCommand: _confirmCommand,
+    shortcuts: () => _shortcuts,
   );
   late final _calculator = CalculatorController(
     client: widget.calculatorClient,
@@ -148,10 +154,12 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     onInfo: _showAppInfo,
     onWorkspace: _askWorkspace,
     onSearchFocus: _searchFocus.requestFocus,
+    shortcuts: () => _shortcuts,
   );
   late final _windows = WindowsController(
     client: widget.appsClient,
     onClose: _dismiss,
+    shortcuts: () => _shortcuts,
   );
   late final _web = WebSearchController(
     client: widget.webClient,
@@ -166,6 +174,7 @@ class _ClipboardLauncherState extends State<ClipboardLauncher>
     changeSearch: (text, engine) =>
         _setScope(.web, initialQuery: text, webEngine: engine),
     showEngines: () => unawaited(_showWebEngines()),
+    shortcuts: () => _shortcuts,
   );
   late final _files = FilesController(
     client: widget.filesClient,

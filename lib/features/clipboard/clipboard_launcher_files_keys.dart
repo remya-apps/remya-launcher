@@ -18,11 +18,13 @@ extension _FilesKeyboard on _ClipboardLauncherState {
     required bool ctrl,
     required bool alt,
     required bool shift,
+    required bool meta,
   }) {
     if (_filesShowIndexes != alt) _rebuild(() => _filesShowIndexes = alt);
     if (event is KeyUpEvent || _emojiComposing) return .ignored;
     final key = event.logicalKey;
     final down = event is KeyDownEvent;
+    final s = _shortcuts;
     final enter =
         key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter;
@@ -31,8 +33,17 @@ extension _FilesKeyboard on _ClipboardLauncherState {
     final choice = _files.selected;
     if (_filesMenuEntry case final menu?) {
       final items = _fileMenuItems(menu);
-      if (down && key == LogicalKeyboardKey.escape) {
-        if (_filesChoosingApp) {
+      if (down &&
+          (key == LogicalKeyboardKey.escape ||
+              s.matches(
+                .openActions,
+                key,
+                ctrl: ctrl,
+                shift: shift,
+                alt: alt,
+                meta: meta,
+              ))) {
+        if (_filesChoosingApp && key == LogicalKeyboardKey.escape) {
           _rebuild(() {
             _filesChoosingApp = false;
             _filesMenuIndex = 0;
@@ -54,14 +65,14 @@ extension _FilesKeyboard on _ClipboardLauncherState {
         }
         return .handled;
       }
-      if (alt && !ctrl && !shift && down && _filesChoosingApp) {
+      if (alt && !ctrl && !shift && !meta && down && _filesChoosingApp) {
         final index = _shortcutDigits.indexOf(key);
         if (index >= 0 && index < items.length) {
           items[index].run();
           return .handled;
         }
       }
-      if (enter && !alt && !ctrl && !shift) {
+      if (enter && !alt && !ctrl && !shift && !meta) {
         if (down && items.isNotEmpty) {
           items[_filesMenuIndex.clamp(0, items.length - 1)].run();
         }
@@ -70,11 +81,11 @@ extension _FilesKeyboard on _ClipboardLauncherState {
       return .ignored;
     }
 
-    if (arrow && !alt && !shift) {
+    if (arrow && !alt && !shift && !meta) {
       _files.move(up ? -1 : 1, byGroup: ctrl);
       return .handled;
     }
-    if (alt && !ctrl && !shift && down) {
+    if (alt && !ctrl && !shift && !meta && down) {
       final index = _shortcutDigits.indexOf(key);
       final choices = _files.mode == .empty && _inFiles
           ? _files.groups.where((group) => group.tiles).firstOrNull?.choices ??
@@ -86,46 +97,95 @@ extension _FilesKeyboard on _ClipboardLauncherState {
         return .handled;
       }
     }
-    if (alt) return .ignored;
-    if (ctrl && !shift) {
-      if ((key == LogicalKeyboardKey.keyW ||
-              key == LogicalKeyboardKey.backspace) &&
-          _inFiles &&
-          _files.mode == .path &&
-          _search.selection.isCollapsed) {
-        _goFileParent();
-        return .handled;
+    if (((ctrl &&
+                !shift &&
+                !alt &&
+                !meta &&
+                key == LogicalKeyboardKey.backspace) ||
+            s.matches(
+              .filesParentDirectory,
+              key,
+              ctrl: ctrl,
+              shift: shift,
+              alt: alt,
+              meta: meta,
+            )) &&
+        _inFiles &&
+        _files.mode == .path &&
+        _search.selection.isCollapsed) {
+      _goFileParent();
+      return .handled;
+    }
+    if (down &&
+        _inFiles &&
+        s.matches(
+          .searchFileContents,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
+      _switchFilesContents();
+      return .handled;
+    }
+    if (down &&
+        _inFiles &&
+        s.matches(
+          .filesToggleHidden,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
+      unawaited(_files.toggleHidden());
+      return .handled;
+    }
+    if (down &&
+        _inFiles &&
+        s.matches(
+          .filesTogglePreview,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
+      unawaited(_files.togglePreview());
+      return .handled;
+    }
+    if (_files.undoId != null &&
+        s.matches(
+          .filesUndo,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
+      if (down) {
+        unawaited(
+          _performFileAction('undo', params: {'undoId': _files.undoId}),
+        );
       }
-      if (down && key == LogicalKeyboardKey.keyG && _inFiles) {
-        _switchFilesContents();
-        return .handled;
-      }
-      if (down && key == LogicalKeyboardKey.keyH && _inFiles) {
-        unawaited(_files.toggleHidden());
-        return .handled;
-      }
-      if (down && key == LogicalKeyboardKey.space && _inFiles) {
-        unawaited(_files.togglePreview());
-        return .handled;
-      }
-      if (key == LogicalKeyboardKey.keyZ && _files.undoId != null) {
-        if (down) {
-          unawaited(
-            _performFileAction('undo', params: {'undoId': _files.undoId}),
-          );
-        }
-        return .handled;
-      }
-      if (key == LogicalKeyboardKey.arrowRight &&
-          _files.contents &&
-          choice?.entry != null) {
-        if (down) _files.expand(choice!);
-        return .handled;
-      }
+      return .handled;
+    }
+    if (ctrl &&
+        !shift &&
+        !alt &&
+        !meta &&
+        key == LogicalKeyboardKey.arrowRight &&
+        _files.contents &&
+        choice?.entry != null) {
+      if (down) _files.expand(choice!);
+      return .handled;
     }
 
     if (!ctrl &&
         !shift &&
+        !alt &&
+        !meta &&
         down &&
         key == LogicalKeyboardKey.backspace &&
         _search.text.isEmpty &&
@@ -146,7 +206,7 @@ extension _FilesKeyboard on _ClipboardLauncherState {
       }
     }
 
-    if (!ctrl && !shift && down && _inFiles) {
+    if (!ctrl && !shift && !alt && !meta && down && _inFiles) {
       if (key == LogicalKeyboardKey.arrowRight &&
           _search.selection.isCollapsed &&
           _cursorUtf16() == _search.text.length) {
@@ -168,47 +228,146 @@ extension _FilesKeyboard on _ClipboardLauncherState {
     }
 
     final entry = choice?.entry;
-    if (enter) {
+    if (s.matches(
+      .filesOpenTerminal,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
       if (down) {
-        if (ctrl && !shift && choice?.isCreate == true) {
+        if (choice?.isCreate == true) {
           unawaited(_createFile(directory: true));
-        } else if (!ctrl && !shift && choice != null) {
-          _activateFileChoice(choice);
-        } else if (ctrl && entry != null) {
-          unawaited(
-            _performFileAction(shift ? 'run' : 'terminal', entry: entry),
-          );
+        } else if (entry != null) {
+          unawaited(_performFileAction('terminal', entry: entry));
         }
       }
       return .handled;
     }
+    if (s.matches(
+      .filesRunInTerminal,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      if (down && entry != null) {
+        unawaited(_performFileAction('run', entry: entry));
+      }
+      return .handled;
+    }
+    if (enter && !ctrl && !shift && !alt && !meta) {
+      if (down && choice != null) _activateFileChoice(choice);
+      return .handled;
+    }
     if (entry == null || !down) return .ignored;
-    if (ctrl && !shift && key == LogicalKeyboardKey.keyK) {
+    if (s.matches(
+      .openActions,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
       unawaited(_openFilesMenu(entry));
       return .handled;
     }
-    if (!shift && ctrl && key == LogicalKeyboardKey.keyO) {
+    if (s.matches(
+      .filesOpenWith,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
       unawaited(_openFilesMenu(entry, chooseApp: true));
       return .handled;
     }
-    if (key == LogicalKeyboardKey.keyC &&
-        _searchFocus.hasFocus &&
-        !_search.selection.isCollapsed) {
-      return .ignored;
+    String? action;
+    if (!entry.isDirectory &&
+        s.matches(
+          .filesOpenInEditor,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
+      action = 'editor';
+    } else if (s.matches(
+      .filesReveal,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      action = 'reveal';
+    } else if (s.matches(
+      .filesCopyPath,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      if (s.bindingOf(.filesCopyPath)?.isCopySelectionShortcut == true &&
+          _searchFocus.hasFocus &&
+          !_search.selection.isCollapsed) {
+        return .ignored;
+      }
+      action = 'copyPath';
+    } else if (s.matches(
+      .filesCopyFile,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      action = 'copyFile';
+    } else if (!entry.isPlace &&
+        s.matches(
+          .filesRename,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
+      action = 'rename';
+    } else if (s.matches(
+      .filesPin,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      action = entry.pinned ? 'unpin' : 'pin';
+    } else if (entry.group == 'recent' &&
+        s.matches(
+          .filesForgetRecent,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
+      action = 'forget';
+    } else if (!entry.isPlace &&
+        s.matches(
+          .filesMoveToTrash,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
+      action = 'trash';
     }
-    final action = switch ((ctrl, shift, key)) {
-      (true, false, LogicalKeyboardKey.keyE) when !entry.isDirectory =>
-        'editor',
-      (true, false, LogicalKeyboardKey.keyR) => 'reveal',
-      (true, false, LogicalKeyboardKey.keyC) => 'copyPath',
-      (true, true, LogicalKeyboardKey.keyC) => 'copyFile',
-      (false, false, LogicalKeyboardKey.f2) when !entry.isPlace => 'rename',
-      (true, false, LogicalKeyboardKey.keyD) => entry.pinned ? 'unpin' : 'pin',
-      (false, true, LogicalKeyboardKey.delete) when entry.group == 'recent' =>
-        'forget',
-      (true, false, LogicalKeyboardKey.delete) when !entry.isPlace => 'trash',
-      _ => null,
-    };
     if (action == null) return .ignored;
     unawaited(_performFileAction(action, entry: entry));
     return .handled;
@@ -241,9 +400,10 @@ extension _FilesKeyboard on _ClipboardLauncherState {
     required bool ctrl,
     required bool alt,
     required bool shift,
+    required bool meta,
   }) {
     if (_files.choices.isEmpty || _apps.menuApp != null) return .ignored;
-    if (!ctrl && !alt && !shift && event is! KeyUpEvent) {
+    if (!ctrl && !alt && !shift && !meta && event is! KeyUpEvent) {
       final key = event.logicalKey;
       final lastApp = _apps.choices.lastOrNull;
       if (_filesActiveInAll &&
@@ -264,6 +424,6 @@ extension _FilesKeyboard on _ClipboardLauncherState {
       }
     }
     if (!_filesActiveInAll) return .ignored;
-    return _onFilesKey(event, ctrl: ctrl, alt: alt, shift: shift);
+    return _onFilesKey(event, ctrl: ctrl, alt: alt, shift: shift, meta: meta);
   }
 }

@@ -7,6 +7,7 @@ import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
 import '../launcher/launcher_filters.dart';
 import '../launcher/launcher_results.dart';
+import '../shortcuts/launcher_shortcuts.dart';
 import 'calculator_controller.dart';
 import 'calculator_type.dart';
 
@@ -21,6 +22,7 @@ class CalculatorResults extends StatelessWidget {
     required this.onFillQuery,
     required this.onActions,
     this.onClearHistory,
+    this.shortcuts = const LauncherShortcuts.defaults(),
     super.key,
   });
 
@@ -32,28 +34,32 @@ class CalculatorResults extends StatelessWidget {
   final ValueChanged<String> onFillQuery;
   final VoidCallback onActions;
   final VoidCallback? onClearHistory;
+  final LauncherShortcuts shortcuts;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: .min,
-    crossAxisAlignment: .stretch,
-    spacing: 6,
-    children: [
-      LauncherFilters(
-        counts: {for (final type in CalculatorType.values) type.label: null},
-        icons: {
-          for (final type in CalculatorType.values) type.label: ?type.icon,
-        },
-        selected: controller.type.label,
-        detected: controller.detectedType?.label,
-        shortcut: const RemyaKeyHint(['Ctrl', 'F']),
-        onSelected: (label) => controller.setType(
-          CalculatorType.values.firstWhere((type) => type.label == label),
+  Widget build(BuildContext context) {
+    final filterKeys = shortcuts.keycapsOf(.cycleFilter);
+    return Column(
+      mainAxisSize: .min,
+      crossAxisAlignment: .stretch,
+      spacing: 6,
+      children: [
+        LauncherFilters(
+          counts: {for (final type in CalculatorType.values) type.label: null},
+          icons: {
+            for (final type in CalculatorType.values) type.label: ?type.icon,
+          },
+          selected: controller.type.label,
+          detected: controller.detectedType?.label,
+          shortcut: filterKeys.isEmpty ? null : RemyaKeyHint(filterKeys),
+          onSelected: (label) => controller.setType(
+            CalculatorType.values.firstWhere((type) => type.label == label),
+          ),
         ),
-      ),
-      _content(),
-    ],
-  );
+        _content(),
+      ],
+    );
+  }
 
   Widget _content() {
     if (controller.backendError case final error?) {
@@ -109,7 +115,7 @@ class CalculatorResults extends StatelessWidget {
         if (showError &&
             controller.errorDiagnostics.firstOrNull?.parameters['bitWidth'] !=
                 null)
-          _ProgrammerBar(controller: controller),
+          _ProgrammerBar(controller: controller, shortcuts: shortcuts),
         if (!showError &&
             candidate != null &&
             candidate.kind != 'catalog_search') ...[
@@ -118,6 +124,7 @@ class CalculatorResults extends StatelessWidget {
             child: _HeroSection(
               candidate: candidate,
               controller: controller,
+              shortcuts: shortcuts,
               onCopy: controller.isCopyableResult ? onCopyResult : null,
               onApplyCorrection: correctionEdit == null
                   ? null
@@ -364,12 +371,14 @@ class _HeroSection extends StatelessWidget {
   const _HeroSection({
     required this.candidate,
     required this.controller,
+    required this.shortcuts,
     this.onCopy,
     this.onApplyCorrection,
   });
 
   final CalculatorCandidate candidate;
   final CalculatorController controller;
+  final LauncherShortcuts shortcuts;
   final VoidCallback? onCopy;
   final VoidCallback? onApplyCorrection;
 
@@ -459,7 +468,7 @@ class _HeroSection extends StatelessWidget {
                 ),
               ],
             ),
-          _ProgrammerBar(controller: controller),
+          _ProgrammerBar(controller: controller, shortcuts: shortcuts),
         ],
         if (float != null) _FloatBitsStrip(value: float),
         if (currency)
@@ -599,13 +608,15 @@ class _FormatTable extends StatelessWidget {
 }
 
 class _ProgrammerBar extends StatelessWidget {
-  const _ProgrammerBar({required this.controller});
+  const _ProgrammerBar({required this.controller, required this.shortcuts});
 
   final CalculatorController controller;
+  final LauncherShortcuts shortcuts;
 
   @override
   Widget build(BuildContext context) {
     final settings = controller.settings;
+    final bitWidthKeys = shortcuts.keycapsOf(.calculatorCycleBitWidth);
     return Wrap(
       spacing: 8,
       runSpacing: 6,
@@ -627,7 +638,8 @@ class _ProgrammerBar extends StatelessWidget {
             onPressed: () =>
                 controller.setProgrammerMode(width, signed: signed),
           ),
-        RemyaKeyHint(const ['Ctrl', 'B'], label: l10n.bitWidth),
+        if (bitWidthKeys.isNotEmpty)
+          RemyaKeyHint(bitWidthKeys, label: l10n.bitWidth),
       ],
     );
   }

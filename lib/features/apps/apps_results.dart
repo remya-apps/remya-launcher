@@ -574,7 +574,10 @@ class AppsSearchHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = this.controller;
     if (controller.expandedId != null) {
-      return RemyaKeyHint(const ['Ctrl', '←'], label: l10n.collapse);
+      final collapse = controller.currentShortcuts.keycapsOf(.appsCollapse);
+      if (collapse.isNotEmpty) {
+        return RemyaKeyHint(collapse, label: l10n.collapse);
+      }
     }
     return _Meta(
       controller.empty
@@ -588,6 +591,7 @@ class AppsSearchHint extends StatelessWidget {
 }
 
 LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
+  final s = c.currentShortcuts;
   final selected = c.selected;
   if (c.status case final status?) {
     return LauncherFooter(leading: [RemyaKeyHint(const [], label: status)]);
@@ -603,12 +607,13 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
     );
   }
   if (c.expandedId != null) {
+    final collapse = s.keycapsOf(.appsCollapse);
     return LauncherFooter(
       singleLine: singleLine,
       leading: [
         RemyaKeyHint(const ['↑', '↓'], label: l10n.choose),
         RemyaKeyHint(const ['↵'], label: l10n.run),
-        RemyaKeyHint(const ['Ctrl', '←'], label: l10n.collapse2),
+        if (collapse.isNotEmpty) RemyaKeyHint(collapse, label: l10n.collapse2),
       ],
       trailing: [
         RemyaKeyHint(const ['Esc'], label: l10n.back),
@@ -616,14 +621,17 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
     );
   }
   if (c.elsewhere) {
+    final searchWeb = s.keycapsOf(.appsNewWindow);
+    final packageInfo = s.keycapsOf(.appsPackageInfo);
     return LauncherFooter(
       singleLine: singleLine,
       leading: [
         if (selected?.package != null)
           RemyaKeyHint(const ['↵'], label: l10n.installInTerminal),
-        RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.searchWeb),
-        if (selected?.package != null)
-          RemyaKeyHint(const ['Ctrl', 'I'], label: l10n.packageInfo),
+        if (searchWeb.isNotEmpty)
+          RemyaKeyHint(searchWeb, label: l10n.searchWeb),
+        if (selected?.package != null && packageInfo.isNotEmpty)
+          RemyaKeyHint(packageInfo, label: l10n.packageInfo),
       ],
       trailing: [
         RemyaKeyHint(const ['Esc'], label: l10n.clear),
@@ -631,6 +639,10 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
     );
   }
   final app = selected?.app;
+  final newWindow = s.keycapsOf(.appsNewWindow);
+  final expand = s.keycapsOf(.appsExpand);
+  final showHidden = s.keycapsOf(.appsShowHidden);
+  final actions = s.keycapsOf(.openActions);
   return LauncherFooter(
     singleLine: singleLine,
     leading: [
@@ -639,17 +651,20 @@ LauncherFooter appsFooter(AppsSearchController c, {required bool singleLine}) {
         RemyaKeyHint(const [
           '↵',
         ], label: app.actionId != null ? l10n.run : l10n.open),
-        RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.newWindow),
-        if (!c.empty && (app.windows.isNotEmpty || app.actions.isNotEmpty))
-          RemyaKeyHint(const ['Ctrl', '→'], label: l10n.expandApp),
-        if (app.hidden)
-          RemyaKeyHint(const ['Ctrl', 'H'], label: l10n.showInLauncher),
+        if (newWindow.isNotEmpty)
+          RemyaKeyHint(newWindow, label: l10n.newWindow),
+        if (!c.empty &&
+            (app.windows.isNotEmpty || app.actions.isNotEmpty) &&
+            expand.isNotEmpty)
+          RemyaKeyHint(expand, label: l10n.expandApp),
+        if (app.hidden && showHidden.isNotEmpty)
+          RemyaKeyHint(showHidden, label: l10n.showInLauncher),
       ] else
         RemyaKeyHint(const ['Esc'], label: c.empty ? l10n.back : l10n.clear),
     ],
     trailing: [
-      if (selected?.isParent == true)
-        RemyaKeyHint(const ['Ctrl', 'K'], label: l10n.actions),
+      if (selected?.isParent == true && actions.isNotEmpty)
+        RemyaKeyHint(actions, label: l10n.actions),
     ],
   );
 }

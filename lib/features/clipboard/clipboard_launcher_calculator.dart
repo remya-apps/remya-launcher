@@ -6,8 +6,17 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
     required bool ctrl,
     required bool shift,
     required bool alt,
+    required bool meta,
   }) {
-    if (ctrl && key == LogicalKeyboardKey.keyK && !alt) {
+    final s = _shortcuts;
+    if (s.matches(
+      .openActions,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
       if (_calculator.actionsOpen) {
         _closeCalculatorActions();
       } else {
@@ -15,14 +24,33 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       }
       return .handled;
     }
-    if (ctrl && key == LogicalKeyboardKey.keyF && !alt) {
-      _calculator.cycleType(shift ? -1 : 1);
+    if (s.matches(
+      .cycleFilter,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      _calculator.cycleType(1);
+      return .handled;
+    }
+    if (s.matches(
+      .previousFilter,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      _calculator.cycleType(-1);
       return .handled;
     }
     if (key == LogicalKeyboardKey.arrowRight &&
         !ctrl &&
         !shift &&
         !alt &&
+        !meta &&
         _search.selection.isCollapsed &&
         _search.selection.extentOffset == _search.text.length &&
         _search.value.composing.isCollapsed) {
@@ -44,52 +72,80 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
         return .handled;
       }
     }
-    if (ctrl && key == LogicalKeyboardKey.keyB && !shift && !alt) {
+    if (s.matches(
+      .calculatorCycleBitWidth,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
       _calculator.cycleBitWidth();
       return .handled;
     }
-    if (ctrl &&
-        !shift &&
-        !alt &&
-        key == LogicalKeyboardKey.keyR &&
-        (_calculator.selectedCandidate?.kind == 'currency' ||
-            _calculator.hasRateDiagnostic)) {
+    if ((_calculator.selectedCandidate?.kind == 'currency' ||
+            _calculator.hasRateDiagnostic) &&
+        s.matches(
+          .calculatorRefreshRates,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
       unawaited(_calculator.refreshRates());
       return .handled;
     }
-    if (ctrl &&
-        !shift &&
-        !alt &&
-        key == LogicalKeyboardKey.keyI &&
-        _calculator.candidates.length > 1) {
+    if (_calculator.candidates.length > 1 &&
+        s.matches(
+          .calculatorCycleReading,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
       _calculator.cycleCandidate(1);
       return .handled;
     }
-    if (ctrl &&
-        !alt &&
-        (shift && key == LogicalKeyboardKey.keyC ||
-            !shift && key == LogicalKeyboardKey.enter)) {
+    if (s.matches(
+          .calculatorCopyExpression,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        ) ||
+        (ctrl && shift && !alt && !meta && key == LogicalKeyboardKey.keyC)) {
       final expr = _calculator.selectedCandidate?.normalized ?? _search.text;
       if (expr.isNotEmpty) unawaited(_copyPlainText(expr));
       return .handled;
     }
-    if (alt &&
-        !ctrl &&
-        !shift &&
-        key == LogicalKeyboardKey.enter &&
-        _calculator.isCopyableResult) {
+    if (_calculator.isCopyableResult &&
+        s.matches(
+          .calculatorPasteResult,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
       unawaited(_pasteCalculatorResult());
       return .handled;
     }
-    if (ctrl &&
-        !alt &&
-        !shift &&
-        key == LogicalKeyboardKey.keyS &&
-        _calculator.canSaveVariable) {
+    if (_calculator.canSaveVariable &&
+        s.matches(
+          .calculatorSaveVariable,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
       unawaited(_promptSaveVariable(_search.text));
       return .handled;
     }
-    if (alt && !ctrl && !shift) {
+    if (alt && !ctrl && !shift && !meta) {
       const formatKeys = [
         LogicalKeyboardKey.digit1,
         LogicalKeyboardKey.digit2,
@@ -128,13 +184,14 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
         return .handled;
       }
     }
-    if (key == LogicalKeyboardKey.tab && !ctrl && !alt) {
+    if (key == LogicalKeyboardKey.tab && !ctrl && !alt && !meta) {
       return _handleCalculatorTab(reverse: shift);
     }
     if ((key == LogicalKeyboardKey.arrowUp ||
             key == LogicalKeyboardKey.arrowDown) &&
         !ctrl &&
-        !alt) {
+        !alt &&
+        !meta) {
       final delta = key == LogicalKeyboardKey.arrowUp ? -1 : 1;
       if (_calculator.shouldShowError && _calculator.suggestions.isNotEmpty) {
         _calculator.moveSuggestion(delta);
@@ -161,7 +218,12 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       }
       return .ignored;
     }
-    if (key == LogicalKeyboardKey.enter && !ctrl && !alt && !shift) {
+    if ((key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter) &&
+        !ctrl &&
+        !alt &&
+        !shift &&
+        !meta) {
       if (_calculator.hasPendingError) {
         _calculator.revealErrorNow();
         return .handled;
@@ -202,23 +264,31 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       }
       return .ignored;
     }
-    if (shift &&
-        key == LogicalKeyboardKey.delete &&
-        !ctrl &&
-        !alt &&
-        _search.text.trim().isEmpty &&
-        _calculator.selectedHistory != null) {
+    if (_search.text.trim().isEmpty &&
+        _calculator.selectedHistory != null &&
+        s.matches(
+          .calculatorDeleteHistory,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
       unawaited(
         _calculator.deleteHistory(_calculator.selectedHistory!.historyId),
       );
       return .handled;
     }
-    if (ctrl &&
-        key == LogicalKeyboardKey.keyD &&
-        !shift &&
-        !alt &&
-        _search.text.trim().isEmpty &&
-        _calculator.selectedHistory != null) {
+    if (_search.text.trim().isEmpty &&
+        _calculator.selectedHistory != null &&
+        s.matches(
+          .calculatorPinHistory,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
       final entry = _calculator.selectedHistory!;
       unawaited(
         _calculator.setHistoryPinned(entry.historyId, pinned: !entry.isPinned),
@@ -304,6 +374,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
         onSaveVariable: _promptSaveVariable,
         onPasteResult: _pasteCalculatorResult,
         onClearHistory: _confirmClearCalculatorHistory,
+        shortcuts: _shortcuts,
       );
 
   Future<void> _promptSaveVariable(String expression) async {
@@ -385,9 +456,19 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
     final ctrl = keys.isControlPressed;
     final shift = keys.isShiftPressed;
     final alt = keys.isAltPressed;
+    final meta =
+        keys.isMetaPressed ||
+        keys.isLogicalKeyPressed(LogicalKeyboardKey.superKey);
 
     if (key == LogicalKeyboardKey.escape ||
-        (ctrl && key == LogicalKeyboardKey.keyK)) {
+        _shortcuts.matches(
+          .openActions,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
       _closeCalculatorActions();
       return .handled;
     }
@@ -437,6 +518,7 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
     onFillQuery: _fillCalculatorQuery,
     onActions: _openCalculatorActions,
     onClearHistory: () => unawaited(_confirmClearCalculatorHistory()),
+    shortcuts: _shortcuts,
   );
 
   Widget _calculatorActionsOverlay() {
@@ -483,19 +565,25 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
         ],
       );
     }
+    final s = _shortcuts;
+    final actionsKeys = s.keycapsOf(.openActions);
     if (_search.text.trim().isEmpty) {
       final selectedHistory = _calculator.selectedHistory;
+      final pinKeys = s.keycapsOf(.calculatorPinHistory);
+      final deleteKeys = s.keycapsOf(.calculatorDeleteHistory);
       return LauncherFooter(
         singleLine: singleLine,
         leading: [
           if (selectedHistory != null) ...[
             RemyaKeyHint(const ['↵'], label: l10n.copyResult),
             RemyaKeyHint(const ['→'], label: l10n.editQuery),
-            RemyaKeyHint(const [
-              'Ctrl',
-              'D',
-            ], label: selectedHistory.isPinned ? l10n.unpin : l10n.pin),
-            RemyaKeyHint(const ['⇧', 'Del'], label: l10n.delete),
+            if (pinKeys.isNotEmpty)
+              RemyaKeyHint(
+                pinKeys,
+                label: selectedHistory.isPinned ? l10n.unpin : l10n.pin,
+              ),
+            if (deleteKeys.isNotEmpty)
+              RemyaKeyHint(deleteKeys, label: l10n.delete),
           ] else ...[
             if (_calculator.selectedExample != null)
               RemyaKeyHint(const ['↵'], label: l10n.useExample),
@@ -505,8 +593,8 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
           ],
         ],
         trailing: [
-          if (_calculator.canOpenActions)
-            RemyaKeyHint(const ['Ctrl', 'K'], label: l10n.actions),
+          if (_calculator.canOpenActions && actionsKeys.isNotEmpty)
+            RemyaKeyHint(actionsKeys, label: l10n.actions),
         ],
       );
     }
@@ -523,6 +611,10 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
       );
     }
     final formatCount = _calculator.selectedCandidate?.formats.length ?? 0;
+    final filterKeys = s.keycapsOf(.cycleFilter);
+    final bitWidthKeys = s.keycapsOf(.calculatorCycleBitWidth);
+    final refreshRatesKeys = s.keycapsOf(.calculatorRefreshRates);
+    final readingKeys = s.keycapsOf(.calculatorCycleReading);
     return LauncherFooter(
       singleLine: singleLine,
       leading: [
@@ -533,25 +625,28 @@ extension _CalculatorLauncher on _ClipboardLauncherState {
         if (formatCount > 1)
           RemyaKeyHint(const ['Tab'], label: l10n.nextFormat),
         if (_calculator.shouldShowError && _calculator.type != .auto) ...[
-          RemyaKeyHint(const ['Ctrl', 'F'], label: l10n.changeType),
+          if (filterKeys.isNotEmpty)
+            RemyaKeyHint(filterKeys, label: l10n.changeType),
           RemyaKeyHint(const ['Esc'], label: l10n.keepEditing),
         ],
         if (_calculator.selectedCandidate?.kind == 'programmer') ...[
           RemyaKeyHint(const ['Alt', '1–4'], label: l10n.copyFormat),
-          RemyaKeyHint(const ['Ctrl', 'B'], label: l10n.bitWidth),
+          if (bitWidthKeys.isNotEmpty)
+            RemyaKeyHint(bitWidthKeys, label: l10n.bitWidth),
         ],
         if (_calculator.selectedCandidate?.kind == 'float_format')
           RemyaKeyHint(const ['Alt', '1–3'], label: l10n.copyBits),
-        if (_calculator.selectedCandidate?.kind == 'currency')
-          RemyaKeyHint(const ['Ctrl', 'R'], label: l10n.refreshRates),
-        if (_calculator.candidates.length > 1)
-          RemyaKeyHint(const ['Ctrl', 'I'], label: l10n.nextReading),
+        if (_calculator.selectedCandidate?.kind == 'currency' &&
+            refreshRatesKeys.isNotEmpty)
+          RemyaKeyHint(refreshRatesKeys, label: l10n.refreshRates),
+        if (_calculator.candidates.length > 1 && readingKeys.isNotEmpty)
+          RemyaKeyHint(readingKeys, label: l10n.nextReading),
         if (_calculator.selectedCatalogEntry != null)
           RemyaKeyHint(const ['→'], label: l10n.insertSymbol),
       ],
       trailing: [
-        if (_calculator.canOpenActions)
-          RemyaKeyHint(const ['Ctrl', 'K'], label: l10n.actions),
+        if (_calculator.canOpenActions && actionsKeys.isNotEmpty)
+          RemyaKeyHint(actionsKeys, label: l10n.actions),
       ],
     );
   }

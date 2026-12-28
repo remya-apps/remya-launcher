@@ -54,12 +54,13 @@ class PackagingTest(unittest.TestCase):
         self.assertEqual(registration["config"], "launcher")
         self.assertEqual(
             [page["id"] for page in registration["pages"]],
-            ["startup", "clipboard", "emoji", "files-search", "files-history", "files-preview", "files-actions", "language", "material-theme"],
+            ["startup", "shortcuts", "clipboard", "emoji", "files-search", "files-history", "files-preview", "files-actions", "language", "material-theme"],
         )
         self.assertEqual({key: row["default"] for key, row in registration["settings"].items() if not key.startswith("files-")}, {
             "clipboard-history": True, "clipboard-max-items": 500, "clipboard-retention-days": 30,
             "emoji-auto-paste": False, "emoji-recents": False,
             "resident-startup": False,
+            "shortcuts": {},
         })
         unit = clipboard_unit(Path('/tmp/a b/clipboard'))
         for line in ["Wants=top.remya.core.service",

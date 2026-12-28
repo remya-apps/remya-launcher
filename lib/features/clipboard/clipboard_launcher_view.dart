@@ -202,6 +202,7 @@ extension _LauncherView on _ClipboardLauncherState {
                                 _web,
                                 onKey: _webShortcuts.handleMenu,
                                 onAction: _webShortcuts.runMenu,
+                                shortcuts: _shortcuts,
                               )
                             : _calculator.actionsOpen
                             ? _calculatorActionsOverlay()
@@ -255,11 +256,12 @@ extension _LauncherView on _ClipboardLauncherState {
         onPressed: _busy ? null : _clear,
       );
     }
+    final clipboardKeys = _shortcuts.scopeKeycaps(.clipboard);
     final clipboardRow = LauncherResultRow(
       title: TextSpan(text: l10n.clipboardHistory),
       subtitle: l10n.searchAndPasteRecentlyCopiedItems,
       leading: const LauncherSymbolTile(.clipboard),
-      trailing: RemyaKeyHint(['Ctrl', LauncherScope.clipboard.shortcutNumber]),
+      trailing: clipboardKeys.isEmpty ? null : RemyaKeyHint(clipboardKeys),
       onPressed: () => _setScope(.clipboard),
     );
     if (_allWithoutQuery) {
@@ -292,7 +294,10 @@ extension _LauncherView on _ClipboardLauncherState {
                   _ => '',
                 },
                 leading: LauncherSymbolTile(scope.icon),
-                trailing: RemyaKeyHint(['Ctrl', scope.shortcutNumber]),
+                trailing: switch (_shortcuts.scopeKeycaps(scope)) {
+                  final keys when keys.isNotEmpty => RemyaKeyHint(keys),
+                  _ => null,
+                },
                 onPressed: () => _setScope(scope),
               ),
         ],
@@ -356,8 +361,9 @@ extension _LauncherView on _ClipboardLauncherState {
             )
             .length,
     };
+    final filterKeys = _shortcuts.keycapsOf(.cycleFilter);
     final filters = LauncherFilters(
-      shortcut: const RemyaKeyHint(['Ctrl', 'F']),
+      shortcut: filterKeys.isEmpty ? null : RemyaKeyHint(filterKeys),
       counts: counts,
       selected: _filter.label,
       onSelected: (label) => _setFilter(
@@ -396,6 +402,7 @@ extension _LauncherView on _ClipboardLauncherState {
         _rebuild(() => _select(entry));
         _searchFocus.requestFocus();
       },
+      pinKeycaps: _shortcuts.keycapsOf(.clipboardPin),
       onPaste: _busy
           ? null
           : (entry) => _perform(() => _clipboardActions.paste(entry)),
@@ -409,7 +416,7 @@ extension _LauncherView on _ClipboardLauncherState {
   }) {
     final hints = [
       for (final action in actions)
-        if (action.key != LogicalKeyboardKey.keyD && !action.alt) action.hint,
+        if (action.inPreview) action.hint,
       if (selected.kind == .color && clipboardColor(selected.color) != null)
         RemyaKeyHint(const ['Alt', '1–4'], label: l10n.pasteInThatFormat),
     ];
@@ -465,12 +472,14 @@ extension _LauncherView on _ClipboardLauncherState {
   }) {
     final footer = _scopeFooter(actions, selected, singleLine: singleLine);
     if (!_allWithoutQuery) return footer;
+    final settingsKeys = _shortcuts.keycapsOf(.openSettings);
     return LauncherFooter(
       singleLine: singleLine,
       leading: footer.leading,
       trailing: [
         ...footer.trailing,
-        RemyaKeyHint(const ['Ctrl', ','], label: l10n.launcherSettings),
+        if (settingsKeys.isNotEmpty)
+          RemyaKeyHint(settingsKeys, label: l10n.launcherSettings),
       ],
     );
   }
@@ -490,7 +499,7 @@ extension _LauncherView on _ClipboardLauncherState {
       return _filesFooter(singleLine);
     }
     if (_inWeb || _webActiveInAll) {
-      return webFooter(_web, singleLine: singleLine);
+      return webFooter(_web, singleLine: singleLine, shortcuts: _shortcuts);
     }
     if (_inWindows) return windowsFooter(_windows, singleLine: singleLine);
     if (_inApps ||
@@ -500,17 +509,13 @@ extension _LauncherView on _ClipboardLauncherState {
     }
     if (_inCalculator) return _calculatorFooter(singleLine: singleLine);
     if (_inEmoji) return _emojiFooter(singleLine: singleLine);
+    final revealKeys = _shortcuts.keycapsOf(.clipboardRevealHidden);
     return LauncherFooter(
       singleLine: singleLine,
       leading: [
         if (_inClipboard)
           for (final action in actions)
-            if (const [
-              LogicalKeyboardKey.enter,
-              LogicalKeyboardKey.keyD,
-              LogicalKeyboardKey.delete,
-            ].contains(action.key))
-              action.hint,
+            if (action.inFooter) action.hint,
         if (_scope == .all && _calculator.hasInlineResult) ...[
           RemyaKeyHint(const ['↵'], label: l10n.copy),
           RemyaKeyHint(const ['Tab'], label: _calculator.openLabel),
@@ -518,8 +523,10 @@ extension _LauncherView on _ClipboardLauncherState {
         if (!_inClipboard) RemyaKeyHint(const ['Esc'], label: l10n.close),
       ],
       trailing: [
-        if (selected?.kind == .hidden && _error == null)
-          RemyaKeyHint(const ['Ctrl', 'Space'], label: l10n.revealHidden),
+        if (selected?.kind == .hidden &&
+            _error == null &&
+            revealKeys.isNotEmpty)
+          RemyaKeyHint(revealKeys, label: l10n.revealHidden),
       ],
     );
   }

@@ -4,16 +4,16 @@
     "sha256": "842e9deb8aa1b5e4c5f91b87353fcf5aa943f24fe17aaaf19a23271db6ff4003"
   },
   "lib/features/calculator/calculator_controller.dart": {
-    "reason": "Calculator action callbacks share the controller\u2019s query revisions and selection state.",
-    "sha256": "d1850ab72432a73c52be20e3c25b8bc1cd0de9803c16d783202f6a11870afff0"
+    "reason": "Calculator action callbacks share the controller's query revisions and selection state. This change only passes shortcut keycaps to action definitions.",
+    "sha256": "09ae46573c29fd074d5fc2b0cbd5371922cb5763d0504bff48ed5f2f5fcf1970"
   },
   "lib/features/calculator/calculator_results.dart": {
-    "reason": "Full and inline calculator results share private display components. The result and history actions use their existing widgets and selection state.",
-    "sha256": "24f22c17a843ad4c26d063958c624971d3792050740fbcaf739c317e442cd2d0"
+    "reason": "Full and inline calculator results share private display components. This change only passes custom shortcut keycaps to existing key hints.",
+    "sha256": "e3a9d1fa0ada9cc47faefa82d03db8135aefdc2162964280882b8ac85d7b7ea8"
   },
   "lib/features/clipboard/clipboard_launcher.dart": {
-    "reason": "Launcher state binds shared clipboard writing and dismissal to the same window lifecycle. The Chars catalogs (Emoji and Symbols) are cached on the same state.",
-    "sha256": "a1a4db346b3f039c0933eb830e0bfbb62cfd7b308567d326659b964297c2dc08"
+    "reason": "Launcher state binds shared clipboard writing and dismissal to the same window lifecycle. This change only forwards LauncherShortcuts to the existing sub-controllers.",
+    "sha256": "52b33089a22d0b59f1ae1937b782c3dc606f66d9abab6818d4f36f3d4b786d11"
   },
   "lib/features/files/files_results.dart": {
     "reason": "File result layout and its private row and content-hit renderers share sizing, selection, and interaction rules.",

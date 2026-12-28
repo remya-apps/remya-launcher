@@ -12,6 +12,11 @@
       "keywords": ["background", "resident", "launch", "memory"]
     },
     {
+      "id": "shortcuts",
+      "title": "Shortcuts",
+      "keywords": ["keyboard", "hotkeys", "keybindings", "bindings", "keys"]
+    },
+    {
       "id": "clipboard",
       "title": "Clipboard",
       "keywords": [
@@ -106,6 +111,94 @@
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "boolean"
+      }
+    },
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "page": "shortcuts",
+      "keywords": ["keyboard", "hotkeys", "keybindings", "bindings", "keys"],
+      "default": {},
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "$defs": {
+          "binding": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^(|(Ctrl\\+)?(Alt\\+)?(Shift\\+)?(Super\\+)?([A-Z0-9]|F1[0-2]|F[1-9]|Enter|Tab|Space|Delete|Backspace|Insert|Home|End|PageUp|PageDown|Left|Right|Up|Down|[,./;'\\[\\]\\\\=`-]))$"
+          }
+        },
+        "properties": {
+          "general.nextScope": { "$ref": "#/$defs/binding" },
+          "general.previousScope": { "$ref": "#/$defs/binding" },
+          "general.openSettings": { "$ref": "#/$defs/binding" },
+          "general.openActions": { "$ref": "#/$defs/binding" },
+          "general.cycleFilter": { "$ref": "#/$defs/binding" },
+          "general.previousFilter": { "$ref": "#/$defs/binding" },
+          "general.searchFileContents": { "$ref": "#/$defs/binding" },
+          "general.scopeAll": { "$ref": "#/$defs/binding" },
+          "general.scopeApps": { "$ref": "#/$defs/binding" },
+          "general.scopeFiles": { "$ref": "#/$defs/binding" },
+          "general.scopeWeb": { "$ref": "#/$defs/binding" },
+          "general.scopeCalculator": { "$ref": "#/$defs/binding" },
+          "general.scopeClipboard": { "$ref": "#/$defs/binding" },
+          "general.scopeWindows": { "$ref": "#/$defs/binding" },
+          "general.scopeCharacters": { "$ref": "#/$defs/binding" },
+          "apps.newWindow": { "$ref": "#/$defs/binding" },
+          "apps.expand": { "$ref": "#/$defs/binding" },
+          "apps.collapse": { "$ref": "#/$defs/binding" },
+          "apps.openOnWorkspace": { "$ref": "#/$defs/binding" },
+          "apps.pin": { "$ref": "#/$defs/binding" },
+          "apps.copyCommand": { "$ref": "#/$defs/binding" },
+          "apps.editEntry": { "$ref": "#/$defs/binding" },
+          "apps.packageInfo": { "$ref": "#/$defs/binding" },
+          "apps.quitWindows": { "$ref": "#/$defs/binding" },
+          "apps.showHidden": { "$ref": "#/$defs/binding" },
+          "apps.hide": { "$ref": "#/$defs/binding" },
+          "files.toggleHidden": { "$ref": "#/$defs/binding" },
+          "files.togglePreview": { "$ref": "#/$defs/binding" },
+          "files.openWith": { "$ref": "#/$defs/binding" },
+          "files.openInEditor": { "$ref": "#/$defs/binding" },
+          "files.reveal": { "$ref": "#/$defs/binding" },
+          "files.openTerminal": { "$ref": "#/$defs/binding" },
+          "files.runInTerminal": { "$ref": "#/$defs/binding" },
+          "files.copyPath": { "$ref": "#/$defs/binding" },
+          "files.copyFile": { "$ref": "#/$defs/binding" },
+          "files.rename": { "$ref": "#/$defs/binding" },
+          "files.pin": { "$ref": "#/$defs/binding" },
+          "files.forgetRecent": { "$ref": "#/$defs/binding" },
+          "files.moveToTrash": { "$ref": "#/$defs/binding" },
+          "files.undo": { "$ref": "#/$defs/binding" },
+          "files.parentDirectory": { "$ref": "#/$defs/binding" },
+          "web.searchInstead": { "$ref": "#/$defs/binding" },
+          "web.openPrivate": { "$ref": "#/$defs/binding" },
+          "web.openInBrowser": { "$ref": "#/$defs/binding" },
+          "web.copyUrl": { "$ref": "#/$defs/binding" },
+          "web.copyMarkdown": { "$ref": "#/$defs/binding" },
+          "web.pin": { "$ref": "#/$defs/binding" },
+          "web.forgetPage": { "$ref": "#/$defs/binding" },
+          "web.forgetSite": { "$ref": "#/$defs/binding" },
+          "web.showEngines": { "$ref": "#/$defs/binding" },
+          "calculator.copyExpression": { "$ref": "#/$defs/binding" },
+          "calculator.pasteResult": { "$ref": "#/$defs/binding" },
+          "calculator.saveVariable": { "$ref": "#/$defs/binding" },
+          "calculator.cycleReading": { "$ref": "#/$defs/binding" },
+          "calculator.cycleBitWidth": { "$ref": "#/$defs/binding" },
+          "calculator.refreshRates": { "$ref": "#/$defs/binding" },
+          "calculator.pinHistory": { "$ref": "#/$defs/binding" },
+          "calculator.deleteHistory": { "$ref": "#/$defs/binding" },
+          "clipboard.secondaryAction": { "$ref": "#/$defs/binding" },
+          "clipboard.edit": { "$ref": "#/$defs/binding" },
+          "clipboard.revealFiles": { "$ref": "#/$defs/binding" },
+          "clipboard.copyOnly": { "$ref": "#/$defs/binding" },
+          "clipboard.pin": { "$ref": "#/$defs/binding" },
+          "clipboard.delete": { "$ref": "#/$defs/binding" },
+          "clipboard.revealHidden": { "$ref": "#/$defs/binding" },
+          "windows.moveHere": { "$ref": "#/$defs/binding" },
+          "characters.copyAndPaste": { "$ref": "#/$defs/binding" },
+          "characters.variants": { "$ref": "#/$defs/binding" }
+        },
+        "additionalProperties": false
       }
     },
     "emoji-auto-paste": {

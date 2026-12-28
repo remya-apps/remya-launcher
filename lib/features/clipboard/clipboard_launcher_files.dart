@@ -132,68 +132,68 @@ extension _FilesLauncher on _ClipboardLauncherState {
                 _filesMenuQuery.clear();
                 _filesMenuFocus.requestFocus();
               }),
-              keys: const ['Ctrl', 'O'],
+              keys: _shortcuts.keycapsOf(.filesOpenWith),
             ),
             if (_filesMenuData['editable'] == true || entry.line != null)
               FileMenuItem(
                 l10n.openInEditor,
                 Icons.edit_rounded,
                 () => perform('editor'),
-                keys: const ['Ctrl', 'E'],
+                keys: _shortcuts.keycapsOf(.filesOpenInEditor),
               ),
             FileMenuItem(
               l10n.revealInFileManager,
               Icons.folder_open_rounded,
               () => perform('reveal'),
-              keys: const ['Ctrl', 'R'],
+              keys: _shortcuts.keycapsOf(.filesReveal),
             ),
             if (_filesMenuData['terminalAvailable'] == true)
               FileMenuItem(
                 l10n.openTerminalHere,
                 Icons.terminal_rounded,
                 () => perform('terminal'),
-                keys: const ['Ctrl', '↵'],
+                keys: _shortcuts.keycapsOf(.filesOpenTerminal),
               ),
             if (_filesMenuData['runAvailable'] == true)
               FileMenuItem(
                 l10n.runInTerminalAsk,
                 Icons.play_arrow_rounded,
                 () => perform('run'),
-                keys: const ['Ctrl', '⇧', '↵'],
+                keys: _shortcuts.keycapsOf(.filesRunInTerminal),
               ),
             if (entry.completion != null)
               FileMenuItem(
                 l10n.copyPath,
                 Icons.content_copy_rounded,
                 () => perform('copyPath'),
-                keys: const ['Ctrl', 'C'],
+                keys: _shortcuts.keycapsOf(.filesCopyPath),
               ),
             if (_filesMenuData['copyFileAvailable'] == true)
               FileMenuItem(
                 l10n.copyFile,
                 Icons.content_paste_rounded,
                 () => perform('copyFile'),
-                keys: const ['Ctrl', '⇧', 'C'],
+                keys: _shortcuts.keycapsOf(.filesCopyFile),
               ),
             if (!entry.isPlace)
               FileMenuItem(
                 l10n.rename,
                 Icons.edit_rounded,
                 () => perform('rename'),
-                keys: const ['F2'],
+                keys: _shortcuts.keycapsOf(.filesRename),
               ),
             FileMenuItem(
               entry.pinned ? l10n.unpinFromLauncher2 : l10n.pinToLauncher2,
               entry.pinned ? Icons.star_border_rounded : Icons.star_rounded,
               () => perform(entry.pinned ? 'unpin' : 'pin'),
-              keys: const ['Ctrl', 'D'],
+              keys: _shortcuts.keycapsOf(.filesPin),
             ),
             if (entry.group == 'recent')
               FileMenuItem(
                 l10n.forgetFromRecent,
                 Icons.history_rounded,
                 () => perform('forget'),
-                keys: const ['⇧', 'Del'],
+                keys: _shortcuts.keycapsOf(.filesForgetRecent),
                 danger: true,
               ),
             if (!entry.isPlace)
@@ -201,7 +201,7 @@ extension _FilesLauncher on _ClipboardLauncherState {
                 l10n.moveToTrash,
                 Icons.delete_outline_rounded,
                 () => perform('trash'),
-                keys: const ['Ctrl', 'Del'],
+                keys: _shortcuts.keycapsOf(.filesMoveToTrash),
                 danger: true,
               ),
           ];
@@ -545,12 +545,23 @@ extension _FilesLauncher on _ClipboardLauncherState {
               _files.completionSuffix == null &&
               choice?.entry?.isDirectory == true)
             RemyaKeyHint(const ['Tab'], label: l10n.browseInto),
-          if (creating)
-            RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.createFolder)
-          else if (_files.contents)
-            RemyaKeyHint(const ['Ctrl', 'G'], label: l10n.searchNames),
-          if (choice?.entry != null)
-            RemyaKeyHint(const ['Ctrl', 'K'], label: l10n.actions),
+          if (creating && _shortcuts.keycapsOf(.filesOpenTerminal).isNotEmpty)
+            RemyaKeyHint(
+              _shortcuts.keycapsOf(.filesOpenTerminal),
+              label: l10n.createFolder,
+            )
+          else if (_files.contents &&
+              _shortcuts.keycapsOf(.searchFileContents).isNotEmpty)
+            RemyaKeyHint(
+              _shortcuts.keycapsOf(.searchFileContents),
+              label: l10n.searchNames,
+            ),
+          if (choice?.entry != null &&
+              _shortcuts.keycapsOf(.openActions).isNotEmpty)
+            RemyaKeyHint(
+              _shortcuts.keycapsOf(.openActions),
+              label: l10n.actions,
+            ),
         ],
       ],
       trailing: [
@@ -570,11 +581,13 @@ extension _FilesLauncher on _ClipboardLauncherState {
             onPressed: () => unawaited(_openFilesHistorySettings()),
             child: Text(l10n.recentFilesAreOff),
           ),
-        if (_inFiles && !actions)
-          RemyaKeyHint([
-            'Ctrl',
-            'Space',
-          ], label: _files.showPreview ? l10n.hidePreview : l10n.showPreview),
+        if (_inFiles &&
+            !actions &&
+            _shortcuts.keycapsOf(.filesTogglePreview).isNotEmpty)
+          RemyaKeyHint(
+            _shortcuts.keycapsOf(.filesTogglePreview),
+            label: _files.showPreview ? l10n.hidePreview : l10n.showPreview,
+          ),
       ],
     );
   }

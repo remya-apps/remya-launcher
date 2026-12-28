@@ -126,20 +126,22 @@ class _WindowRow extends StatelessWidget {
   }
 }
 
-LauncherFooter windowsFooter(WindowsController c, {required bool singleLine}) =>
-    LauncherFooter(
-      singleLine: singleLine,
-      leading: [
-        if (c.selected != null) ...[
-          RemyaKeyHint(const ['↵'], label: l10n.focus),
-          RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.moveHere),
-        ],
-        RemyaKeyHint(const ['Esc'], label: l10n.back),
+LauncherFooter windowsFooter(WindowsController c, {required bool singleLine}) {
+  final moveHere = c.currentShortcuts.keycapsOf(.windowsMoveHere);
+  return LauncherFooter(
+    singleLine: singleLine,
+    leading: [
+      if (c.selected != null) ...[
+        RemyaKeyHint(const ['↵'], label: l10n.focus),
+        if (moveHere.isNotEmpty) RemyaKeyHint(moveHere, label: l10n.moveHere),
       ],
-      trailing: [
-        if (c.windows.length > 1) ...[
-          RemyaKeyHint(const ['↑', '↓'], label: l10n.navigate),
-          RemyaKeyHint(const ['Alt', '1–9'], label: l10n.focusRow),
-        ],
+      RemyaKeyHint(const ['Esc'], label: l10n.back),
+    ],
+    trailing: [
+      if (c.windows.length > 1) ...[
+        RemyaKeyHint(const ['↑', '↓'], label: l10n.navigate),
+        RemyaKeyHint(const ['Alt', '1–9'], label: l10n.focusRow),
       ],
-    );
+    ],
+  );
+}

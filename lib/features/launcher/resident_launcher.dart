@@ -12,6 +12,7 @@ import '../emoji/emoji_search.dart';
 import '../emoji/emoji_settings.dart';
 import '../files/files_client.dart';
 import '../files/files_preferences.dart';
+import '../shortcuts/shortcuts_preferences.dart';
 import '../web/web_client.dart';
 import 'launcher_controls.dart';
 import 'startup_mode.dart';
@@ -38,6 +39,7 @@ class _ResidentSession {
 class _ResidentLauncherState extends State<ResidentLauncher> {
   static const _window = MethodChannel('top.remya.launcher/window');
   final _client = SettingsClient();
+  late final _shortcuts = LauncherShortcutsController(client: _client);
   StreamSubscription<bool>? _startup;
   StreamSubscription<bool>? _coreAvailability;
   _ResidentSession? _session;
@@ -53,6 +55,7 @@ class _ResidentLauncherState extends State<ResidentLauncher> {
       if (available) _watchStartupMode();
     }, onError: (Object _) {});
     _watchStartupMode();
+    unawaited(_shortcuts.start());
     _window.setMethodCallHandler(_handleRequest);
     unawaited(_window.invokeMethod<String>('readyForRequests'));
     _prewarm = Timer(const Duration(seconds: 3), EmojiCatalog.prewarm);
@@ -104,6 +107,7 @@ class _ResidentLauncherState extends State<ResidentLauncher> {
     _window.setMethodCallHandler(null);
     unawaited(_startup?.cancel());
     unawaited(_coreAvailability?.cancel());
+    _shortcuts.dispose();
     unawaited(_client.close());
     super.dispose();
   }
@@ -111,18 +115,22 @@ class _ResidentLauncherState extends State<ResidentLauncher> {
   @override
   Widget build(BuildContext context) {
     final session = _session;
-    return ClipboardLauncher(
-      key: ObjectKey(session),
-      client: widget.clipboard,
-      platform: session?.platform ?? const ClipboardPlatform(),
-      initialScope: session?.scope ?? .all,
-      listenForWindowRequests: false,
-      scopeRequest: _scopeRequest,
-      appsClient: session?.apps,
-      webClient: session?.web,
-      filesClient: session?.files,
-      filesPreferences: FilesPreferences(client: _client),
-      loadEmojiPreferences: () => EmojiPreferences.read(_client),
+    return ListenableBuilder(
+      listenable: _shortcuts,
+      builder: (context, _) => ClipboardLauncher(
+        key: ObjectKey(session),
+        client: widget.clipboard,
+        platform: session?.platform ?? const ClipboardPlatform(),
+        initialScope: session?.scope ?? .all,
+        listenForWindowRequests: false,
+        scopeRequest: _scopeRequest,
+        appsClient: session?.apps,
+        webClient: session?.web,
+        filesClient: session?.files,
+        filesPreferences: FilesPreferences(client: _client),
+        loadEmojiPreferences: () => EmojiPreferences.read(_client),
+        shortcuts: _shortcuts.shortcuts,
+      ),
     );
   }
 }

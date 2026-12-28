@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
+import '../shortcuts/launcher_shortcuts.dart';
 import 'calculator_client.dart';
 import 'calculator_type.dart';
 
@@ -1766,6 +1767,7 @@ class CalculatorController extends ChangeNotifier {
     Future<void> Function(String expression)? onSaveVariable,
     Future<void> Function()? onPasteResult,
     Future<void> Function()? onClearHistory,
+    LauncherShortcuts shortcuts = const LauncherShortcuts.defaults(),
   }) {
     final candidate = selectedCandidate;
     final history = _query.trim().isEmpty ? selectedHistory : null;
@@ -1798,7 +1800,7 @@ class CalculatorController extends ChangeNotifier {
           id: 'toggle_pin_history',
           label: history.isPinned ? l10n.unpinHistoryItem : l10n.pinHistoryItem,
           icon: .star,
-          keys: const ['Ctrl', 'D'],
+          keys: shortcuts.keycapsOf(.calculatorPinHistory),
           run: () =>
               setHistoryPinned(history.historyId, pinned: !history.isPinned),
         ),
@@ -1806,7 +1808,7 @@ class CalculatorController extends ChangeNotifier {
           id: 'delete_history',
           label: l10n.deleteHistoryItem,
           icon: .trash,
-          keys: const ['⇧', 'Del'],
+          keys: shortcuts.keycapsOf(.calculatorDeleteHistory),
           destructive: true,
           run: () => deleteHistory(history.historyId),
         ),
@@ -1835,7 +1837,7 @@ class CalculatorController extends ChangeNotifier {
           id: 'copy_expression',
           label: l10n.copyExpression,
           icon: .code,
-          keys: const ['Ctrl', '↵'],
+          keys: shortcuts.keycapsOf(.calculatorCopyExpression),
           run: () => onCopyExpression(candidate.normalized),
         ),
       if (onPasteResult != null && isCopyableResult)
@@ -1843,7 +1845,7 @@ class CalculatorController extends ChangeNotifier {
           id: 'paste_result',
           label: l10n.pasteToLastWindow,
           icon: .clipboard,
-          keys: const ['Alt', '↵'],
+          keys: shortcuts.keycapsOf(.calculatorPasteResult),
           run: onPasteResult,
         ),
       if (onSaveVariable != null && saveExpr != null && saveExpr.isNotEmpty)
@@ -1851,7 +1853,7 @@ class CalculatorController extends ChangeNotifier {
           id: 'save_variable',
           label: l10n.saveAsVariable,
           icon: .dataObject,
-          keys: const ['Ctrl', 'S'],
+          keys: shortcuts.keycapsOf(.calculatorSaveVariable),
           run: () => onSaveVariable(saveExpr),
         ),
       if (candidate != null)
@@ -1887,7 +1889,7 @@ class CalculatorController extends ChangeNotifier {
           id: 'cycle_bit_width',
           label: l10n.cycleBitWidth(bits: _settings.bitWidth),
           icon: .tune,
-          keys: const ['Ctrl', 'B'],
+          keys: shortcuts.keycapsOf(.calculatorCycleBitWidth),
           run: () async => cycleBitWidth(),
         ),
         CalculatorMenuAction(

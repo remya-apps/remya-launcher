@@ -25,6 +25,7 @@ class ClipboardHistory extends StatelessWidget {
     required this.preview,
     required this.onSelected,
     this.onPaste,
+    this.pinKeycaps = const ['Ctrl', 'D'],
     super.key,
   });
 
@@ -38,6 +39,7 @@ class ClipboardHistory extends StatelessWidget {
   final Widget preview;
   final ValueChanged<ClipboardEntry> onSelected;
   final ValueChanged<ClipboardEntry>? onPaste;
+  final List<String> pinKeycaps;
 
   static void showEntry(
     ScrollController controller,
@@ -122,8 +124,8 @@ class ClipboardHistory extends StatelessWidget {
       return LauncherSectionHeader(
         row.group!.heading,
         height: row.height,
-        trailing: row.group == .pinned
-            ? RemyaKeyHint(const ['Ctrl', 'D'], label: l10n.pinUnpin)
+        trailing: row.group == .pinned && pinKeycaps.isNotEmpty
+            ? RemyaKeyHint(pinKeycaps, label: l10n.pinUnpin)
             : null,
       );
     }

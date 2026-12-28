@@ -15,6 +15,8 @@ import 'features/files/files_preferences.dart';
 import 'features/launcher/launcher_controls.dart';
 import 'features/launcher/resident_launcher.dart';
 import 'features/preview/launcher_examples.dart';
+import 'features/shortcuts/launcher_shortcuts.dart';
+import 'features/shortcuts/shortcuts_preferences.dart';
 import 'features/web/web_client.dart';
 import 'l10n/l10n.dart';
 
@@ -30,6 +32,7 @@ class RemyaLauncherApp extends StatelessWidget {
     this.theme,
     this.settingsClient,
     this.codeHighlighter,
+    this.shortcutsController,
     this.appsClient,
     this.webClient,
     this.filesClient,
@@ -52,6 +55,7 @@ class RemyaLauncherApp extends StatelessWidget {
 
   /// Colors code previews with the shared code theme; null keeps them plain.
   final RemyaCodeHighlightController? codeHighlighter;
+  final LauncherShortcutsController? shortcutsController;
   final AppsClient? appsClient;
   final WebClient? webClient;
   final FilesClient? filesClient;
@@ -113,17 +117,25 @@ class RemyaLauncherApp extends StatelessWidget {
             backgroundColor: Colors.transparent,
             body: resident
                 ? ResidentLauncher(clipboard: clipboardClient)
-                : ClipboardLauncher(
-                    initialScope: initialScope,
-                    client: clipboardClient,
-                    appsClient: appsClient,
-                    webClient: webClient,
-                    filesClient: filesClient,
-                    filesPreferences: FilesPreferences(client: settingsClient),
-                    platform: clipboardPlatform,
-                    loadEmojiPreferences: settingsClient == null
-                        ? null
-                        : () => EmojiPreferences.read(settingsClient),
+                : ListenableBuilder(
+                    listenable: Listenable.merge([?shortcutsController]),
+                    builder: (context, _) => ClipboardLauncher(
+                      initialScope: initialScope,
+                      client: clipboardClient,
+                      appsClient: appsClient,
+                      webClient: webClient,
+                      filesClient: filesClient,
+                      filesPreferences: FilesPreferences(
+                        client: settingsClient,
+                      ),
+                      platform: clipboardPlatform,
+                      loadEmojiPreferences: settingsClient == null
+                          ? null
+                          : () => EmojiPreferences.read(settingsClient),
+                      shortcuts:
+                          shortcutsController?.shortcuts ??
+                          const LauncherShortcuts.defaults(),
+                    ),
                   ),
           ),
         };

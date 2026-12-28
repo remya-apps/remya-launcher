@@ -10,6 +10,7 @@ import '../launcher/launcher_controls.dart';
 import '../launcher/launcher_details.dart';
 import '../launcher/launcher_panel.dart';
 import '../launcher/markdown_link.dart';
+import '../shortcuts/launcher_shortcuts.dart';
 import 'web_client.dart';
 import 'web_results.dart';
 
@@ -375,17 +376,20 @@ class WebSearchController extends ChangeNotifier {
   }
 }
 
-List<String> webActionKeys(String action) => switch (action) {
+List<String> webActionKeys(
+  String action, {
+  LauncherShortcuts shortcuts = const LauncherShortcuts.defaults(),
+}) => switch (action) {
   'open.default' => const ['↵'],
-  'open.private' => const ['Ctrl', '⇧', '↵'],
-  'open.browser' => const ['Ctrl', 'O'],
-  'copy.url' => const ['Ctrl', 'C'],
-  'copy.markdown' => const ['Ctrl', 'M'],
+  'open.private' => shortcuts.keycapsOf(.webOpenPrivate),
+  'open.browser' => shortcuts.keycapsOf(.webOpenInBrowser),
+  'copy.url' => shortcuts.keycapsOf(.webCopyUrl),
+  'copy.markdown' => shortcuts.keycapsOf(.webCopyMarkdown),
   'search.site' => const ['Tab'],
   'bookmark.browser' => const ['Ctrl', 'B'],
-  'pin.local' => const ['Ctrl', 'D'],
-  'forget.localPage' => const ['⇧', 'Del'],
-  'forget.localSite' => const ['Ctrl', '⇧', 'Del'],
+  'pin.local' => shortcuts.keycapsOf(.webPin),
+  'forget.localPage' => shortcuts.keycapsOf(.webForgetPage),
+  'forget.localSite' => shortcuts.keycapsOf(.webForgetSite),
   _ => const [],
 };
 
@@ -394,12 +398,14 @@ class WebActionsMenu extends StatelessWidget {
     this.controller, {
     required this.onKey,
     required this.onAction,
+    this.shortcuts = const LauncherShortcuts.defaults(),
     super.key,
   });
 
   final WebSearchController controller;
   final FocusOnKeyEventCallback onKey;
   final ValueChanged<WebAction> onAction;
+  final LauncherShortcuts shortcuts;
 
   @override
   Widget build(BuildContext context) {
@@ -438,7 +444,7 @@ class WebActionsMenu extends StatelessWidget {
                 'forget.localPage' || 'forget.localSite' => .trash,
                 _ => .openNew,
               },
-              webActionKeys(action.action),
+              webActionKeys(action.action, shortcuts: shortcuts),
               destructive: action.action.startsWith('forget.'),
               onPressed: action.enabled ? () => onAction(action) : null,
             ),
@@ -449,37 +455,48 @@ class WebActionsMenu extends StatelessWidget {
   }
 }
 
-LauncherFooter webFooter(WebSearchController web, {required bool singleLine}) =>
-    LauncherFooter(
-      singleLine: singleLine,
-      leading: web.menuChoice != null
-          ? [
-              RemyaKeyHint(const ['↑', '↓'], label: l10n.choose),
-              RemyaKeyHint(const ['↵'], label: l10n.runAction),
-              RemyaKeyHint(const ['Esc'], label: l10n.backToResults),
-            ]
-          : [
-              if (web.completionSuffix(web.query) != null)
-                RemyaKeyHint(const ['→'], label: l10n.accept),
-              if (web.query.isEmpty && web.engine == null)
-                RemyaKeyHint(const ['↑', '↓'], label: l10n.navigate),
-              if (web.selected != null)
-                RemyaKeyHint(const [
-                  '↵',
-                ], label: web.selected!.isSearch ? l10n.search : l10n.open),
-              if (web.engine != null)
-                RemyaKeyHint(const ['Tab'], label: l10n.nextEngine)
-              else if (web.searchInstead != null)
-                RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.searchInstead),
-              if (web.selected case final choice? when !choice.isSearch)
-                RemyaKeyHint(const ['Ctrl', 'C'], label: l10n.copyUrl),
-            ],
-      trailing: [
-        if (web.menuChoice == null && web.selected?.isSearch == false)
-          RemyaKeyHint(const ['Ctrl', 'K'], label: l10n.actions)
-        else if (web.menuChoice == null &&
-            web.query.isEmpty &&
-            web.engine == null)
-          RemyaKeyHint(const ['?'], label: l10n.engineKeywords),
-      ],
-    );
+LauncherFooter webFooter(
+  WebSearchController web, {
+  required bool singleLine,
+  LauncherShortcuts shortcuts = const LauncherShortcuts.defaults(),
+}) {
+  final searchInstead = shortcuts.keycapsOf(.webSearchInstead);
+  final copyUrl = shortcuts.keycapsOf(.webCopyUrl);
+  final actions = shortcuts.keycapsOf(.openActions);
+  return LauncherFooter(
+    singleLine: singleLine,
+    leading: web.menuChoice != null
+        ? [
+            RemyaKeyHint(const ['↑', '↓'], label: l10n.choose),
+            RemyaKeyHint(const ['↵'], label: l10n.runAction),
+            RemyaKeyHint(const ['Esc'], label: l10n.backToResults),
+          ]
+        : [
+            if (web.completionSuffix(web.query) != null)
+              RemyaKeyHint(const ['→'], label: l10n.accept),
+            if (web.query.isEmpty && web.engine == null)
+              RemyaKeyHint(const ['↑', '↓'], label: l10n.navigate),
+            if (web.selected != null)
+              RemyaKeyHint(const [
+                '↵',
+              ], label: web.selected!.isSearch ? l10n.search : l10n.open),
+            if (web.engine != null)
+              RemyaKeyHint(const ['Tab'], label: l10n.nextEngine)
+            else if (web.searchInstead != null && searchInstead.isNotEmpty)
+              RemyaKeyHint(searchInstead, label: l10n.searchInstead),
+            if (web.selected case final choice?
+                when !choice.isSearch && copyUrl.isNotEmpty)
+              RemyaKeyHint(copyUrl, label: l10n.copyUrl),
+          ],
+    trailing: [
+      if (web.menuChoice == null &&
+          web.selected?.isSearch == false &&
+          actions.isNotEmpty)
+        RemyaKeyHint(actions, label: l10n.actions)
+      else if (web.menuChoice == null &&
+          web.query.isEmpty &&
+          web.engine == null)
+        RemyaKeyHint(const ['?'], label: l10n.engineKeywords),
+    ],
+  );
+}

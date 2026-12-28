@@ -5,7 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../launcher/launcher_controls.dart';
+import '../shortcuts/launcher_shortcuts.dart';
+import '../shortcuts/shortcut_binding.dart';
 import 'apps_client.dart';
+
+LauncherShortcuts _defaultAppShortcuts() => const LauncherShortcuts.defaults();
 
 class AppChoice {
   const AppChoice(this.app, {this.frequent = false, this.window, this.action})
@@ -57,20 +61,18 @@ class AppMenuAction {
     this.label,
     this.icon,
     this.keys, {
-    this.key,
+    this.binding,
     this.target,
-    this.ctrl = false,
-    this.shift = false,
-    this.alt = false,
+    this.menuOnly = false,
     this.danger = false,
   });
 
   final String action, label;
   final LauncherIconName icon;
   final List<String> keys;
-  final LogicalKeyboardKey? key;
+  final LauncherShortcut? binding;
   final String? target;
-  final bool ctrl, shift, alt, danger;
+  final bool menuOnly, danger;
 }
 
 class AppsSearchController extends ChangeNotifier {
@@ -81,6 +83,7 @@ class AppsSearchController extends ChangeNotifier {
     required this.onInfo,
     required this.onWorkspace,
     required this.onSearchFocus,
+    this.shortcuts = _defaultAppShortcuts,
   });
 
   static const _digits = [
@@ -100,7 +103,10 @@ class AppsSearchController extends ChangeNotifier {
   final Future<void> Function(String) onCopy, onInfo;
   final Future<String?> Function() onWorkspace;
   final VoidCallback onSearchFocus;
+  final LauncherShortcuts Function() shortcuts;
   final menuFocus = FocusNode();
+
+  LauncherShortcuts get currentShortcuts => shortcuts();
   final menuFilter = TextEditingController();
   final scroll = ScrollController();
 
@@ -305,19 +311,31 @@ class AppsSearchController extends ChangeNotifier {
   }
 
   List<AppMenuAction> forApp(LauncherAppEntry app) {
+    final s = currentShortcuts;
+    AppMenuAction bound(
+      String action,
+      String label,
+      LauncherIconName icon,
+      ShortcutAction shortcutAction, {
+      bool danger = false,
+    }) {
+      final binding = s.bindingOf(shortcutAction);
+      return AppMenuAction(
+        action,
+        label,
+        icon,
+        binding?.keycaps ?? const [],
+        binding: binding,
+        danger: danger,
+      );
+    }
+
     final actions = app.actions.where(
       (a) => !a.id.toLowerCase().replaceAll('_', '-').startsWith('new-window'),
     );
     return [
       AppMenuAction('open', l10n.open, .openNew, const ['↵']),
-      AppMenuAction(
-        'new',
-        l10n.newWindow,
-        .openNew,
-        ['Ctrl', '↵'],
-        key: LogicalKeyboardKey.enter,
-        ctrl: true,
-      ),
+      bound('new', l10n.newWindow, .openNew, .appsNewWindow),
       for (final (i, action) in actions.indexed)
         AppMenuAction(
           'desktopAction',
@@ -326,77 +344,38 @@ class AppsSearchController extends ChangeNotifier {
               ? .lock
               : .openNew,
           i < _digits.length ? ['Alt', '${i + 1}'] : const [],
-          key: i < _digits.length ? _digits[i] : null,
+          binding: i < _digits.length
+              ? LauncherShortcut(_digits[i], alt: true)
+              : null,
           target: action.id,
-          alt: true,
+          menuOnly: true,
         ),
-      AppMenuAction(
-        'workspace',
-        l10n.openOnWorkspace,
-        .arrow,
-        ['Ctrl', 'O'],
-        key: LogicalKeyboardKey.keyO,
-        ctrl: true,
-      ),
-      AppMenuAction(
+      bound('workspace', l10n.openOnWorkspace, .arrow, .appsOpenOnWorkspace),
+      bound(
         'pin',
         app.pinned ? l10n.unpinFromLauncher : l10n.pinToLauncher,
         .bookmark,
-        ['Ctrl', 'D'],
-        key: LogicalKeyboardKey.keyD,
-        ctrl: true,
+        .appsPin,
       ),
-      AppMenuAction(
-        'copyCommand',
-        l10n.copyLaunchCommand,
-        .copy,
-        ['Ctrl', 'C'],
-        key: LogicalKeyboardKey.keyC,
-        ctrl: true,
-      ),
-      AppMenuAction(
-        'edit',
-        l10n.editDesktopEntry,
-        .code,
-        ['Ctrl', 'E'],
-        key: LogicalKeyboardKey.keyE,
-        ctrl: true,
-      ),
-      AppMenuAction(
-        'info',
-        l10n.packageInfo,
-        .description,
-        ['Ctrl', 'I'],
-        key: LogicalKeyboardKey.keyI,
-        ctrl: true,
-      ),
+      bound('copyCommand', l10n.copyLaunchCommand, .copy, .appsCopyCommand),
+      bound('edit', l10n.editDesktopEntry, .code, .appsEditEntry),
+      bound('info', l10n.packageInfo, .description, .appsPackageInfo),
       if (app.windows.isNotEmpty)
-        AppMenuAction(
+        bound(
           'quit',
           l10n.quitWindows(count: app.windows.length),
           .power,
-          ['Ctrl', 'Q'],
-          key: LogicalKeyboardKey.keyQ,
-          ctrl: true,
+          .appsQuitWindows,
           danger: true,
         ),
       if (app.hidden)
-        AppMenuAction(
-          'unhide',
-          l10n.showInLauncher,
-          .apps,
-          ['Ctrl', 'H'],
-          key: LogicalKeyboardKey.keyH,
-          ctrl: true,
-        )
+        bound('unhide', l10n.showInLauncher, .apps, .appsShowHidden)
       else
-        AppMenuAction(
+        bound(
           'hide',
           l10n.hideFromLauncher,
           .visibilityOff,
-          const ['⇧', 'Del'],
-          key: LogicalKeyboardKey.delete,
-          shift: true,
+          .appsHide,
           danger: true,
         ),
     ];
@@ -504,6 +483,10 @@ class AppsSearchController extends ChangeNotifier {
     final ctrl = keys.isControlPressed;
     final shift = keys.isShiftPressed;
     final alt = keys.isAltPressed;
+    final meta =
+        keys.isMetaPressed ||
+        keys.isLogicalKeyPressed(LogicalKeyboardKey.superKey);
+    final s = currentShortcuts;
     final enter =
         key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter;
@@ -513,7 +496,15 @@ class AppsSearchController extends ChangeNotifier {
     }
     if (event is KeyUpEvent) return .ignored;
     if (menuApp != null) {
-      if (key == LogicalKeyboardKey.escape) {
+      if (key == LogicalKeyboardKey.escape ||
+          s.matches(
+            .openActions,
+            key,
+            ctrl: ctrl,
+            shift: shift,
+            alt: alt,
+            meta: meta,
+          )) {
         closeMenu();
         return .handled;
       }
@@ -527,7 +518,7 @@ class AppsSearchController extends ChangeNotifier {
         }
         return .handled;
       }
-      if (enter && !ctrl && !alt && !shift) {
+      if (enter && !ctrl && !alt && !shift && !meta) {
         if (actions.isNotEmpty && event is KeyDownEvent) {
           unawaited(runMenu(actions[menuIndex.clamp(0, actions.length - 1)]));
         }
@@ -536,11 +527,14 @@ class AppsSearchController extends ChangeNotifier {
       final shortcut = forApp(menuApp!)
           .where(
             (action) =>
-                (action.key == key ||
-                    (enter && action.key == LogicalKeyboardKey.enter)) &&
-                action.ctrl == ctrl &&
-                action.shift == shift &&
-                action.alt == alt,
+                action.binding?.matchesPressed(
+                  key,
+                  ctrl: ctrl,
+                  shift: shift,
+                  alt: alt,
+                  meta: meta,
+                ) ==
+                true,
           )
           .firstOrNull;
       if (shortcut != null) {
@@ -551,14 +545,21 @@ class AppsSearchController extends ChangeNotifier {
     }
     if (expandedId != null &&
         (key == LogicalKeyboardKey.escape ||
-            (ctrl && key == LogicalKeyboardKey.arrowLeft))) {
+            s.matches(
+              .appsCollapse,
+              key,
+              ctrl: ctrl,
+              shift: shift,
+              alt: alt,
+              meta: meta,
+            ))) {
       _collapse();
       return .handled;
     }
     if (!ready || choices.isEmpty) return .ignored;
     final selected = this.selected;
     final app = selected?.app;
-    if ((!ctrl && !alt) &&
+    if ((!ctrl && !alt && !meta) &&
         (key == LogicalKeyboardKey.arrowUp ||
             key == LogicalKeyboardKey.arrowDown)) {
       _move(
@@ -567,7 +568,7 @@ class AppsSearchController extends ChangeNotifier {
       );
       return .handled;
     }
-    if (alt && !ctrl && !shift && event is KeyDownEvent) {
+    if (alt && !ctrl && !shift && !meta && event is KeyDownEvent) {
       final index = _digits.indexOf(key);
       final quick = quickChoices;
       if (index >= 0 && index < quick.length) {
@@ -578,6 +579,7 @@ class AppsSearchController extends ChangeNotifier {
     if (selected == null) return .ignored;
     if (!ctrl &&
         !alt &&
+        !meta &&
         selected.frequent &&
         (search.text.isEmpty) &&
         (key == LogicalKeyboardKey.arrowLeft ||
@@ -590,17 +592,36 @@ class AppsSearchController extends ChangeNotifier {
       }
       return .handled;
     }
-    if (event is! KeyDownEvent || alt) return .ignored;
-    if (enter && !shift) {
+    if (event is! KeyDownEvent) return .ignored;
+    if (s.matches(
+      .appsNewWindow,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
       unawaited(
         run(
-          ctrl && elsewhere ? const AppChoice.web() : selected,
-          ctrl && app != null && !elsewhere ? 'new' : null,
+          elsewhere ? const AppChoice.web() : selected,
+          app != null && !elsewhere ? 'new' : null,
         ),
       );
       return .handled;
     }
-    if (ctrl && key == LogicalKeyboardKey.keyI && selected.package != null) {
+    if (enter && !ctrl && !shift && !alt && !meta) {
+      unawaited(run(selected));
+      return .handled;
+    }
+    if (selected.package != null &&
+        s.matches(
+          .appsPackageInfo,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
       unawaited(run(selected, 'info'));
       return .handled;
     }
@@ -612,6 +633,8 @@ class AppsSearchController extends ChangeNotifier {
     if (key == LogicalKeyboardKey.arrowRight &&
         !ctrl &&
         !shift &&
+        !alt &&
+        !meta &&
         !empty &&
         atEnd) {
       final best = inApps ? apps.firstOrNull?.name ?? app.name : app.name;
@@ -623,8 +646,14 @@ class AppsSearchController extends ChangeNotifier {
       onSearch(best);
       return .handled;
     }
-    if (ctrl &&
-        key == LogicalKeyboardKey.arrowRight &&
+    if (s.matches(
+          .appsExpand,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        ) &&
         atEnd &&
         selected.isParent) {
       if (!selected.frequent &&
@@ -639,27 +668,38 @@ class AppsSearchController extends ChangeNotifier {
       }
       return .handled;
     }
-    if (ctrl && !shift && key == LogicalKeyboardKey.keyK) {
+    if (s.matches(
+      .openActions,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
       if (selected.isParent) {
         openMenu(app);
         return .handled;
       }
     }
-    if (ctrl &&
-        key == LogicalKeyboardKey.keyC &&
-        !search.selection.isCollapsed) {
-      return .ignored;
-    }
     final shortcut = forApp(app)
         .where(
           (action) =>
-              action.key == key &&
-              action.ctrl == ctrl &&
-              action.shift == shift &&
-              !action.alt,
+              !action.menuOnly &&
+              action.binding?.matchesPressed(
+                    key,
+                    ctrl: ctrl,
+                    shift: shift,
+                    alt: alt,
+                    meta: meta,
+                  ) ==
+                  true,
         )
         .firstOrNull;
     if (shortcut == null) return .ignored;
+    if (shortcut.binding?.isCopySelectionShortcut == true &&
+        !search.selection.isCollapsed) {
+      return .ignored;
+    }
     unawaited(run(selected, shortcut.action, shortcut.target));
     return .handled;
   }

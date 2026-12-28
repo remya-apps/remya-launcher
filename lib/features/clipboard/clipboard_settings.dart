@@ -13,6 +13,7 @@ import '../emoji/emoji_settings.dart';
 import '../files/files_client.dart';
 import '../files/files_settings.dart';
 import '../launcher/startup_settings.dart';
+import '../shortcuts/shortcuts_settings.dart';
 import '../web/web_client.dart';
 import '../web/web_settings.dart';
 import 'clipboard_client.dart';
@@ -105,6 +106,7 @@ class _ClipboardSettingsWindowState extends State<ClipboardSettingsWindow> {
             onBack: _selected == 'licenses' ? () => _select('about') : null,
             pages: [
               startupSettingsPage(_client),
+              shortcutsSettingsPage(_client),
               RemyaSettingsPage(
                 id: 'clipboard',
                 title: l10n.clipboard,

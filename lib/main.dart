@@ -16,6 +16,7 @@ import 'features/files/files_preferences.dart';
 import 'features/launcher/launcher_controls.dart';
 import 'features/launcher/startup_settings.dart';
 import 'features/preview/launcher_examples.dart';
+import 'features/shortcuts/shortcuts_preferences.dart';
 import 'features/web/web_client.dart';
 
 /// Parses the optional `--settings [page]` launch argument.
@@ -32,6 +33,7 @@ String? parseSettingsPage(List<String> arguments) {
         '',
         'clipboard',
         startupSettingsPageId,
+        shortcutsSettingsPageId,
         'apps',
         'apps-preferences',
         'hidden-apps',
@@ -91,15 +93,18 @@ Future<void> main(List<String> arguments) async {
   final onDemand = !resident && selectedExample == null && settingsPage == null;
   final core = SettingsClient();
   final theme = SettingsThemeController.service(client: core);
+  final shortcuts = onDemand ? LauncherShortcutsController(client: core) : null;
   await Future.wait([
     theme.start(),
     RemyaLanguageController(client: core).start(),
+    if (shortcuts != null) shortcuts.start(),
     FileIconAssets.ensureLoaded(),
   ]);
   runApp(
     RemyaLauncherApp(
       theme: theme,
       codeHighlighter: RemyaCodeHighlightController.service(core),
+      shortcutsController: shortcuts,
       example: selectedExample,
       settingsPage: settingsPage,
       resident: resident,

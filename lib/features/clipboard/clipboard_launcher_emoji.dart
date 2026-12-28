@@ -207,32 +207,74 @@ extension _LauncherEmoji on _ClipboardLauncherState {
     required bool ctrl,
     required bool shift,
     required bool alt,
+    required bool meta,
   }) {
     final key = event.logicalKey;
-    if (ctrl && !alt && key == LogicalKeyboardKey.keyF) {
+    final s = _shortcuts;
+    if (s.matches(
+      .cycleFilter,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
       if (event is KeyDownEvent) {
         final filters = _CharFilter.values;
-        _setCharFilter(
-          filters[(_charFilter.index + (shift ? -1 : 1)) % filters.length],
-        );
+        _setCharFilter(filters[(_charFilter.index + 1) % filters.length]);
+      }
+      return .handled;
+    }
+    if (s.matches(
+      .previousFilter,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      if (event is KeyDownEvent) {
+        final filters = _CharFilter.values;
+        _setCharFilter(filters[(_charFilter.index - 1) % filters.length]);
       }
       return .handled;
     }
     final item = _selectedEmoji;
-    if (item == null || shift || alt) return .ignored;
-    if (ctrl &&
-        key == LogicalKeyboardKey.arrowRight &&
-        _hasEmojiVariants(item)) {
+    if (item == null) return .ignored;
+    if (_hasEmojiVariants(item) &&
+        s.matches(
+          .charactersVariants,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
       if (event is KeyDownEvent) unawaited(_chooseEmojiVariant(item));
       return .handled;
     }
-    if (key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter) {
-      if (ctrl && !_canPasteEmoji) return .ignored;
-      if (event is KeyDownEvent) unawaited(_copyEmoji(item, paste: ctrl));
+    if (s.matches(
+      .charactersCopyAndPaste,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      if (!_canPasteEmoji) return .ignored;
+      if (event is KeyDownEvent) unawaited(_copyEmoji(item, paste: true));
       return .handled;
     }
-    if (ctrl) return .ignored;
+    if (!ctrl &&
+        !shift &&
+        !alt &&
+        !meta &&
+        (key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter)) {
+      if (event is KeyDownEvent) unawaited(_copyEmoji(item, paste: false));
+      return .handled;
+    }
+    if (ctrl || shift || alt || meta) return .ignored;
     if (key == LogicalKeyboardKey.arrowDown ||
         key == LogicalKeyboardKey.arrowUp) {
       final step = key == LogicalKeyboardKey.arrowDown ? 1 : -1;
@@ -248,46 +290,51 @@ extension _LauncherEmoji on _ClipboardLauncherState {
     return .ignored;
   }
 
-  Widget _emojiBody() => Column(
-    mainAxisSize: .min,
-    crossAxisAlignment: .stretch,
-    spacing: 6,
-    children: [
-      LauncherFilters(
-        counts: {for (final filter in _CharFilter.values) filter.label: null},
-        selected: _charFilter.label,
-        shortcut: const RemyaKeyHint(['Ctrl', 'F']),
-        onSelected: (label) => _setCharFilter(
-          _CharFilter.values.firstWhere((filter) => filter.label == label),
+  Widget _emojiBody() {
+    final filterKeys = _shortcuts.keycapsOf(.cycleFilter);
+    return Column(
+      mainAxisSize: .min,
+      crossAxisAlignment: .stretch,
+      spacing: 6,
+      children: [
+        LauncherFilters(
+          counts: {for (final filter in _CharFilter.values) filter.label: null},
+          selected: _charFilter.label,
+          shortcut: filterKeys.isEmpty ? null : RemyaKeyHint(filterKeys),
+          onSelected: (label) => _setCharFilter(
+            _CharFilter.values.firstWhere((filter) => filter.label == label),
+          ),
         ),
-      ),
-      Flexible(
-        child: EmojiResults(
-          results: _emojiResults,
-          selectedIndex: _emojiSelection,
-          loading: _emojiLoading,
-          unavailable: _emojiUnavailable,
-          symbols: _inSymbols,
-          onSelected: (index) => _rebuild(() => _emojiSelection = index),
-          hasVariants: _hasEmojiVariants,
-          onCopy: _copyEmoji,
-          onVariants: _chooseEmojiVariant,
+        Flexible(
+          child: EmojiResults(
+            results: _emojiResults,
+            selectedIndex: _emojiSelection,
+            loading: _emojiLoading,
+            unavailable: _emojiUnavailable,
+            symbols: _inSymbols,
+            onSelected: (index) => _rebuild(() => _emojiSelection = index),
+            hasVariants: _hasEmojiVariants,
+            onCopy: _copyEmoji,
+            onVariants: _chooseEmojiVariant,
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   LauncherFooter _emojiFooter({required bool singleLine}) {
     final item = _selectedEmoji;
     final version = _inSymbols ? null : _emojiCatalog?.unicodeVersion;
+    final copyPasteKeys = _shortcuts.keycapsOf(.charactersCopyAndPaste);
+    final variantsKeys = _shortcuts.keycapsOf(.charactersVariants);
     return LauncherFooter(
       singleLine: singleLine,
       leading: [
         if (item != null) RemyaKeyHint(const ['↵'], label: l10n.copy),
-        if (item != null && _canPasteEmoji)
-          RemyaKeyHint(const ['Ctrl', '↵'], label: l10n.copyAndPaste),
-        if (item != null && _hasEmojiVariants(item))
-          RemyaKeyHint(const ['Ctrl', '→'], label: l10n.variants),
+        if (item != null && _canPasteEmoji && copyPasteKeys.isNotEmpty)
+          RemyaKeyHint(copyPasteKeys, label: l10n.copyAndPaste),
+        if (item != null && _hasEmojiVariants(item) && variantsKeys.isNotEmpty)
+          RemyaKeyHint(variantsKeys, label: l10n.variants),
         RemyaKeyHint([
           'Esc',
         ], label: _search.text.isEmpty ? l10n.back : l10n.clear),

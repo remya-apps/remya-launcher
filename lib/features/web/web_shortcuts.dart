@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../shortcuts/launcher_shortcuts.dart';
 import 'web_client.dart';
 import 'web_results.dart';
 import 'web_search_controller.dart';
+
+LauncherShortcuts _defaultWebShortcuts() => const LauncherShortcuts.defaults();
 
 class WebShortcuts {
   const WebShortcuts({
@@ -13,12 +16,14 @@ class WebShortcuts {
     required this.search,
     required this.changeSearch,
     required this.showEngines,
+    this.shortcuts = _defaultWebShortcuts,
   });
 
   final WebSearchController web;
   final TextEditingController search;
   final void Function(String query, WebEngine? engine) changeSearch;
   final VoidCallback showEngines;
+  final LauncherShortcuts Function() shortcuts;
   static const _digits = [
     LogicalKeyboardKey.digit1,
     LogicalKeyboardKey.digit2,
@@ -42,10 +47,15 @@ class WebShortcuts {
     final ctrl = keys.isControlPressed;
     final alt = keys.isAltPressed;
     final shift = keys.isShiftPressed;
+    final meta =
+        keys.isMetaPressed ||
+        keys.isLogicalKeyPressed(LogicalKeyboardKey.superKey);
+    final s = shortcuts();
     final choice = web.selected;
     if (!ctrl &&
         !alt &&
         !shift &&
+        !meta &&
         (key == LogicalKeyboardKey.arrowDown ||
             key == LogicalKeyboardKey.arrowUp)) {
       web.move(key == LogicalKeyboardKey.arrowDown ? 1 : -1);
@@ -57,23 +67,31 @@ class WebShortcuts {
         key == LogicalKeyboardKey.backspace &&
         !ctrl &&
         !alt &&
+        !meta &&
         search.text.isEmpty &&
         web.engine != null) {
       changeSearch('', null);
       return .handled;
     }
     if (!compact &&
-        !ctrl &&
-        !alt &&
         search.text.isEmpty &&
         web.engine == null &&
-        (event.character == '?' || key == LogicalKeyboardKey.f1)) {
+        ((!ctrl && !alt && !meta && event.character == '?') ||
+            s.matches(
+              .webShowEngines,
+              key,
+              ctrl: ctrl,
+              shift: shift,
+              alt: alt,
+              meta: meta,
+            ))) {
       showEngines();
       return .handled;
     }
     if (!ctrl &&
         !alt &&
         !shift &&
+        !meta &&
         key == LogicalKeyboardKey.arrowRight &&
         _atEnd) {
       if (web.completionSuffix(search.text) case final suffix?) {
@@ -81,7 +99,7 @@ class WebShortcuts {
         return .handled;
       }
     }
-    if (!ctrl && !alt && key == LogicalKeyboardKey.tab && _atEnd) {
+    if (!ctrl && !alt && !meta && key == LogicalKeyboardKey.tab && _atEnd) {
       final engine = web.engine;
       if (!compact && engine != null && web.engines.length > 1) {
         final index = web.engines.indexWhere(
@@ -100,7 +118,7 @@ class WebShortcuts {
         return .handled;
       }
     }
-    if (!compact && alt && !ctrl && !shift) {
+    if (!compact && alt && !ctrl && !shift && !meta) {
       final index = _digits.indexOf(key);
       final layout = web.layout;
       final quick = web.engine == null ? layout.frequent : layout.otherEngines;
@@ -109,32 +127,106 @@ class WebShortcuts {
         return .handled;
       }
     }
-    if (alt) return .ignored;
-    if (key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter) {
-      final target = ctrl && !shift ? web.searchInstead : choice;
-      if (target == null || (shift && !ctrl)) return .ignored;
-      unawaited(
-        ctrl && shift ? web.run(target, 'open.private') : web.open(target),
-      );
+    if (s.matches(
+      .webSearchInstead,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      final target = web.searchInstead;
+      if (target == null) return .ignored;
+      unawaited(web.open(target));
+      return .handled;
+    }
+    if (s.matches(
+      .webOpenPrivate,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      if (choice == null) return .ignored;
+      unawaited(web.run(choice, 'open.private'));
+      return .handled;
+    }
+    if (!ctrl &&
+        !alt &&
+        !shift &&
+        !meta &&
+        (key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter)) {
+      if (choice == null) return .ignored;
+      unawaited(web.open(choice));
       return .handled;
     }
     if (choice == null || choice.isSearch) return .ignored;
-    if (ctrl && !shift && key == LogicalKeyboardKey.keyK) {
+    if (s.matches(
+      .openActions,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
       unawaited(web.openMenu(choice));
       return .handled;
     }
-    final action = switch (key) {
-      LogicalKeyboardKey.keyC
-          when ctrl && !shift && search.selection.isCollapsed =>
-        'copy.url',
-      LogicalKeyboardKey.keyM when ctrl && !shift => 'copy.markdown',
-      LogicalKeyboardKey.keyD when ctrl && !shift && choice.entryId != null =>
-        'pin.local',
-      LogicalKeyboardKey.delete when shift && choice.entryId != null =>
-        ctrl ? 'forget.localSite' : 'forget.localPage',
-      _ => null,
-    };
+    String? action;
+    if (s.matches(
+      .webCopyUrl,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      final yields =
+          s.bindingOf(.webCopyUrl)?.isCopySelectionShortcut == true &&
+          !search.selection.isCollapsed;
+      if (!yields) action = 'copy.url';
+    } else if (s.matches(
+      .webCopyMarkdown,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      action = 'copy.markdown';
+    } else if (choice.entryId != null &&
+        s.matches(
+          .webPin,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
+      action = 'pin.local';
+    } else if (choice.entryId != null &&
+        s.matches(
+          .webForgetSite,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
+      action = 'forget.localSite';
+    } else if (choice.entryId != null &&
+        s.matches(
+          .webForgetPage,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
+      action = 'forget.localPage';
+    }
     if (action != null) {
       unawaited(web.run(choice, action));
       return .handled;
@@ -148,7 +240,20 @@ class WebShortcuts {
     final keys = HardwareKeyboard.instance;
     final ctrl = keys.isControlPressed;
     final shift = keys.isShiftPressed;
-    if (key == LogicalKeyboardKey.escape) {
+    final alt = keys.isAltPressed;
+    final meta =
+        keys.isMetaPressed ||
+        keys.isLogicalKeyPressed(LogicalKeyboardKey.superKey);
+    final s = shortcuts();
+    if (key == LogicalKeyboardKey.escape ||
+        s.matches(
+          .openActions,
+          key,
+          ctrl: ctrl,
+          shift: shift,
+          alt: alt,
+          meta: meta,
+        )) {
       web.closeMenu();
       return .handled;
     }
@@ -157,32 +262,92 @@ class WebShortcuts {
       web.moveMenu(key == LogicalKeyboardKey.arrowDown ? 1 : -1);
       return .handled;
     }
-    if (event is! KeyDownEvent || keys.isAltPressed) return .ignored;
+    if (event is! KeyDownEvent) return .ignored;
     final actions = web.menuActions;
-    final action = switch (key) {
-      LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter =>
-        ctrl && shift
-            ? 'open.private'
-            : !ctrl && !shift
-            ? actions.elementAtOrNull(web.menuIndex)?.action
-            : null,
-      LogicalKeyboardKey.keyC
-          when ctrl && !shift && web.menuFilter.selection.isCollapsed =>
-        'copy.url',
-      LogicalKeyboardKey.keyM when ctrl && !shift => 'copy.markdown',
-      LogicalKeyboardKey.keyO when ctrl && !shift => 'open.browser',
-      LogicalKeyboardKey.keyD when ctrl && !shift => 'pin.local',
-      LogicalKeyboardKey.tab when !ctrl && !shift => 'search.site',
-      LogicalKeyboardKey.delete when shift =>
-        ctrl ? 'forget.localSite' : 'forget.localPage',
-      _ => null,
-    };
-    if (action == null) return .ignored;
     final isBareEnter =
         (key == LogicalKeyboardKey.enter ||
             key == LogicalKeyboardKey.numpadEnter) &&
         !ctrl &&
-        !shift;
+        !shift &&
+        !alt &&
+        !meta;
+    String? action;
+    if (isBareEnter) {
+      action = actions.elementAtOrNull(web.menuIndex)?.action;
+    } else if (s.matches(
+      .webOpenPrivate,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      action = 'open.private';
+    } else if (s.matches(
+      .webCopyUrl,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      final yields =
+          s.bindingOf(.webCopyUrl)?.isCopySelectionShortcut == true &&
+          !web.menuFilter.selection.isCollapsed;
+      if (!yields) action = 'copy.url';
+    } else if (s.matches(
+      .webCopyMarkdown,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      action = 'copy.markdown';
+    } else if (s.matches(
+      .webOpenInBrowser,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      action = 'open.browser';
+    } else if (s.matches(
+      .webPin,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      action = 'pin.local';
+    } else if (key == LogicalKeyboardKey.tab &&
+        !ctrl &&
+        !shift &&
+        !alt &&
+        !meta) {
+      action = 'search.site';
+    } else if (s.matches(
+      .webForgetSite,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      action = 'forget.localSite';
+    } else if (s.matches(
+      .webForgetPage,
+      key,
+      ctrl: ctrl,
+      shift: shift,
+      alt: alt,
+      meta: meta,
+    )) {
+      action = 'forget.localPage';
+    }
+    if (action == null) return .ignored;
     final match = isBareEnter
         ? actions.elementAtOrNull(web.menuIndex)
         : actions
