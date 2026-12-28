@@ -49,14 +49,14 @@ yay -S remya-launcher-bin
 Add the release flake to your NixOS flake inputs.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.4.0/remya-launcher-0.4.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.5.0/remya-launcher-0.5.0-nix-x86_64.tar.gz";
 ```
 
-Add `inputs.remya-launcher.nixosModules.default` to your system's `modules` list and rebuild. The module installs Launcher together with its matching Remya Core `0.6.0`.
+Add `inputs.remya-launcher.nixosModules.default` to your system's `modules` list and rebuild. The module installs Launcher together with its matching Remya Core `0.7.0`.
 
 ### 1c. Manual Arch Linux installation from the release archive (x86_64)
 
-First install [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) or later and the runtime dependencies listed below. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.4.0). Verify the archive and run the bundled `tool/install.py`.
+First install [Remya Core 0.7.0](https://github.com/remya-apps/remya-core/releases/tag/v0.7.0) or later and the runtime dependencies listed below. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.5.0). Verify the archive and run the bundled `tool/install.py`.
 
 ```bash
 # Runtime dependencies
@@ -66,14 +66,14 @@ sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extract and install
-tar --zstd -xf remya_launcher-0.4.0-linux-x86_64.tar.zst
-cd remya_launcher-0.4.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.5.0-linux-x86_64.tar.zst
+cd remya_launcher-0.5.0-linux-x86_64
 python tool/install.py
 ```
 
 ### 2. Hyprland Configuration
 
-On builds with the **Shortcuts** settings page, open it with `remya_launcher --settings shortcuts` to assign global keys for Launcher, Clipboard, and Characters.
+Open **Shortcuts** with `remya_launcher --settings shortcuts` to assign global shortcuts for Launcher, Clipboard, and Characters.
 
 For manual configuration, add these bindings to your Hyprland Lua configuration (e.g., `~/.config/hypr/hyprland.lua`) and adjust the executable path for your installation. Releasing either Super key toggles Launcher, and `Super+V` opens clipboard history.
 
@@ -163,7 +163,7 @@ Launcher settings cover clipboard retention, startup mode, application visibilit
 
 ## ⚡ Performance
 
-**v0.4.0**: Launcher opens in 182 ms with fast startup, which keeps 144 MiB resident at 0.1% of one CPU core while idle, or in 527 ms on demand (median of 10 opens with 3 displays, Intel Core Ultra 7 255H).
+**v0.5.0**: Launcher opens in 84 ms with fast startup, which keeps 150 MiB resident at 0.1% of one CPU core while idle, or in 423 ms on demand (median of 10 opens with 3 displays, Intel Core Ultra 7 255H).
 
 ## ⌨️ Development
 

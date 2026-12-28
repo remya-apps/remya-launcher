@@ -49,14 +49,14 @@ yay -S remya-launcher-bin
 Añade el flake de la versión publicada a las entradas del flake de NixOS.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.4.0/remya-launcher-0.4.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.5.0/remya-launcher-0.5.0-nix-x86_64.tar.gz";
 ```
 
-Añade `inputs.remya-launcher.nixosModules.default` a la lista `modules` del sistema y reconstruye. El módulo instala Launcher junto con su Remya Core correspondiente `0.6.0`.
+Añade `inputs.remya-launcher.nixosModules.default` a la lista `modules` del sistema y reconstruye. El módulo instala Launcher junto con su Remya Core correspondiente `0.7.0`.
 
 ### 1c. Instalación manual desde el archivo de la versión (Arch Linux x86_64)
 
-Instala primero [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) o posterior y las dependencias de ejecución indicadas más abajo. Descarga el archivo de la versión para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.4.0). Verifica el archivo y ejecuta el `tool/install.py` incluido.
+Instala primero [Remya Core 0.7.0](https://github.com/remya-apps/remya-core/releases/tag/v0.7.0) o posterior y las dependencias de ejecución indicadas más abajo. Descarga el archivo de la versión para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.5.0). Verifica el archivo y ejecuta el `tool/install.py` incluido.
 
 ```bash
 # Dependencias de ejecución
@@ -66,14 +66,14 @@ sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extraer e instalar
-tar --zstd -xf remya_launcher-0.4.0-linux-x86_64.tar.zst
-cd remya_launcher-0.4.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.5.0-linux-x86_64.tar.zst
+cd remya_launcher-0.5.0-linux-x86_64
 python tool/install.py
 ```
 
 ### 2. Configuración de Hyprland
 
-En las compilaciones con la página de ajustes **Atajos**, ábrela con `remya_launcher --settings shortcuts` para asignar teclas globales a Launcher, Portapapeles y Caracteres.
+Abre **Atajos** con `remya_launcher --settings shortcuts` para asignar atajos globales a Launcher, Portapapeles y Caracteres.
 
 Para la configuración manual, añade estas asignaciones a la configuración Lua de Hyprland (por ejemplo, `~/.config/hypr/hyprland.lua`) y ajusta la ruta del ejecutable según tu instalación. Soltar cualquiera de las teclas Super alterna Launcher, y `Super+V` abre el historial del portapapeles.
 
@@ -163,7 +163,7 @@ Los ajustes de Launcher cubren la retención del portapapeles, el modo de arranq
 
 ## ⚡ Rendimiento
 
-**v0.4.0**: Con el arranque rápido, Launcher se abre en 182 ms y mantiene 144 MiB residentes al 0.1% de un núcleo de CPU en reposo, o en 527 ms bajo demanda (mediana de 10 aperturas con 3 pantallas, Intel Core Ultra 7 255H).
+**v0.5.0**: Con el arranque rápido, Launcher se abre en 84 ms y mantiene 150 MiB residentes al 0.1% de un núcleo de CPU en reposo, o en 423 ms bajo demanda (mediana de 10 aperturas con 3 pantallas, Intel Core Ultra 7 255H).
 
 ## ⌨️ Desarrollo
 

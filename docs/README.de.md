@@ -49,14 +49,14 @@ yay -S remya-launcher-bin
 Das Release-Flake zu den NixOS-Flake-Inputs hinzufügen.
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.4.0/remya-launcher-0.4.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.5.0/remya-launcher-0.5.0-nix-x86_64.tar.gz";
 ```
 
-`inputs.remya-launcher.nixosModules.default` zur `modules`-Liste des Systems hinzufügen und neu bauen. Das Modul installiert Launcher zusammen mit dem passenden Remya Core `0.6.0`.
+`inputs.remya-launcher.nixosModules.default` zur `modules`-Liste des Systems hinzufügen und neu bauen. Das Modul installiert Launcher zusammen mit dem passenden Remya Core `0.7.0`.
 
 ### 1c. Manuelle Installation aus dem Release-Archiv (Arch Linux x86_64)
 
-Zuerst [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) oder neuer und die unten aufgeführten Laufzeitabhängigkeiten installieren. Das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.4.0) herunterladen. Das Archiv prüfen und das mitgelieferte `tool/install.py` ausführen.
+Zuerst [Remya Core 0.7.0](https://github.com/remya-apps/remya-core/releases/tag/v0.7.0) oder neuer und die unten aufgeführten Laufzeitabhängigkeiten installieren. Das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.5.0) herunterladen. Das Archiv prüfen und das mitgelieferte `tool/install.py` ausführen.
 
 ```bash
 # Laufzeitabhängigkeiten
@@ -66,14 +66,14 @@ sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Entpacken und installieren
-tar --zstd -xf remya_launcher-0.4.0-linux-x86_64.tar.zst
-cd remya_launcher-0.4.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.5.0-linux-x86_64.tar.zst
+cd remya_launcher-0.5.0-linux-x86_64
 python tool/install.py
 ```
 
 ### 2. Hyprland-Konfiguration
 
-Auf Builds mit der Einstellungsseite **Tastenkürzel** diese mit `remya_launcher --settings shortcuts` öffnen, um globale Tasten für Launcher, Zwischenablage und Zeichen zuzuweisen.
+Öffne **Tastenkürzel** mit `remya_launcher --settings shortcuts`, um globale Tastenkürzel für Launcher, Zwischenablage und Zeichen festzulegen.
 
 Für die manuelle Konfiguration diese Bindungen in die Hyprland-Lua-Konfiguration eintragen (zum Beispiel `~/.config/hypr/hyprland.lua`) und den Pfad der ausführbaren Datei an die Installation anpassen. Das Loslassen einer der Super-Tasten schaltet Launcher um, und `Super+V` öffnet den Zwischenablageverlauf.
 
@@ -163,7 +163,7 @@ Die Launcher-Einstellungen umfassen die Aufbewahrung der Zwischenablage, den Sta
 
 ## ⚡ Leistung
 
-**v0.4.0**: Mit schnellem Start öffnet sich Launcher in 182 ms und bleibt im Leerlauf mit 144 MiB bei 0.1% eines CPU-Kerns resident, oder in 527 ms auf Abruf (Median von 10 Öffnungen bei 3 Bildschirmen, Intel Core Ultra 7 255H).
+**v0.5.0**: Mit schnellem Start öffnet sich Launcher in 84 ms und bleibt im Leerlauf mit 150 MiB bei 0.1% eines CPU-Kerns resident, oder in 423 ms auf Abruf (Median von 10 Öffnungen bei 3 Bildschirmen, Intel Core Ultra 7 255H).
 
 ## ⌨️ Entwicklung
 

@@ -49,14 +49,14 @@ yay -S remya-launcher-bin
 把发布用的 flake 加入 NixOS flake 输入。
 
 ```nix
-inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.4.0/remya-launcher-0.4.0-nix-x86_64.tar.gz";
+inputs.remya-launcher.url = "tarball+https://github.com/remya-apps/remya-launcher/releases/download/v0.5.0/remya-launcher-0.5.0-nix-x86_64.tar.gz";
 ```
 
-把 `inputs.remya-launcher.nixosModules.default` 加入系统的 `modules` 列表并重新构建。该模块会连同配套的 Remya Core `0.6.0` 一起安装 Launcher。
+把 `inputs.remya-launcher.nixosModules.default` 加入系统的 `modules` 列表并重新构建。该模块会连同配套的 Remya Core `0.7.0` 一起安装 Launcher。
 
 ### 1c. 从发布归档手动安装（Arch Linux x86_64）
 
-请先安装 [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) 或更高版本，以及下文列出的运行时依赖。从 [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.4.0) 下载 Linux x86_64 发布归档和 `SHA256SUMS`。校验归档后运行随包提供的 `tool/install.py`。
+请先安装 [Remya Core 0.7.0](https://github.com/remya-apps/remya-core/releases/tag/v0.7.0) 或更高版本，以及下文列出的运行时依赖。从 [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.5.0) 下载 Linux x86_64 发布归档和 `SHA256SUMS`。校验归档后运行随包提供的 `tool/install.py`。
 
 ```bash
 # 运行时依赖
@@ -66,14 +66,14 @@ sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解压并安装
-tar --zstd -xf remya_launcher-0.4.0-linux-x86_64.tar.zst
-cd remya_launcher-0.4.0-linux-x86_64
+tar --zstd -xf remya_launcher-0.5.0-linux-x86_64.tar.zst
+cd remya_launcher-0.5.0-linux-x86_64
 python tool/install.py
 ```
 
 ### 2. Hyprland 配置
 
-在带有 **快捷键** 设置页的构建中，用 `remya_launcher --settings shortcuts` 打开该页，即可为 Launcher、剪贴板和字符指定全局按键。
+用 `remya_launcher --settings shortcuts` 打开**快捷键**设置，可为 Launcher、剪贴板和字符指定全局快捷键。
 
 若要手动配置，把下列绑定加入 Hyprland 的 Lua 配置（例如 `~/.config/hypr/hyprland.lua`），并按实际安装位置调整可执行文件路径。松开任一 Super 键即可开关 Launcher，`Super+V` 打开剪贴板历史。
 
@@ -163,7 +163,7 @@ Launcher 设置涵盖剪贴板保留、启动方式、应用可见性、浏览�
 
 ## ⚡ 性能
 
-**v0.4.0**：启用快速启动时，Launcher 在 182 ms 内打开，并在空闲时驻留 144 MiB、占用单核 CPU 的 0.1%；按需打开则为 527 ms（10 次打开的中位数，3 台显示器，Intel Core Ultra 7 255H）。
+**v0.5.0**：启用快速启动时，Launcher 在 84 ms 内打开，并在空闲时驻留 150 MiB、占用单核 CPU 的 0.1%；按需打开则为 423 ms（10 次打开的中位数，3 台显示器，Intel Core Ultra 7 255H）。
 
 ## ⌨️ 开发
 
