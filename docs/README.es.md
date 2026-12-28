@@ -73,7 +73,9 @@ python tool/install.py
 
 ### 2. Configuración de Hyprland
 
-Añade los siguientes atajos a la configuración Lua de Hyprland (por ejemplo, `~/.config/hypr/hyprland.lua`) y ajusta la ruta del ejecutable según tu instalación. Pulsar y soltar la tecla Super izquierda o derecha alterna Launcher, y `Super+V` abre el historial del portapapeles:
+En las compilaciones con la página de ajustes **Atajos**, ábrela con `remya_launcher --settings shortcuts` para asignar teclas globales a Launcher, Portapapeles y Caracteres.
+
+Para la configuración manual, añade estas asignaciones a la configuración Lua de Hyprland (por ejemplo, `~/.config/hypr/hyprland.lua`) y ajusta la ruta del ejecutable según tu instalación. Soltar cualquiera de las teclas Super alterna Launcher, y `Super+V` abre el historial del portapapeles.
 
 ```lua
 local launcher = '"$HOME/.local/bin/remya_launcher"'
@@ -88,60 +90,55 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     { description = "Remya: Open clipboard history" })
 ```
 
-En la calculadora, pulsa `Ctrl+F` para elegir un tipo de cálculo o volver a la detección automática.
+De forma predeterminada, `Ctrl+F` y `Ctrl+Shift+F` recorren hacia delante y hacia atrás los modos de la calculadora, incluida la detección automática.
 
 ## ✨ Características
 
 <p align="center">
-  <img src="../showcase/images/launcher-all.svg" alt="Búsqueda unificada de Remy'a Launcher" width="100%">
+  <img src="../showcase/images/launcher-all.svg" alt="Búsqueda unificada de Remy'a Launcher" width="840">
 </p>
 
 - **Búsqueda unificada por relevancia**: Ordena en una sola lista las aplicaciones instaladas, las ventanas abiertas de Hyprland, los archivos locales y el historial y los marcadores del navegador, con glifos de forma distinta para cada tipo de resultado.
 - **Aplicaciones y ventanas**: Lanza aplicaciones de escritorio con sus acciones, cambia entre ventanas abiertas de Hyprland, mantiene fijas las aplicaciones frecuentes y aprende de los hábitos de uso y de la afinidad con la consulta.
-- **Material Design 3 Expressive**: Formas, tipografía, indicaciones de teclado y esquemas de color claro/oscuro compartidos en toda la suite Remya a través de Remya Core.
+- **Material Design 3 Expressive**: Formas, tipografía, indicaciones de teclado y esquemas de color claro/oscuro compartidos en toda la suite Remya a través de Remya Core. La interfaz sigue el ajuste de idioma de Remya y admite 20 configuraciones regionales.
 - **Backends modulares en Rust**: Los servicios residentes hacen inmediatas la indexación de aplicaciones y la captura del portapapeles de Wayland, mientras que los procesos auxiliares de archivos, web y calculadora arrancan bajo demanda.
 
 ### Ámbitos de búsqueda y acciones
 
-<table>
-  <tr>
-    <td colspan="2" align="center" valign="top">
-      <img src="../showcase/images/launcher-files.svg" alt="Ámbito de archivos con vista previa en línea" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub><b>Archivos</b>: Búsqueda por nombre, ruta o contenido con recorridos de directorios en paralelo, iconos de Material Icon Theme y vistas previas en línea de archivos y carpetas, incluidas imágenes SVG y de mapa de bits</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-calculator.svg" alt="Ámbito de calculadora que lee una entrada como fecha o como cálculo" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-web.svg" alt="Ámbito web con historial del navegador y búsqueda" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Calculadora</b>: matemáticas, unidades, cantidades químicas, divisas, aritmética de fechas, zonas horarias y bases numéricas. Launcher detecta el tipo de cálculo automáticamente y admite tipos fijados e historial reproducible</sub></td>
-    <td align="center"><sub><b>Web</b>: Marcadores e historial unidos de los perfiles conectados de Firefox y basados en Chromium, ordenados por frecuencia y recencia, además de direcciones directas y búsqueda web</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-characters.svg" alt="Ámbito de caracteres con emoji y símbolos Unicode" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-actions.svg" alt="Menú de acciones contextuales de un resultado" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Caracteres</b>: Búsqueda de emoji en siete idiomas junto a símbolos Unicode de matemáticas, flechas, monedas y tipografía, con variantes de emoji</sub></td>
-    <td align="center"><sub><b>Acciones contextuales</b>: Menús de acciones filtrables para abrir, mostrar, copiar rutas, ejecutar en una terminal, fijar o enviar a la papelera</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/launcher-files.svg" alt="Ámbito de archivos con vista previa en línea" width="930">
+</p>
+
+**Archivos**: Búsqueda por nombre, ruta o contenido con recorridos de directorios en paralelo, iconos de Material Icon Theme y vistas previas en línea de archivos y carpetas, incluidas imágenes SVG y de mapa de bits.
+
+<p align="center">
+  <img src="../showcase/images/launcher-calculator.svg" alt="Ámbito de calculadora que lee una entrada como fecha o como cálculo" width="840">
+</p>
+
+**Calculadora**: matemáticas, unidades, cantidades químicas, divisas, aritmética de fechas, zonas horarias y bases numéricas. Launcher detecta el tipo de cálculo automáticamente y admite tipos fijados e historial reproducible.
+
+<p align="center">
+  <img src="../showcase/images/launcher-web.svg" alt="Ámbito web con historial del navegador y búsqueda" width="840">
+</p>
+
+**Web**: Marcadores e historial unidos de los perfiles conectados de Firefox y basados en Chromium, ordenados por frecuencia y recencia, además de direcciones directas y búsqueda web.
+
+<p align="center">
+  <img src="../showcase/images/launcher-characters.svg" alt="Ámbito de caracteres con emoji y símbolos Unicode" width="840">
+</p>
+
+**Caracteres**: Búsqueda de emoji en siete idiomas junto a símbolos Unicode de matemáticas, flechas, monedas y tipografía, con variantes de emoji.
+
+<p align="center">
+  <img src="../showcase/images/launcher-actions.svg" alt="Menú de acciones contextuales de un resultado" width="930">
+</p>
+
+**Acciones contextuales**: Menús de acciones filtrables para abrir, mostrar, copiar rutas, ejecutar en una terminal, fijar o enviar a la papelera.
 
 ### Historial del portapapeles
 
 <p align="center">
-  <img src="../showcase/images/launcher-clipboard.svg" alt="Historial del portapapeles con filtros por categoría y vista previa" width="100%">
+  <img src="../showcase/images/launcher-clipboard.svg" alt="Historial del portapapeles con filtros por categoría y vista previa" width="1010">
 </p>
 
 - **Tipos variados y vistas previas**: Captura y muestra texto, código, órdenes de shell, imágenes, enlaces, listas de archivos y colores, con filtros por categoría y entradas fijadas.
@@ -150,10 +147,19 @@ En la calculadora, pulsa `Ctrl+F` para elegir un tipo de cálculo o volver a la 
 ### Ajustes
 
 <p align="center">
-  <img src="../showcase/images/settings-clipboard.svg" alt="Ajustes de Remy'a Launcher, página Portapapeles" width="100%">
+  <img src="../showcase/images/settings-clipboard.svg" alt="Ajustes de Remy'a Launcher, página Portapapeles" width="792">
 </p>
 
-Una ventana de ajustes propia cubre el modo de arranque (bajo demanda o arranque rápido precalentado), la política de retención del portapapeles, la visibilidad de las aplicaciones, los perfiles de navegador conectados, las preferencias de búsqueda y vista previa de archivos, las opciones de emoji y el tema Material compartido. Los cambios se guardan a través de Remya Core y se aplican de inmediato.
+Los ajustes de Launcher cubren la retención del portapapeles, el modo de arranque, la visibilidad de las aplicaciones, los perfiles de navegador, la búsqueda y vista previa de archivos, las opciones de emoji y el tema Material compartido. Remya Core guarda estas preferencias y los cambios se aplican de inmediato.
+
+### Atajos de teclado
+
+<p align="center">
+  <img src="../showcase/images/settings-shortcuts.svg" alt="Ajustes de Launcher con asignaciones globales de Hyprland y atajos internos buscables" width="792">
+</p>
+
+- **Atajos globales** pueden alternar Launcher o abrir directamente el Portapapeles o Caracteres. El grabador avisa cuando otra acción de Hyprland ya usa las mismas teclas.
+- **Atajos en la aplicación** se pueden buscar por acción o combinación de teclas. Las asignaciones pueden diferir entre ámbitos de búsqueda, y los valores predeterminados se pueden restaurar uno a uno o todos a la vez.
 
 ## ⚡ Rendimiento
 

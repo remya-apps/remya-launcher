@@ -73,7 +73,9 @@ python tool/install.py
 
 ### 2. Hyprland 配置
 
-把下列快捷键加入 Hyprland 的 Lua 配置（例如 `~/.config/hypr/hyprland.lua`），并按实际安装位置调整可执行文件路径。按下并松开左或右 Super 键即可开关 Launcher，`Super+V` 打开剪贴板历史：
+在带有 **快捷键** 设置页的构建中，用 `remya_launcher --settings shortcuts` 打开该页，即可为 Launcher、剪贴板和字符指定全局按键。
+
+若要手动配置，把下列绑定加入 Hyprland 的 Lua 配置（例如 `~/.config/hypr/hyprland.lua`），并按实际安装位置调整可执行文件路径。松开任一 Super 键即可开关 Launcher，`Super+V` 打开剪贴板历史。
 
 ```lua
 local launcher = '"$HOME/.local/bin/remya_launcher"'
@@ -88,60 +90,55 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     { description = "Remya: Open clipboard history" })
 ```
 
-在计算器中按 `Ctrl+F`，可选择计算类型，或回到自动识别。
+默认情况下，`Ctrl+F` 和 `Ctrl+Shift+F` 会向前和向后循环切换计算器的模式，包括自动识别。
 
 ## ✨ 功能特性
 
 <p align="center">
-  <img src="../showcase/images/launcher-all.svg" alt="Remy'a Launcher 统一搜索" width="100%">
+  <img src="../showcase/images/launcher-all.svg" alt="Remy'a Launcher 统一搜索" width="840">
 </p>
 
 - **统一相关度搜索**：把已安装应用、打开的 Hyprland 窗口、本地文件，以及浏览器历史和书签排进同一个列表，并用不同形状的字形区分每类结果。
 - **应用与窗口**：启动带桌面操作的桌面应用，在打开的 Hyprland 窗口之间切换，固定常用应用，并从使用习惯和查询关联中学习。
-- **Material Design 3 Expressive**：形状、排版、键盘提示，以及浅色/深色方案，通过 Remya Core 在整个 Remya 套件中共用。
+- **Material Design 3 Expressive**：形状、排版、键盘提示，以及浅色/深色方案，通过 Remya Core 在整个 Remya 套件中共用。界面跟随 Remya 的语言设置，并支持 20 种语言。
 - **模块化 Rust 后端**：常驻服务让应用索引和 Wayland 剪贴板捕获保持即时；文件、网页和计算器伴生进程按需运行。
 
 ### 搜索范围与操作
 
-<table>
-  <tr>
-    <td colspan="2" align="center" valign="top">
-      <img src="../showcase/images/launcher-files.svg" alt="带内联预览的文件范围" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub><b>文件</b>：按名称、路径或内容搜索，并行遍历目录，使用 Material Icon Theme 图标，并内联预览文件和文件夹，包括 SVG 和栅格图像</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-calculator.svg" alt="将同一输入读作日期或算式的计算器范围" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-web.svg" alt="带浏览器历史和搜索的网页范围" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>计算器</b>：数学、单位、化学量、货币、日期运算、时区和进制。Launcher 会自动识别计算类型，并支持固定类型和可回放的历史</sub></td>
-    <td align="center"><sub><b>网页</b>：合并已连接的 Firefox 和基于 Chromium 的配置文件中的书签与历史，按使用频率和新近度排序，并支持直接打开网址和网页搜索</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-characters.svg" alt="带表情符号和 Unicode 符号的字符范围" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-actions.svg" alt="结果的上下文操作菜单" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>字符</b>：以七种语言搜索表情符号，并查找数学、箭头、货币和排版用的 Unicode 符号，支持表情变体</sub></td>
-    <td align="center"><sub><b>上下文操作</b>：可筛选的操作菜单，用于打开、在文件管理器中显示、复制路径、在终端中运行、固定或移到回收站</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/launcher-files.svg" alt="带内联预览的文件范围" width="930">
+</p>
+
+**文件**：按名称、路径或内容搜索，并行遍历目录，使用 Material Icon Theme 图标，并内联预览文件和文件夹，包括 SVG 和栅格图像。
+
+<p align="center">
+  <img src="../showcase/images/launcher-calculator.svg" alt="将同一输入读作日期或算式的计算器范围" width="840">
+</p>
+
+**计算器**：数学、单位、化学量、货币、日期运算、时区和进制。Launcher 会自动识别计算类型，并支持固定类型和可回放的历史。
+
+<p align="center">
+  <img src="../showcase/images/launcher-web.svg" alt="带浏览器历史和搜索的网页范围" width="840">
+</p>
+
+**网页**：合并已连接的 Firefox 和基于 Chromium 的配置文件中的书签与历史，按使用频率和新近度排序，并支持直接打开网址和网页搜索。
+
+<p align="center">
+  <img src="../showcase/images/launcher-characters.svg" alt="带表情符号和 Unicode 符号的字符范围" width="840">
+</p>
+
+**字符**：以七种语言搜索表情符号，并查找数学、箭头、货币和排版用的 Unicode 符号，支持表情变体。
+
+<p align="center">
+  <img src="../showcase/images/launcher-actions.svg" alt="结果的上下文操作菜单" width="930">
+</p>
+
+**上下文操作**：可筛选的操作菜单，用于打开、在文件管理器中显示、复制路径、在终端中运行、固定或移到回收站。
 
 ### 剪贴板历史
 
 <p align="center">
-  <img src="../showcase/images/launcher-clipboard.svg" alt="带分类筛选和预览的剪贴板历史" width="100%">
+  <img src="../showcase/images/launcher-clipboard.svg" alt="带分类筛选和预览的剪贴板历史" width="1010">
 </p>
 
 - **丰富类型与预览**：捕获并预览文本、代码、shell 命令、图片、链接、文件列表和颜色，带分类筛选和固定条目。
@@ -150,10 +147,19 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 ### 设置
 
 <p align="center">
-  <img src="../showcase/images/settings-clipboard.svg" alt="Remy'a Launcher 设置中的剪贴板页面" width="100%">
+  <img src="../showcase/images/settings-clipboard.svg" alt="Remy'a Launcher 设置中的剪贴板页面" width="792">
 </p>
 
-独立的设置窗口涵盖启动方式（按需启动或快速预热启动）、剪贴板保留策略、应用可见性、已连接的浏览器配置文件、文件搜索和预览偏好、表情选项，以及共用的 Material 主题。更改通过 Remya Core 保存并立即生效。
+Launcher 设置涵盖剪贴板保留、启动方式、应用可见性、浏览器配置文件、文件搜索和预览、表情选项，以及共用的 Material 主题。这些偏好由 Remya Core 保存，更改立即生效。
+
+### 键盘快捷键
+
+<p align="center">
+  <img src="../showcase/images/settings-shortcuts.svg" alt="带全局 Hyprland 绑定和可搜索应用内快捷键的 Launcher 设置" width="792">
+</p>
+
+- **全局快捷键** 可以开关 Launcher，或直接打开剪贴板或字符。录制器会在其他 Hyprland 操作已使用相同按键时发出警告。
+- **应用内快捷键** 可按操作或按键组合搜索。不同搜索范围可以有不同绑定，默认值可单独恢复或一次全部恢复。
 
 ## ⚡ 性能
 

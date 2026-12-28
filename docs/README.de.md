@@ -73,7 +73,9 @@ python tool/install.py
 
 ### 2. Hyprland-Konfiguration
 
-Die folgenden Tastenkürzel in die Hyprland-Lua-Konfiguration eintragen (zum Beispiel `~/.config/hypr/hyprland.lua`) und den Pfad der ausführbaren Datei an die Installation anpassen. Drücken und Loslassen der linken oder rechten Super-Taste schaltet Launcher um, und `Super+V` öffnet den Zwischenablageverlauf:
+Auf Builds mit der Einstellungsseite **Tastenkürzel** diese mit `remya_launcher --settings shortcuts` öffnen, um globale Tasten für Launcher, Zwischenablage und Zeichen zuzuweisen.
+
+Für die manuelle Konfiguration diese Bindungen in die Hyprland-Lua-Konfiguration eintragen (zum Beispiel `~/.config/hypr/hyprland.lua`) und den Pfad der ausführbaren Datei an die Installation anpassen. Das Loslassen einer der Super-Tasten schaltet Launcher um, und `Super+V` öffnet den Zwischenablageverlauf.
 
 ```lua
 local launcher = '"$HOME/.local/bin/remya_launcher"'
@@ -88,60 +90,55 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     { description = "Remya: Open clipboard history" })
 ```
 
-Im Rechner wählt `Ctrl+F` eine Rechenart oder kehrt zur automatischen Erkennung zurück.
+Standardmäßig wechseln `Ctrl+F` und `Ctrl+Shift+F` vorwärts und rückwärts durch die Rechner-Modi, einschließlich automatischer Erkennung.
 
 ## ✨ Funktionen
 
 <p align="center">
-  <img src="../showcase/images/launcher-all.svg" alt="Einheitliche Suche von Remy'a Launcher" width="100%">
+  <img src="../showcase/images/launcher-all.svg" alt="Einheitliche Suche von Remy'a Launcher" width="840">
 </p>
 
 - **Einheitliche Relevanzsuche**: Ordnet installierte Anwendungen, offene Hyprland-Fenster, lokale Dateien sowie Browserverlauf und Lesezeichen in einer Liste. Die Form der Glyphe kennzeichnet die Art jedes Treffers.
 - **Apps und Fenster**: Startet Desktop-Anwendungen samt Desktop-Aktionen, wechselt zwischen offenen Hyprland-Fenstern, hält häufig genutzte Apps angeheftet und lernt aus Nutzungsgewohnheiten und Suchnähe.
-- **Material Design 3 Expressive**: Formen, Typografie, Tastaturhinweise und helle/dunkle Farbschemata, die über Remya Core in der gesamten Remya-Suite geteilt werden.
+- **Material Design 3 Expressive**: Formen, Typografie, Tastaturhinweise und helle/dunkle Farbschemata, die über Remya Core in der gesamten Remya-Suite geteilt werden. Die Oberfläche folgt der Spracheinstellung von Remya und unterstützt 20 Gebietsschemata.
 - **Modulare Rust-Backends**: Dauerhafte Dienste halten die App-Indizierung und die Wayland-Zwischenablage sofort verfügbar, während die Sidecars für Dateien, Web und Rechner bei Bedarf starten.
 
 ### Suchbereiche und Aktionen
 
-<table>
-  <tr>
-    <td colspan="2" align="center" valign="top">
-      <img src="../showcase/images/launcher-files.svg" alt="Dateibereich mit eingebetteter Vorschau" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub><b>Dateien</b>: Suche nach Name, Pfad oder Inhalt mit parallelen Verzeichnisdurchläufen, Symbolen aus dem Material Icon Theme und eingebetteten Vorschauen von Dateien und Ordnern, einschließlich SVG- und Rasterbildern</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-calculator.svg" alt="Rechnerbereich, der eine Eingabe als Datum oder als Rechnung liest" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-web.svg" alt="Webbereich mit Browserverlauf und Suche" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Rechner</b>: Mathematik, Einheiten, chemische Größen, Währungen, Datumsrechnung, Zeitzonen und Zahlensysteme. Launcher erkennt die Rechenart automatisch und unterstützt festgelegte Arten sowie einen erneut abspielbaren Verlauf</sub></td>
-    <td align="center"><sub><b>Web</b>: Zusammengeführte, nach Häufigkeit und Aktualität sortierte Lesezeichen und Verläufe verbundener Firefox- und Chromium-basierter Profile, plus direkte Adressen und Websuche</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-characters.svg" alt="Zeichenbereich mit Emoji und Unicode-Symbolen" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-actions.svg" alt="Kontextaktionsmenü eines Treffers" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Zeichen</b>: Mehrsprachige Emoji-Suche in sieben Sprachen neben Unicode-Symbolen für Mathematik, Pfeile, Währungen und Typografie, mit Emoji-Varianten</sub></td>
-    <td align="center"><sub><b>Kontextaktionen</b>: Filterbare Aktionsmenüs zum Öffnen, Anzeigen, Kopieren von Pfaden, Ausführen im Terminal, Anheften oder in den Papierkorb Verschieben</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/launcher-files.svg" alt="Dateibereich mit eingebetteter Vorschau" width="930">
+</p>
+
+**Dateien**: Suche nach Name, Pfad oder Inhalt mit parallelen Verzeichnisdurchläufen, Symbolen aus dem Material Icon Theme und eingebetteten Vorschauen von Dateien und Ordnern, einschließlich SVG- und Rasterbildern.
+
+<p align="center">
+  <img src="../showcase/images/launcher-calculator.svg" alt="Rechnerbereich, der eine Eingabe als Datum oder als Rechnung liest" width="840">
+</p>
+
+**Rechner**: Mathematik, Einheiten, chemische Größen, Währungen, Datumsrechnung, Zeitzonen und Zahlensysteme. Launcher erkennt die Rechenart automatisch und unterstützt festgelegte Arten sowie einen erneut abspielbaren Verlauf.
+
+<p align="center">
+  <img src="../showcase/images/launcher-web.svg" alt="Webbereich mit Browserverlauf und Suche" width="840">
+</p>
+
+**Web**: Zusammengeführte, nach Häufigkeit und Aktualität sortierte Lesezeichen und Verläufe verbundener Firefox- und Chromium-basierter Profile, plus direkte Adressen und Websuche.
+
+<p align="center">
+  <img src="../showcase/images/launcher-characters.svg" alt="Zeichenbereich mit Emoji und Unicode-Symbolen" width="840">
+</p>
+
+**Zeichen**: Mehrsprachige Emoji-Suche in sieben Sprachen neben Unicode-Symbolen für Mathematik, Pfeile, Währungen und Typografie, mit Emoji-Varianten.
+
+<p align="center">
+  <img src="../showcase/images/launcher-actions.svg" alt="Kontextaktionsmenü eines Treffers" width="930">
+</p>
+
+**Kontextaktionen**: Filterbare Aktionsmenüs zum Öffnen, Anzeigen, Kopieren von Pfaden, Ausführen im Terminal, Anheften oder in den Papierkorb Verschieben.
 
 ### Zwischenablageverlauf
 
 <p align="center">
-  <img src="../showcase/images/launcher-clipboard.svg" alt="Zwischenablageverlauf mit Kategorienfiltern und Vorschau" width="100%">
+  <img src="../showcase/images/launcher-clipboard.svg" alt="Zwischenablageverlauf mit Kategorienfiltern und Vorschau" width="1010">
 </p>
 
 - **Viele Typen und Vorschauen**: Erfasst und zeigt Text, Code, Shell-Befehle, Bilder, Links, Dateilisten und Farben, mit Kategorienfiltern und angehefteten Einträgen.
@@ -150,10 +147,19 @@ Im Rechner wählt `Ctrl+F` eine Rechenart oder kehrt zur automatischen Erkennung
 ### Einstellungen
 
 <p align="center">
-  <img src="../showcase/images/settings-clipboard.svg" alt="Einstellungen von Remy'a Launcher, Seite Zwischenablage" width="100%">
+  <img src="../showcase/images/settings-clipboard.svg" alt="Einstellungen von Remy'a Launcher, Seite Zwischenablage" width="792">
 </p>
 
-Ein eigenes Einstellungsfenster umfasst den Startmodus (bei Bedarf oder schneller vorgewärmter Start), die Aufbewahrung der Zwischenablage, die Sichtbarkeit von Anwendungen, verbundene Browserprofile, Einstellungen für Dateisuche und Vorschau, Emoji-Optionen und das gemeinsame Material-Design. Änderungen werden über Remya Core gespeichert und sofort angewendet.
+Die Launcher-Einstellungen umfassen die Aufbewahrung der Zwischenablage, den Startmodus, die Sichtbarkeit von Anwendungen, Browserprofile, Dateisuche und Vorschau, Emoji-Optionen und das gemeinsame Material-Design. Remya Core speichert diese Einstellungen, und Änderungen greifen sofort.
+
+### Tastenkürzel
+
+<p align="center">
+  <img src="../showcase/images/settings-shortcuts.svg" alt="Launcher-Einstellungen mit globalen Hyprland-Bindungen und durchsuchbaren Tastenkürzeln in der App" width="792">
+</p>
+
+- **Globale Tastenkürzel** können Launcher umschalten oder Zwischenablage bzw. Zeichen direkt öffnen. Die Aufnahme warnt, wenn eine andere Hyprland-Aktion dieselben Tasten bereits verwendet.
+- **Tastenkürzel in der App** lassen sich nach Aktion oder Tastenkombination durchsuchen. Bindungen können sich je Suchbereich unterscheiden, und Standardwerte lassen sich einzeln oder auf einmal wiederherstellen.
 
 ## ⚡ Leistung
 

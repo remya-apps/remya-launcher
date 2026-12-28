@@ -73,7 +73,9 @@ python tool/install.py
 
 ### 2. Hyprland の設定
 
-次のキーバインドを Hyprland の Lua 設定（例: `~/.config/hypr/hyprland.lua`）に追加し、実行ファイルのパスをインストール先に合わせて調整します。左右どちらかの Super キーを押して離すと Launcher が切り替わり、`Super+V` でクリップボード履歴が開きます。
+**ショートカット** 設定ページがあるビルドでは、`remya_launcher --settings shortcuts` でそのページを開き、Launcher、クリップボード、文字のグローバルキーを割り当てます。
+
+手動で設定する場合は、次のバインドを Hyprland の Lua 設定（例: `~/.config/hypr/hyprland.lua`）に追加し、実行ファイルのパスをインストール先に合わせて調整します。どちらかの Super キーを離すと Launcher が切り替わり、`Super+V` でクリップボード履歴が開きます。
 
 ```lua
 local launcher = '"$HOME/.local/bin/remya_launcher"'
@@ -88,60 +90,55 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     { description = "Remya: Open clipboard history" })
 ```
 
-計算機では `Ctrl+F` を押すと、計算の種類を選ぶか、自動判定に戻せます。
+既定では、`Ctrl+F` と `Ctrl+Shift+F` が計算機のモードを前後に切り替えます。自動判定も含まれます。
 
 ## ✨ 機能
 
 <p align="center">
-  <img src="../showcase/images/launcher-all.svg" alt="Remy'a Launcher の統合検索" width="100%">
+  <img src="../showcase/images/launcher-all.svg" alt="Remy'a Launcher の統合検索" width="840">
 </p>
 
 - **統合関連度検索**: インストール済みアプリケーション、開いている Hyprland ウィンドウ、ローカルファイル、ブラウザーの履歴とブックマークを 1 つのリストに並べ、結果の種類ごとに形の違うグリフで区別します。
 - **アプリとウィンドウ**: デスクトップアクション付きでデスクトップアプリケーションを起動し、開いている Hyprland ウィンドウを切り替え、よく使うアプリをピン留めし、使用習慣とクエリとの親和から学習します。
-- **Material Design 3 Expressive**: 形状、タイポグラフィ、キーボードヒント、ライト/ダークの配色を、Remya Core を通じて Remya スイート全体で共有します。
+- **Material Design 3 Expressive**: 形状、タイポグラフィ、キーボードヒント、ライト/ダークの配色を、Remya Core を通じて Remya スイート全体で共有します。インターフェースは Remya の言語設定に従い、20 のロケールに対応します。
 - **モジュール化された Rust バックエンド**: 常駐サービスがアプリの索引と Wayland クリップボードの取得を即座に保ち、ファイル、ウェブ、計算機のサイドカーは必要時に起動します。
 
 ### 検索スコープとアクション
 
-<table>
-  <tr>
-    <td colspan="2" align="center" valign="top">
-      <img src="../showcase/images/launcher-files.svg" alt="インラインプレビュー付きのファイルスコープ" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub><b>ファイル</b>: 名前、パス、内容で検索し、ディレクトリを並列に走査し、Material Icon Theme のアイコンと、ファイルおよびフォルダーのインラインプレビュー（SVG とラスター画像を含む）を表示します</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-calculator.svg" alt="同じ入力を日付または数式として読む計算機スコープ" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-web.svg" alt="ブラウザー履歴と検索付きのウェブスコープ" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>計算機</b>: 数式、単位、化学量、通貨、日付の計算、タイムゾーン、基数。Launcher は計算の種類を自動で判定し、固定した種類と再生できる履歴に対応します</sub></td>
-    <td align="center"><sub><b>ウェブ</b>: 接続した Firefox と Chromium ベースのプロファイルのブックマークと履歴を、使用頻度と新しさでまとめて並べ、URL を直接開く操作とウェブ検索にも対応します</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-characters.svg" alt="絵文字と Unicode 記号付きの文字スコープ" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/launcher-actions.svg" alt="結果のコンテキストアクションメニュー" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>文字</b>: 7 言語の多言語絵文字検索に加え、数学、矢印、通貨、組版向けの Unicode 記号と、絵文字のバリエーション</sub></td>
-    <td align="center"><sub><b>コンテキストアクション</b>: 開く、表示する、パスをコピーする、ターミナルで実行する、ピン留めする、ゴミ箱へ移すための、絞り込みできるアクションメニュー</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/launcher-files.svg" alt="インラインプレビュー付きのファイルスコープ" width="930">
+</p>
+
+**ファイル**: 名前、パス、内容で検索し、ディレクトリを並列に走査し、Material Icon Theme のアイコンと、ファイルおよびフォルダーのインラインプレビュー（SVG とラスター画像を含む）を表示します。
+
+<p align="center">
+  <img src="../showcase/images/launcher-calculator.svg" alt="同じ入力を日付または数式として読む計算機スコープ" width="840">
+</p>
+
+**計算機**: 数式、単位、化学量、通貨、日付の計算、タイムゾーン、基数。Launcher は計算の種類を自動で判定し、固定した種類と再生できる履歴に対応します。
+
+<p align="center">
+  <img src="../showcase/images/launcher-web.svg" alt="ブラウザー履歴と検索付きのウェブスコープ" width="840">
+</p>
+
+**ウェブ**: 接続した Firefox と Chromium ベースのプロファイルのブックマークと履歴を、使用頻度と新しさでまとめて並べ、URL を直接開く操作とウェブ検索にも対応します。
+
+<p align="center">
+  <img src="../showcase/images/launcher-characters.svg" alt="絵文字と Unicode 記号付きの文字スコープ" width="840">
+</p>
+
+**文字**: 7 言語の多言語絵文字検索に加え、数学、矢印、通貨、組版向けの Unicode 記号と、絵文字のバリエーション。
+
+<p align="center">
+  <img src="../showcase/images/launcher-actions.svg" alt="結果のコンテキストアクションメニュー" width="930">
+</p>
+
+**コンテキストアクション**: 開く、表示する、パスをコピーする、ターミナルで実行する、ピン留めする、ゴミ箱へ移すための、絞り込みできるアクションメニュー。
 
 ### クリップボード履歴
 
 <p align="center">
-  <img src="../showcase/images/launcher-clipboard.svg" alt="カテゴリフィルターとプレビュー付きのクリップボード履歴" width="100%">
+  <img src="../showcase/images/launcher-clipboard.svg" alt="カテゴリフィルターとプレビュー付きのクリップボード履歴" width="1010">
 </p>
 
 - **豊富な種類とプレビュー**: テキスト、コード、シェルコマンド、画像、リンク、ファイル一覧、色を取得してプレビューし、カテゴリフィルターとピン留めした項目を備えます。
@@ -150,10 +147,19 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
 ### 設定
 
 <p align="center">
-  <img src="../showcase/images/settings-clipboard.svg" alt="Remy'a Launcher の設定、クリップボードのページ" width="100%">
+  <img src="../showcase/images/settings-clipboard.svg" alt="Remy'a Launcher の設定、クリップボードのページ" width="792">
 </p>
 
-専用の設定ウィンドウでは、起動モード（必要時の起動、または高速な事前起動）、クリップボードの保持方針、アプリケーションの表示、接続したブラウザープロファイル、ファイル検索とプレビューの設定、絵文字のオプション、共有の Material テーマを扱います。変更は Remya Core を通じて保存され、すぐに適用されます。
+Launcher の設定では、クリップボードの保持、起動モード、アプリケーションの表示、ブラウザープロファイル、ファイル検索とプレビュー、絵文字のオプション、共有の Material テーマを扱います。これらの設定は Remya Core が保存し、変更はすぐに適用されます。
+
+### キーボードショートカット
+
+<p align="center">
+  <img src="../showcase/images/settings-shortcuts.svg" alt="グローバルな Hyprland バインドと検索できるアプリ内ショートカット付きの Launcher 設定" width="792">
+</p>
+
+- **グローバルショートカット** は Launcher を切り替えるか、クリップボードまたは文字を直接開けます。レコーダーは、同じキーを別の Hyprland アクションがすでに使っているときに警告します。
+- **アプリ内ショートカット** はアクションまたはキーの組み合わせで検索できます。バインドは検索スコープごとに異なってよく、既定値は個別にも一括でも戻せます。
 
 ## ⚡ パフォーマンス
 
