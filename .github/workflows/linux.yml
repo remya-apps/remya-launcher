@@ -51,7 +51,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: remya-apps/remya-core
-          ref: 1dbd4224f38e882fbb227cdbcde24c81a360c340
+          ref: 686d681d3a613855ff1472cd454caa9bcbce2279
           path: source/remya-core
           persist-credentials: false
 
