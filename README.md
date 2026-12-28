@@ -73,7 +73,9 @@ python tool/install.py
 
 ### 2. Hyprland Configuration
 
-Add the following keybindings to your Hyprland Lua configuration (e.g., `~/.config/hypr/hyprland.lua`) and adjust the executable path for your installation. Pressing and releasing either Super key toggles Launcher, and `Super+V` opens clipboard history:
+On builds with the **Shortcuts** settings page, open it with `remya_launcher --settings shortcuts` to assign global keys for Launcher, Clipboard, and Characters.
+
+For manual configuration, add these bindings to your Hyprland Lua configuration (e.g., `~/.config/hypr/hyprland.lua`) and adjust the executable path for your installation. Releasing either Super key toggles Launcher, and `Super+V` opens clipboard history.
 
 ```lua
 local launcher = '"$HOME/.local/bin/remya_launcher"'
@@ -88,60 +90,55 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
     { description = "Remya: Open clipboard history" })
 ```
 
-In Calculator, press `Ctrl+F` to choose a calculation type or return to automatic detection.
+By default, `Ctrl+F` and `Ctrl+Shift+F` cycle forward and backward through Calculator’s modes, including automatic detection.
 
 ## ✨ Features
 
 <p align="center">
-  <img src="showcase/images/launcher-all.svg" alt="Remy'a Launcher unified search" width="100%">
+  <img src="showcase/images/launcher-all.svg" alt="Remy'a Launcher unified search" width="840">
 </p>
 
 - **Unified relevance search**: Ranks installed applications, open Hyprland windows, local files, and browser history and bookmarks together in one list, with shape-coded glyphs distinguishing each result kind.
 - **Apps and windows**: Launches desktop applications with desktop actions, switches between open Hyprland windows, keeps frequent apps pinned, and learns from usage habits and query affinity.
-- **Material Design 3 Expressive**: Shapes, typography, keyboard hints, and light/dark color schemes shared across the Remya suite through Remya Core.
+- **Material Design 3 Expressive**: Shapes, typography, keyboard hints, and light/dark color schemes shared across the Remya suite through Remya Core. The interface follows Remya's language setting and supports 20 locales.
 - **Modular Rust backends**: Resident services keep app indexing and Wayland clipboard capture instant, while files, web, and calculator sidecars run on demand.
 
 ### Search Scopes &amp; Actions
 
-<table>
-  <tr>
-    <td colspan="2" align="center" valign="top">
-      <img src="showcase/images/launcher-files.svg" alt="Files scope with inline preview" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub><b>Files</b>: Search by name, path, or contents with parallel directory walks, Material Icon Theme icons, and inline file and folder previews, including SVG and raster images</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/launcher-calculator.svg" alt="Calculator scope reading one input as a date or as math" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/launcher-web.svg" alt="Web scope with browser history and search" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Calculator</b>: Math, units, chemical quantities, currency, date arithmetic, time zones, and number bases. Launcher detects the calculation type automatically and supports pinned types and replayable history</sub></td>
-    <td align="center"><sub><b>Web</b>: Merged frecency-ranked bookmarks and history from connected Firefox and Chromium-based profiles, plus direct URL and web search</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/launcher-characters.svg" alt="Characters scope with emoji and Unicode symbols" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/launcher-actions.svg" alt="Result context actions menu" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Characters</b>: Multilingual emoji search in seven languages alongside Unicode symbols for math, arrows, currency, and typography, with emoji variants</sub></td>
-    <td align="center"><sub><b>Context Actions</b>: Filterable action menus for opening, revealing, copying paths, running in a terminal, pinning, or trashing results</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="showcase/images/launcher-files.svg" alt="Files scope with inline preview" width="930">
+</p>
+
+**Files**: Search by name, path, or contents with parallel directory walks, Material Icon Theme icons, and inline file and folder previews, including SVG and raster images.
+
+<p align="center">
+  <img src="showcase/images/launcher-calculator.svg" alt="Calculator scope reading one input as a date or as math" width="840">
+</p>
+
+**Calculator**: Math, units, chemical quantities, currency, date arithmetic, time zones, and number bases. Launcher detects the calculation type automatically and supports pinned types and replayable history.
+
+<p align="center">
+  <img src="showcase/images/launcher-web.svg" alt="Web scope with browser history and search" width="840">
+</p>
+
+**Web**: Merged frecency-ranked bookmarks and history from connected Firefox and Chromium-based profiles, plus direct URL and web search.
+
+<p align="center">
+  <img src="showcase/images/launcher-characters.svg" alt="Characters scope with emoji and Unicode symbols" width="840">
+</p>
+
+**Characters**: Multilingual emoji search in seven languages alongside Unicode symbols for math, arrows, currency, and typography, with emoji variants.
+
+<p align="center">
+  <img src="showcase/images/launcher-actions.svg" alt="Result context actions menu" width="930">
+</p>
+
+**Context Actions**: Filterable action menus for opening, revealing, copying paths, running in a terminal, pinning, or trashing results.
 
 ### Clipboard History
 
 <p align="center">
-  <img src="showcase/images/launcher-clipboard.svg" alt="Clipboard history with category filters and preview" width="100%">
+  <img src="showcase/images/launcher-clipboard.svg" alt="Clipboard history with category filters and preview" width="1010">
 </p>
 
 - **Rich types and previews**: Captures and previews text, code, shell commands, images, links, file lists, and colors with category filters and pinned entries.
@@ -150,10 +147,19 @@ In Calculator, press `Ctrl+F` to choose a calculation type or return to automati
 ### Settings
 
 <p align="center">
-  <img src="showcase/images/settings-clipboard.svg" alt="Remy'a Launcher settings, Clipboard page" width="100%">
+  <img src="showcase/images/settings-clipboard.svg" alt="Remy'a Launcher settings, Clipboard page" width="792">
 </p>
 
-A dedicated settings window covers startup mode (on-demand or fast prewarmed startup), clipboard retention policy, application visibility, connected browser profiles, file search and preview preferences, emoji options, and the shared Material theme, with changes stored through Remya Core and applied immediately.
+Launcher settings cover clipboard retention, startup mode, application visibility, browser profiles, file search and previews, emoji options, and the shared Material theme. Remya Core stores these preferences and changes take effect immediately.
+
+### Keyboard Shortcuts
+
+<p align="center">
+  <img src="showcase/images/settings-shortcuts.svg" alt="Launcher settings with global Hyprland bindings and searchable in-app shortcuts" width="792">
+</p>
+
+- **Global shortcuts** can toggle Launcher or open Clipboard or Characters directly. The recorder warns when another Hyprland action already uses the same keys.
+- **In-app shortcuts** are searchable by action or key combination. Bindings can differ between search scopes, and defaults can be restored individually or all at once.
 
 ## ⚡ Performance
 

@@ -234,6 +234,30 @@ class ShowcaseSettingsClient extends SettingsClient {
     final key = id.startsWith('$clipboardAppId.')
         ? id.substring('$clipboardAppId.'.length)
         : id;
+    if (method == 'Get' && id == 'input') {
+      return {
+        'shortcuts': [
+          {
+            'keys': 'SUPER + SUPER_L',
+            'modifiers': ['SUPER'],
+            'description': 'Remya: Toggle launcher',
+            'release': true,
+          },
+          {
+            'keys': 'SUPER + V',
+            'modifiers': ['SUPER'],
+            'label': 'V',
+            'description': 'Remya: Open clipboard history',
+          },
+          {
+            'keys': 'SUPER + period',
+            'modifiers': ['SUPER'],
+            'label': '.',
+            'description': 'Remya: Open characters',
+          },
+        ],
+      };
+    }
     if (method == 'Get') {
       return {'id': id, 'availability': 'available', 'value': _values[key]};
     }
