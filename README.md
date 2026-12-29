@@ -56,41 +56,11 @@ Add `inputs.remya-launcher.nixosModules.default` to your system's `modules` list
 
 ### 1c. Manual Arch Linux installation from the release archive (x86_64)
 
-First install [Remya Core 0.7.0](https://github.com/remya-apps/remya-core/releases/tag/v0.7.0) or later and the runtime dependencies listed below. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-launcher/releases/tag/v0.5.0). Verify the archive and run the bundled `tool/install.py`.
-
-```bash
-# Runtime dependencies
-sudo pacman -S --needed gtk3 gtk-layer-shell fontconfig ripgrep wl-clipboard xdg-utils wayland libxkbcommon
-
-# Verify file checksum
-sha256sum -c SHA256SUMS --ignore-missing
-
-# Extract and install
-tar --zstd -xf remya_launcher-0.5.0-linux-x86_64.tar.zst
-cd remya_launcher-0.5.0-linux-x86_64
-python tool/install.py
-```
+See the [manual installation guide](https://apps.remya.top/docs/launcher/install#release-archive).
 
 ### 2. Hyprland Configuration
 
-Open **Shortcuts** with `remya_launcher --settings shortcuts` to assign global shortcuts for Launcher, Clipboard, and Characters.
-
-For manual configuration, add these bindings to your Hyprland Lua configuration (e.g., `~/.config/hypr/hyprland.lua`) and adjust the executable path for your installation. Releasing either Super key toggles Launcher, and `Super+V` opens clipboard history.
-
-```lua
-local launcher = '"$HOME/.local/bin/remya_launcher"'
-local toggle = hl.dsp.exec_cmd(launcher .. " --toggle")
-
-for _, key in ipairs({ "SUPER_L", "SUPER_R" }) do
-    hl.unbind("SUPER + " .. key)
-    hl.bind(key, toggle, { release = true, description = "Remya: Toggle launcher" })
-end
-
-hl.bind("SUPER + V", hl.dsp.exec_cmd(launcher .. " --clipboard"),
-    { description = "Remya: Open clipboard history" })
-```
-
-By default, `Ctrl+F` and `Ctrl+Shift+F` cycle forward and backward through Calculator’s modes, including automatic detection.
+See [Set up keyboard bindings](https://apps.remya.top/docs/launcher/install#set-up-keyboard-bindings) to open Launcher, Clipboard and Characters with a shortcut.
 
 ## ✨ Features
 
